@@ -70,6 +70,20 @@ class Household(RecordedByModel):
         return f"{self.reference} · {self.label}"
 
 
+class Family(RecordedByModel):
+    household = models.ForeignKey(Household, on_delete=models.PROTECT, related_name="families")
+    label = models.CharField(max_length=150)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("label", "id")
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower("label"), "household", name="family_household_label_unique"
+            ),
+        ]
+
+
 class HousingUnit(RecordedByModel):
     reference = models.CharField(
         max_length=20, unique=True, default=generate_housing_reference, editable=False
@@ -111,6 +125,9 @@ class EffectivePeriodModel(RecordedByModel):
 
 
 class HouseholdMembership(EffectivePeriodModel):
+    family = models.ForeignKey(
+        Family, null=True, blank=True, on_delete=models.PROTECT, related_name="memberships"
+    )
     resident = models.ForeignKey(
         "profiling.Resident", on_delete=models.PROTECT, related_name="memberships"
     )

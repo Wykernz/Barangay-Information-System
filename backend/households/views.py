@@ -10,9 +10,11 @@ from rest_framework.response import Response
 
 from common.permissions import StrictModelPermissions
 
-from .models import Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
+from .models import Family, Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
 from .serializers import (
     EffectiveDateSerializer,
+    FamilyAssignmentSerializer,
+    FamilySerializer,
     HouseholdMembershipSerializer,
     HouseholdMoveResultSerializer,
     HouseholdMoveSerializer,
@@ -28,6 +30,7 @@ from .services import (
     assign_resident,
     end_membership,
     move_household,
+    reassign_family,
     transfer_resident,
 )
 
@@ -50,6 +53,11 @@ class RecordedByViewSet(viewsets.ModelViewSet):
 
 
 class HouseholdViewSet(RecordedByViewSet):
+    @transaction.atomic
+    def perform_create(self, serializer):
+        household = serializer.save(created_by=self.request.user)
+        Family.objects.create(household=household, label="Family 1", created_by=self.request.user)
+
     serializer_class = HouseholdSerializer
     filterset_fields = ("is_active",)
     search_fields = ("reference", "label", "address_text", "purok_sitio")
@@ -121,12 +129,18 @@ class HouseholdViewSet(RecordedByViewSet):
             return workflow_error(error)
         return Response(
             {
-                "ended_occupancy": (
-                    HouseholdOccupancySerializer(ended).data if ended else None
-                ),
+                "ended_occupancy": (HouseholdOccupancySerializer(ended).data if ended else None),
                 "created_occupancy": HouseholdOccupancySerializer(created).data,
             }
         )
+
+
+class FamilyViewSet(RecordedByViewSet):
+    serializer_class = FamilySerializer
+    queryset = Family.objects.select_related("household")
+    filterset_fields = ("household", "is_active")
+    search_fields = ("label", "household__label", "household__reference")
+    ordering_fields = ("label", "created_at")
 
 
 class HousingUnitViewSet(RecordedByViewSet):
@@ -153,6 +167,33 @@ class HistoricalPeriodViewSet(RecordedByViewSet):
 
 
 class HouseholdMembershipViewSet(HistoricalPeriodViewSet):
+    @extend_schema(request=FamilyAssignmentSerializer, responses=MembershipTransferResultSerializer)
+    @action(
+        detail=True, methods=("post",), url_path="family", permission_classes=(IsAuthenticated,)
+    )
+    def family(self, request, pk=None):
+        require_permissions(
+            request.user,
+            "households.change_householdmembership",
+            "households.add_householdmembership",
+            "households.view_family",
+            "households.view_householdmembership",
+        )
+        serializer = FamilyAssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            ended, created = reassign_family(
+                actor=request.user, membership=self.get_object(), **serializer.validated_data
+            )
+        except HouseholdWorkflowError as error:
+            return workflow_error(error)
+        return Response(
+            {
+                "ended_membership": self.get_serializer(ended).data,
+                "created_membership": self.get_serializer(created).data,
+            }
+        )
+
     serializer_class = HouseholdMembershipSerializer
     queryset = HouseholdMembership.objects.select_related("resident", "household")
     filterset_fields = ("resident", "household", "relationship", "is_head", "valid_to")

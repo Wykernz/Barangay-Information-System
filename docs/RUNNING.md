@@ -10,9 +10,10 @@ instead of `127.0.0.1:5173`. The latest replacement key was accepted for localho
 and rejected for 127.0.0.1. Use the hostname allowed by the key, or add the intended
 origin in its ArcGIS website restrictions. Sign in again when switching hosts.
 
-The current backend provides authenticated resident, household, housing-unit,
+The current backend provides authenticated family, resident, household, housing-unit,
 GIS, and health APIs, plus the overview and audit endpoints. These require a
-migrated PostgreSQL database and staff permissions. Families, appointments,
+migrated PostgreSQL database and staff permissions. See [FAMILY_REGISTRY.md](FAMILY_REGISTRY.md)
+for persistent households, family groups, assignments and history. Appointments,
 complaints/cases, social-assistance programs, and document workflows remain
 deferred or setup-only; do not enter operational data into their preview screens.
 

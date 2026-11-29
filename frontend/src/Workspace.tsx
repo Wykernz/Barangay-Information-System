@@ -19,14 +19,11 @@ import {
 } from "lucide-react";
 import { Link, NavLink, Route, Routes, useParams } from "react-router-dom";
 import {
-  DatabaseHouseholdDetail,
-  DatabaseHouseholdDirectory,
-} from "./features/gis/HouseholdLocation";
-import {
   HousingUnitDetail,
   HousingUnitDirectory,
 } from "./features/housing/HousingRegistry";
 import ActivityLog from "./features/audit/ActivityLog";
+import FamilyRegistry from "./features/profiling/FamilyRegistry";
 import { DemoProvider, useDemo } from "./demo/store";
 import { catalog } from "./demo/catalog";
 import RecordPage from "./components/RecordPage";
@@ -48,28 +45,13 @@ import {
 
 function HouseholdProfileRoute({ module }: { module: string }) {
   const { id } = useParams();
-  if (
-    module === "households" &&
-    id &&
-    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)
-  ) {
-    return <DatabaseHouseholdDetail />;
-  }
   if (module === "housing" && id && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)) {
     return <HousingUnitDetail />;
   }
   if (module === "housing" && !id) return <HousingUnitDirectory />;
   if (module === "residents")
     return <ProfilingPage module={module} databaseOnly />;
-  return (
-    <>
-      {module === "households" && !id ? (
-        <DatabaseHouseholdDirectory />
-      ) : (
-        <ProfilingPage module={module} />
-      )}
-    </>
-  );
+  return <ProfilingPage module={module} />;
 }
 
 function Audit() {
@@ -153,8 +135,8 @@ export default function Workspace({
     ["/settings", "Settings", Settings2],
   ];
   return (
-    <DemoProvider profilingFixtures persistResidents>
-      <ProfilingProvider>
+    <DemoProvider emptyProfiling persistResidents persistHouseholds>
+      <ProfilingProvider empty persist>
         <div className="workspace staff-shell">
           <a href="#main-content" className="skip-link">
             Skip to main content
@@ -301,7 +283,7 @@ export default function Workspace({
                 <Route path="/health" element={<HealthWorkspace />} />
                 <Route
                   path="/families"
-                  element={<ModuleReadiness module="families" />}
+                  element={<FamilyRegistry />}
                 />
                 <Route
                   path="/social-assistance"

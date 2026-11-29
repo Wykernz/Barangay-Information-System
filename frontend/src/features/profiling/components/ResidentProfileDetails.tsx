@@ -14,6 +14,7 @@ import type { RecordRow } from "../../../demo/catalog";
 import { ageAt } from "../../../demo/catalog";
 
 type Membership = {
+  family?: string | null;
   id: string;
   household: string;
   relationship: string;
@@ -252,9 +253,22 @@ export function ResidentProfileDetails({
                 <UsersRound size={20} /> Family relationships
               </h2>
               <p>
-                Family relationship records are not available yet. The system
-                does not infer family membership from surname or marital status.
+                Family groups are maintained in the family registry. Membership
+                is explicitly assigned; surname and marital status do not
+                determine it.
               </p>
+              <Link to="/families">Open family registry</Link>
+              {memberships
+                ?.filter((item) => item.family)
+                .map((item) => (
+                  <p key={item.id}>
+                    Family {item.family} · {item.valid_from} to{" "}
+                    {item.valid_to ?? "present"}{" "}
+                    <Link to={`/households/${item.household}`}>
+                      Open household
+                    </Link>
+                  </p>
+                ))}
             </section>
           )}
           {section === "health" && (

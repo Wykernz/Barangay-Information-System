@@ -106,3 +106,13 @@ shown.
 Database resident tabs show personal/residency data, API-backed memberships and
 audit history, explicit family unavailability, and a link to the independently
 authorized Health workspace.
+
+2026-11-29 PRO-004..008 / IAM-003/006: user authorized persistent family registry
+and household storage. `households.Family`, protected optional membership family
+links, unique labels, immutable household association, atomic dated reassignment,
+archival, family APIs and the database Families route are implemented. Database
+household pages use persistent member/occupancy controls. New households receive
+empty Family 1 without backfilling existing records. See `FAMILY_REGISTRY.md`.
+Migration applied locally. Family/resident PostgreSQL rollback checks pass;
+Django checks, migration consistency, OpenAPI validation, Ruff and frontend
+TypeScript pass. Separate pytest DB setup remains blocked by CREATEDB privileges.

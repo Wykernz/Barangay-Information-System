@@ -15,6 +15,7 @@ from audit.views import AuditEventViewSet
 from common.overview import overview
 from households import map_views
 from households.views import (
+    FamilyViewSet,
     HouseholdMembershipViewSet,
     HouseholdOccupancyViewSet,
     HouseholdViewSet,
@@ -41,6 +42,7 @@ router.register("health/assessments", HealthAssessmentViewSet, basename="health-
 router.register("profile-forms", FormDefinitionViewSet, basename="profile-form")
 router.register("residents", ResidentViewSet, basename="resident")
 router.register("households", HouseholdViewSet, basename="household")
+router.register("families", FamilyViewSet, basename="family")
 router.register("housing-units", HousingUnitViewSet, basename="housing-unit")
 router.register("household-memberships", HouseholdMembershipViewSet, basename="membership")
 router.register("household-occupancies", HouseholdOccupancyViewSet, basename="occupancy")

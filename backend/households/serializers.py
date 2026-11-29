@@ -2,7 +2,36 @@ from rest_framework import serializers
 
 from profiling.models import Resident
 
-from .models import Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
+from .models import Family, Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
+
+
+class FamilySerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        if (
+            self.instance
+            and attrs.get("household", self.instance.household) != self.instance.household
+        ):
+            raise serializers.ValidationError({"household": "A family's household cannot change."})
+        household = attrs.get("household", getattr(self.instance, "household", None))
+        label = attrs.get("label", getattr(self.instance, "label", ""))
+        duplicates = Family.objects.filter(household=household, label__iexact=label)
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError(
+                {"label": "This household already has that family label."}
+            )
+        return attrs
+
+    class Meta:
+        model = Family
+        fields = ("id", "household", "label", "is_active", "created_at", "updated_at")
+        read_only_fields = ("id", "created_at", "updated_at")
+
+
+class FamilyAssignmentSerializer(serializers.Serializer):
+    family = serializers.PrimaryKeyRelatedField(queryset=Family.objects.all(), allow_null=True)
+    effective_date = serializers.DateField()
 
 
 class HouseholdSerializer(serializers.ModelSerializer):
@@ -85,6 +114,7 @@ class HouseholdMembershipSerializer(EffectivePeriodSerializer):
             "id",
             "resident",
             "household",
+            "family",
             "relationship",
             "is_head",
             "occupancy_type",
@@ -112,6 +142,9 @@ class HouseholdOccupancySerializer(EffectivePeriodSerializer):
 
 
 class MembershipAssignmentSerializer(serializers.Serializer):
+    family = serializers.PrimaryKeyRelatedField(
+        queryset=Family.objects.filter(is_active=True), required=False, allow_null=True
+    )
     resident = serializers.PrimaryKeyRelatedField(
         queryset=Resident.objects.filter(is_archived=False)
     )

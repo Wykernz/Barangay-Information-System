@@ -3,10 +3,42 @@
 from datetime import date, timedelta
 
 from django.db import transaction
+from django.utils import timezone
 
 from profiling.models import Resident
 
-from .models import Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
+from .models import Family, Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
+
+
+@transaction.atomic
+def reassign_family(
+    *, actor, membership: HouseholdMembership, family: Family | None, effective_date: date
+) -> tuple[HouseholdMembership, HouseholdMembership]:
+    Resident.objects.select_for_update().get(pk=membership.resident_id)
+    locked = HouseholdMembership.objects.select_for_update().get(pk=membership.pk)
+    if locked.valid_to is not None:
+        raise HouseholdWorkflowError("Only an open membership can change family.")
+    if effective_date <= locked.valid_from or effective_date > timezone.localdate():
+        raise HouseholdWorkflowError("Choose a date after membership start and on or before today.")
+    if family is not None:
+        family = Family.objects.select_for_update().get(pk=family.pk)
+        if family.household_id != locked.household_id or not family.is_active:
+            raise HouseholdWorkflowError("Choose an active family in this household.")
+    if locked.family_id == (family.pk if family else None):
+        raise HouseholdWorkflowError("This member already has that family assignment.")
+    locked.valid_to = _previous_day(effective_date)
+    locked.save(update_fields=("valid_to", "updated_at"))
+    created = HouseholdMembership.objects.create(
+        resident=locked.resident,
+        household=locked.household,
+        family=family,
+        relationship=locked.relationship,
+        is_head=locked.is_head,
+        occupancy_type=locked.occupancy_type,
+        valid_from=effective_date,
+        created_by=actor,
+    )
+    return locked, created
 
 
 class HouseholdWorkflowError(ValueError):
@@ -27,7 +59,10 @@ def assign_resident(
     occupancy_type: str,
     effective_date: date,
     is_head: bool = False,
+    family: Family | None = None,
 ) -> HouseholdMembership:
+    if family and (family.household_id != household.pk or not family.is_active):
+        raise HouseholdWorkflowError("Choose an active family in this household.")
     # Lock the stable parent row so two first-time assignments cannot both pass
     # an empty membership query concurrently.
     Resident.objects.select_for_update().get(pk=resident.pk)
@@ -43,6 +78,7 @@ def assign_resident(
     return HouseholdMembership.objects.create(
         resident=resident,
         household=household,
+        family=family,
         relationship=relationship,
         occupancy_type=occupancy_type,
         is_head=is_head,

@@ -401,3 +401,16 @@ a time. KP Form No. 9 retains its two source pages as one printable document.
 This approval covers faithful display of the supplied packet; it does not add
 case issuance records, automatic field population, fees, signing authority, or
 new legal workflow assumptions.
+
+## Persistent family registry (2026-11-29)
+
+User authorized completing the family registry and storing households like residents.
+Families are explicit staff-labeled groups within one household, separate from
+residents and housing units. No biological relationship or family head is inferred.
+A household membership may belong to one family in that same household or remain
+unassigned. Family reassignment closes the previous segment on the preceding day
+and creates a new segment atomically, retaining relationship and household-head flag.
+Dates must advance; same-day history rewriting is rejected. Family household links
+are immutable; archive instead of delete. Existing households/memberships are not
+backfilled or automatically classified. New households receive an empty Family 1.
+Production real-data, privacy and unresolved head/co-head decisions remain pending.
