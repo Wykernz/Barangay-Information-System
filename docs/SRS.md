@@ -8,9 +8,12 @@ Scope: One barangay in the Philippines
 
 BIMS will support authorized barangay personnel in maintaining resident,
 household, housing, appointment, complaint, GIS, and operational analytics data.
-The target is an online application accessible only to authorized staff (user
-confirmed 2026-11-20). A resident/public portal is not approved. Offline operation
-is optional; production hosting and operational readiness remain separate work.
+The current upgrade target is one staff-only offline-first PWA, one React
+frontend, one Django backend and one central PostgreSQL/PostGIS database, with
+trusted HTTPS local-network access (user master prompt 2026-11-29). This
+supersedes the 2026-11-20 online-only target. A resident/public portal is not
+approved. The upgrade is authorized for Phase 1 inspection/planning only;
+offline personal-data policies and production readiness remain unresolved.
 
 This draft separates confirmed needs from proposals and open decisions. It is
 not an assertion of legal compliance or production readiness.

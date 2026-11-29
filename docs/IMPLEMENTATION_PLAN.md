@@ -1,5 +1,11 @@
 # Practical Phased Implementation Plan
 
+Current upgrade plan (2026-11-29): see [OFFLINE_GIS_PHASE1.md](OFFLINE_GIS_PHASE1.md)
+for the user's ten-phase offline-first PWA/GIS scope. Its Phase 1 is inspection
+and planning, distinct from the earlier foundation phases below. Completion is
+tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). The older plan
+remains background for broader BIMS workflows, not authorization to skip upgrade gates.
+
 ## Gate 0 — Approve the baseline
 
 Review the SRS, terminology, ERD, decisions, risks, requirement priorities, and

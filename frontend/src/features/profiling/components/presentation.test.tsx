@@ -214,9 +214,9 @@ test("registration preserves an unknown residency classification without blockin
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
   expect(screen.queryByRole("main", { name: "Register resident" })).toBeNull();
   expect(
-    within(screen.getByRole("region", { name: "Residency Information" })).getAllByText(
-      "Not recorded",
-    ).length,
+    within(
+      screen.getByRole("region", { name: "Residency Information" }),
+    ).getAllByText("Not recorded").length,
   ).toBeGreaterThan(0);
 });
 test("archive search shows an empty state and restore does not reopen membership", () => {

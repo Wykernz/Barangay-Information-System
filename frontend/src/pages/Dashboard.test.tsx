@@ -33,7 +33,7 @@ test("overview uses database aggregates and labels unsupported statistics", asyn
         water_sources: { "Level I": 1, "Level III": 2, "Not recorded": 1 },
         sanitation: {
           "Flush-type toilet with septic tank": 2,
-          "None": 0,
+          None: 0,
           "Not recorded": 2,
         },
         data_quality: {
@@ -105,7 +105,9 @@ test("legacy overview responses do not crash when newer analytics are absent", a
   });
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <MemoryRouter>
         <Dashboard />

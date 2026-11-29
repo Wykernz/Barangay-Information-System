@@ -5,6 +5,31 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-29 master prompt: upgrade the existing application toward a single
+staff-only offline-first PWA with GIS, physical-property geotagging, trusted
+HTTPS LAN operation and synchronization to the same central PostgreSQL/PostGIS
+database. This supersedes the 2026-11-20 online-only/optional-offline target.
+Start with Phase 1 inspection and detailed planning only. No new framework,
+offline storage, database migration or production deployment is authorized by
+the Phase 1 handoff. Reuse HousingUnit as the physical property unless later
+inspection proves a concrete mismatch. Verified official boundaries must be
+supplied/reviewed; the existing indicative boundary remains unverified.
+
+2026-11-29 working agreement: always report and update a documented completion
+percentage with a stable denominator, evidence and remaining blockers; commit
+reviewed working increments and run the available checks. The offline/GIS
+upgrade tracker uses 40 equally weighted checkpoints with 0/0.5/1 credit.
+This is implementation progress, not production acceptance or time remaining.
+
+Open upgrade decisions: offline record allowlist and per-device download scope;
+offline access expiry/unlock/revocation and device-loss response; local-data
+encryption/key custody and logout behavior when unsynchronized changes exist;
+record version/conflict review policy; GPS accuracy and boundary tolerance
+thresholds; boundary source/verification owner/version lifecycle; licensed
+offline map datasets; supported mobile/browser matrix; deployment host,
+certificate trust distribution, backup/restore objectives and acceptance owners.
+Do not invent values while implementing future phases.
+
 2026-11-22 user requested a phased professional UI/UX makeover. Use the supplied
 teal design tokens and reorganize only implemented navigation. Dashboard numbers
 must come from authoritative database records; omit unavailable family, 4Ps,

@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-29 master-prompt upgrade: offline-first PWA/GIS/LAN scope and Phase 1-only
+authorization are recorded in `DECISIONS.md` and `OFFLINE_GIS_PHASE1.md`. Stable
+checkpoint IDs P1.1 through P10.4, evidence and implementation scores are in
+`IMPLEMENTATION_STATUS.md`; first baseline 14.5/40 credits = 36% rounded. This
+upgrade tracker does not replace broader BIMS domain acceptance. Test results
+and blockers are in `VALIDATION_2026-11-29.md`. Every later increment must update
+both its traceability and percentage before handoff.
+
 Status values: Draft, Approved, Implemented, Verified, Deferred.
 
 | Requirement group | Source | Design location | Planned verification | Status |

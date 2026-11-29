@@ -4,6 +4,14 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-29 scope update: the user supplied an offline-first PWA/GIS master
+prompt, authorizing Phase 1 inspection/planning only. Its single frontend,
+backend, central database and trusted HTTPS LAN deployment target supersedes
+the online-only/optional-offline descriptions below. Those sections describe
+the earlier baseline, not an implemented offline architecture. See
+`OFFLINE_GIS_PHASE1.md` for the proposed staged upgrade and `DECISIONS.md` for
+the unresolved offline access and device-loss policies.
+
 BIMS serves one barangay through an online application for authorized staff only
 (user confirmed 2026-11-20). PostgreSQL/PostGIS is authoritative and private.
 There is no approved resident portal. Offline operation is optional; hosting,

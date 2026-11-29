@@ -8,6 +8,7 @@ import {
 import { Building2, UserRoundPlus, UsersRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
+import "./HouseholdAssignments.css";
 
 type Page<T> = { results: T[]; next: string | null };
 type Resident = {

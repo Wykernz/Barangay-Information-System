@@ -87,8 +87,10 @@ def test_custom_values_require_an_explicit_contract():
 )
 def test_legacy_column_adoption_requires_exact_metadata(metadata, accepted):
     module = import_module("profiling.migrations.0002_resident_profile_fields")
-    operation = next(
-        item for item in module.Migration.operations if item.name == "residency_classification"
+    # Restored migration history now owns the actual field additions. Exercise
+    # the retained compatibility guard directly, not an AlterField by position.
+    operation = module.AddCompatibleLegacyField(
+        model_name="resident", name="residency_classification", field=None
     )
     editor = MagicMock()
     editor.connection.vendor = "postgresql"
@@ -112,7 +114,9 @@ def test_legacy_column_adoption_requires_exact_metadata(metadata, accepted):
 
 def test_fresh_schema_adds_legacy_columns_normally():
     module = import_module("profiling.migrations.0002_resident_profile_fields")
-    operation = module.Migration.operations[0]
+    operation = module.AddCompatibleLegacyField(
+        model_name="resident", name="residency_classification", field=None
+    )
     editor = MagicMock()
     editor.connection.introspection.get_table_description.return_value = []
     state = MagicMock()

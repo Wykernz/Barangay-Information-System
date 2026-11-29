@@ -281,10 +281,7 @@ export default function Workspace({
                   ))}
                 <Route path="/gis" element={<MapPage />} />
                 <Route path="/health" element={<HealthWorkspace />} />
-                <Route
-                  path="/families"
-                  element={<FamilyRegistry />}
-                />
+                <Route path="/families" element={<FamilyRegistry />} />
                 <Route
                   path="/social-assistance"
                   element={<ModuleReadiness module="social-assistance" />}

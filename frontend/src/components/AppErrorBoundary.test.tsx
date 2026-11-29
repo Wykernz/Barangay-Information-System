@@ -16,6 +16,8 @@ test("unexpected render errors show a recovery page instead of a blank screen", 
     </AppErrorBoundary>,
   );
   expect(screen.getByRole("alert")).toBeTruthy();
-  expect(screen.getByText("The interface could not display this page")).toBeTruthy();
+  expect(
+    screen.getByText("The interface could not display this page"),
+  ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Refresh page" })).toBeTruthy();
 });

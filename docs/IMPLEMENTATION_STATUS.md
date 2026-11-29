@@ -1,0 +1,45 @@
+# Implementation completion tracker
+
+Updated: 2026-11-29 (Asia/Manila).
+
+**Offline-first PWA/GIS master-prompt implementation: 36% (14.5/40 credits).**
+**Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
+
+This is the first measured baseline for the new scope; there is no earlier
+comparable percentage. It includes reusable existing functionality. It is not
+a claim that the whole BIMS is 36% production-ready, nor an estimate of time.
+Appointments, cases and other broader BIMS workflows are outside this denominator.
+
+Each of the ten master-prompt phases has four equally weighted checkpoints.
+Score implemented/reviewed functionality as 1, partial/reusable functionality as
+0.5, and absent functionality as 0. Keep checkpoint IDs stable. Calculate
+`round(100 * sum(credits) / 40)`. Partial credit requires a concrete source
+reference and an explicit gap. New scope changes must explain a denominator change.
+Tests, devices and production acceptance are reported separately below.
+
+| Phase | Four checkpoints and credit | Total | Evidence and remaining gap |
+|---|---|---:|---|
+| 1 Inspection/planning | P1.1 repository/tool inventory 1; P1.2 domain/API map 1; P1.3 phased file plan 1; P1.4 risks/acceptance gates 1 | 4/4 | `OFFLINE_GIS_PHASE1.md`; source inspection and validation inventory |
+| 2 Boundary/PWA foundation | P2.1 manifest/icons/install 0; P2.2 shell worker/fallback 0; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 0 | 0.5/4 | `frontend/public/maps/payahan.geojson`, indicative provenance only; official verified data, manifest and worker absent |
+| 3 Responsive UI | P3.1 navigation/dashboard 0.5; P3.2 mobile records/forms 0.5; P3.3 touch GIS 0.5; P3.4 field/status/sync screens 0 | 1.5/4 | `Workspace.tsx`, profiling/responsive styles, GIS components; actual device acceptance absent |
+| 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 0.5; P4.4 GIS statistics 0 | 2/4 | `GeographicMap.tsx`, `MapPage.tsx`, `map_config.py`; no official-boundary support, full property directory, clustering, geofence/purok dashboard |
+| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 0.5; P5.3 version/history/verification 0.5; P5.4 offline/health/sync APIs 0 | 1.5/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; missing boundary models/version contract, native runtime verification, sync APIs |
+| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 0.5; P6.3 saved location metadata/preview 0.5; P6.4 capture/recapture/verify field actions 0 | 2/4 | Family registry, dated memberships/occupancies, household map links; vacant-property and complete family/resident marker details still missing |
+| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 0.5/4 | Existing map selection and coordinate validation; no browser GPS, full offline preview or Polygon/MultiPolygon uncertainty workflow |
+| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; no downloaded record store, installed offline shell or packaged map dataset |
+| 9 Synchronization | P9.1 durable operation queue 0; P9.2 idempotent upload/version transactions 0; P9.3 retries/reachability 0; P9.4 conflict review/center 0 | 0/4 | Existing location conflict checks are reusable, but do not constitute synchronization |
+| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0 | 1.5/4 | Server permissions and audit exist; automated baseline has environment/tool gaps; offline authorization and production/device acceptance remain pending |
+
+## Validation and change history
+
+The full executed-check matrix is in `VALIDATION_2026-11-29.md`. Do not mark an
+unavailable check as passed. Production, actual-device, PostGIS and offline
+acceptance remain outstanding even when unit tests pass.
+
+| Date | Previous | Current | Reason |
+|---|---|---|---|
+| 2026-11-29 | Not measured for this scope | 36%; Phase 1 100% | First audit against the supplied ten-phase offline-first master prompt; 14.5/40 credits |
+
+For every future increment: update changed checkpoint credits and evidence,
+record previous/current percentage, run relevant checks, update the validation
+handoff, and include the percentage and limitations in the final response.
