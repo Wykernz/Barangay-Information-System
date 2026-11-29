@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import "./gis.css";
 import type { MapConfiguration, MapHousehold, Position, Provider } from "./api";
 import type { HazardCollection, HazardLayer } from "./hazards";
+import type { Boundary } from "./boundary";
 
 type Props = {
   configuration: MapConfiguration;
@@ -114,11 +115,13 @@ export default function GeographicMap(props: Props) {
   }, [props.provider]);
   useEffect(() => {
     if (!map.current || !props.boundary) return;
+    const verified =
+      (props.boundary as Partial<Boundary>).metadata?.status === "verified";
     const layer = L.geoJSON(props.boundary, {
       style: {
-        color: "#a65d08",
+        color: verified ? "#0d6b5f" : "#a65d08",
         weight: 3,
-        dashArray: "8 5",
+        dashArray: verified ? undefined : "8 5",
         fillOpacity: 0.08,
       },
     }).addTo(map.current);

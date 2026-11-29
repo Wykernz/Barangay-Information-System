@@ -1,11 +1,12 @@
 # Run BIMS on Windows
 
 Upgrade status (2026-11-29): the user now targets an offline-first PWA and trusted
-HTTPS LAN deployment. Only its inspection/planning phase is complete. Current
-commands below still run the existing localhost development application; they
-do not install a PWA, enable offline collection/sync or establish production LAN
-access. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (36% estimated
-upgrade implementation coverage) and [OFFLINE_GIS_PHASE1.md](OFFLINE_GIS_PHASE1.md).
+HTTPS LAN deployment. Phase 2 now provides an installable shell with offline
+fallback and safe updates; see [PWA_FOUNDATION.md](PWA_FOUNDATION.md) for build,
+preview and installation commands. Current development commands below do not
+enable offline collection/sync or establish production LAN access. See
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (44% estimated upgrade
+implementation coverage; Phase 2 88%, official boundary review pending).
 
 For the Payahan geographic map, database household links, native GIS prerequisites
 and licensed online/offline map sources, see [GIS.md](GIS.md). The basemap works

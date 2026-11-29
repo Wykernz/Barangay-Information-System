@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
+import PwaStatus from "./pwa/PwaStatus";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import "./styles.css";
 import "./styles/professional.css";
@@ -13,6 +14,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
+          <PwaStatus />
           <App />
         </BrowserRouter>
       </QueryClientProvider>

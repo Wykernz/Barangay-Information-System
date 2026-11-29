@@ -5,6 +5,18 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-29 Phase 2: user authorized the next phase after inspection. Implement
+the installable application shell, offline fallback, conservative update handling
+and versioned boundary metadata using the existing frontend and browser APIs.
+Use an explicit build-time cache allowlist; never cache API/session/photo/private
+responses, resident records, map-provider requests or printable documents. No
+IndexedDB personal-data store, offline sign-in or sync queue is introduced here.
+Do not force worker activation or reload open tabs; new versions wait for all
+BIMS tabs to close. Cache cleanup is limited to this application's shell caches
+and never touches future offline stores. Serve from the origin root over trusted
+HTTPS (localhost development exception). Official boundary verification and
+offline access/data-loss policy remain unresolved. No new database migration.
+
 2026-11-29 master prompt: upgrade the existing application toward a single
 staff-only offline-first PWA with GIS, physical-property geotagging, trusted
 HTTPS LAN operation and synchronization to the same central PostgreSQL/PostGIS

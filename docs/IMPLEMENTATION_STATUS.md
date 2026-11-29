@@ -2,12 +2,13 @@
 
 Updated: 2026-11-29 (Asia/Manila).
 
-**Offline-first PWA/GIS master-prompt implementation: 36% (14.5/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 44% (17.5/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
+**Current Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 
-This is the first measured baseline for the new scope; there is no earlier
-comparable percentage. It includes reusable existing functionality. It is not
-a claim that the whole BIMS is 36% production-ready, nor an estimate of time.
+The first baseline was 36%; Phase 2 adds 3/40 credits for installability,
+offline-shell caching and update safety. It includes reusable existing functionality.
+It is not a claim that the whole BIMS is 44% production-ready, nor an estimate of time.
 Appointments, cases and other broader BIMS workflows are outside this denominator.
 
 Each of the ten master-prompt phases has four equally weighted checkpoints.
@@ -20,7 +21,7 @@ Tests, devices and production acceptance are reported separately below.
 | Phase | Four checkpoints and credit | Total | Evidence and remaining gap |
 |---|---|---:|---|
 | 1 Inspection/planning | P1.1 repository/tool inventory 1; P1.2 domain/API map 1; P1.3 phased file plan 1; P1.4 risks/acceptance gates 1 | 4/4 | `OFFLINE_GIS_PHASE1.md`; source inspection and validation inventory |
-| 2 Boundary/PWA foundation | P2.1 manifest/icons/install 0; P2.2 shell worker/fallback 0; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 0 | 0.5/4 | `frontend/public/maps/payahan.geojson`, indicative provenance only; official verified data, manifest and worker absent |
+| 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
 | 3 Responsive UI | P3.1 navigation/dashboard 0.5; P3.2 mobile records/forms 0.5; P3.3 touch GIS 0.5; P3.4 field/status/sync screens 0 | 1.5/4 | `Workspace.tsx`, profiling/responsive styles, GIS components; actual device acceptance absent |
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 0.5; P4.4 GIS statistics 0 | 2/4 | `GeographicMap.tsx`, `MapPage.tsx`, `map_config.py`; no official-boundary support, full property directory, clustering, geofence/purok dashboard |
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 0.5; P5.3 version/history/verification 0.5; P5.4 offline/health/sync APIs 0 | 1.5/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; missing boundary models/version contract, native runtime verification, sync APIs |
@@ -32,13 +33,15 @@ Tests, devices and production acceptance are reported separately below.
 
 ## Validation and change history
 
-The full executed-check matrix is in `VALIDATION_2026-11-29.md`. Do not mark an
+The Phase 1 check matrix is in `VALIDATION_2026-11-29.md`; current Phase 2
+results are in `VALIDATION_PHASE2.md`. Do not mark an
 unavailable check as passed. Production, actual-device, PostGIS and offline
 acceptance remain outstanding even when unit tests pass.
 
 | Date | Previous | Current | Reason |
 |---|---|---|---|
 | 2026-11-29 | Not measured for this scope | 36%; Phase 1 100% | First audit against the supplied ten-phase offline-first master prompt; 14.5/40 credits |
+| 2026-11-29 | 36%; 14.5/40 | 44%; 17.5/40; Phase 2 88% | P2.1/P2.2/P2.4 implemented and browser-tested. P2.3 stays partial until official data review; physical-device and deployment acceptance remain separate |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

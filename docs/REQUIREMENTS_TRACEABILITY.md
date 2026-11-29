@@ -1,5 +1,16 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-29 Phase 2 (user authorized next phase): P2.1/P2.2/P2.4 implemented in
+`frontend/src/pwa`, `frontend/build/pwa.ts`, manifest/icons and `main.tsx`.
+Browser checks verify installability, offline shell, uncached APIs, waiting
+updates, unsaved-form and pending-storage preservation, natural activation and
+fallback. `common.PrivateApiCacheMiddleware` adds API no-store HTTP policy.
+`boundary.ts` implements the versioned Polygon/MultiPolygon provenance contract;
+map rendering/fitting honors its status. P2.3 stays partial: no reviewed official
+boundary supplied, no coordinates or legal measurements invented. See
+`PWA_FOUNDATION.md` and `VALIDATION_PHASE2.md`. Score: 36% -> 44% overall;
+Phase 2 88% pending official data review, not production/device acceptance.
+
 2026-11-29 master-prompt upgrade: offline-first PWA/GIS/LAN scope and Phase 1-only
 authorization are recorded in `DECISIONS.md` and `OFFLINE_GIS_PHASE1.md`. Stable
 checkpoint IDs P1.1 through P10.4, evidence and implementation scores are in

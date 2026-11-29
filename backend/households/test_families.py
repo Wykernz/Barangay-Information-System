@@ -18,6 +18,7 @@ def exercise_family_registry():
     client.force_authenticate(user)
     household_response = client.post("/api/v1/households/", {"label": "Synthetic household"})
     assert household_response.status_code == 201, household_response.data
+    assert household_response["Cache-Control"] == "private, no-store"
     household = Household.objects.get(pk=household_response.data["id"])
     updated = client.patch(
         f"/api/v1/households/{household.pk}/",

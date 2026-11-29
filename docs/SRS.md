@@ -12,7 +12,7 @@ The current upgrade target is one staff-only offline-first PWA, one React
 frontend, one Django backend and one central PostgreSQL/PostGIS database, with
 trusted HTTPS local-network access (user master prompt 2026-11-29). This
 supersedes the 2026-11-20 online-only target. A resident/public portal is not
-approved. The upgrade is authorized for Phase 1 inspection/planning only;
+approved. The user authorized Phase 2 PWA/boundary foundation after inspection;
 offline personal-data policies and production readiness remain unresolved.
 
 This draft separates confirmed needs from proposals and open decisions. It is

@@ -1,0 +1,326 @@
+/** Real Edge/Chromium shell checks with synthetic API responses and isolated storage.
+ * Run --icons-only to rasterize the existing SVG branding before the first build.
+ */
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { dirname, extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const iconsOnly = process.argv.includes("--icons-only");
+const browser =
+  process.env.BIMS_TEST_BROWSER ||
+  [
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  ].find(existsSync);
+if (!browser)
+  throw new Error(
+    "Set BIMS_TEST_BROWSER to an installed Edge/Chromium executable.",
+  );
+const profile = resolve(root, `.local/pwa-browser-${Date.now()}`);
+await mkdir(profile, { recursive: true });
+let revision = false;
+const directory = resolve(root, "frontend/dist");
+const mime = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
+  ".geojson": "application/geo+json",
+};
+const server = createServer(async (request, response) => {
+  try {
+    const path = decodeURIComponent(
+      new URL(request.url, "http://localhost").pathname,
+    );
+    response.setHeader("Cache-Control", "no-store");
+    if (path.startsWith("/api/")) {
+      response.writeHead(path === "/api/v1/session/" ? 403 : 200, {
+        "Content-Type": "application/json",
+      });
+      response.end(
+        JSON.stringify({
+          detail: "Synthetic PWA browser check; no real records",
+        }),
+      );
+      return;
+    }
+    let file = resolve(directory, `.${path === "/" ? "/index.html" : path}`);
+    if (!file.startsWith(directory + sep)) throw new Error("Invalid path");
+    if (!extname(file)) file = resolve(directory, "index.html");
+    let content = await readFile(file);
+    if (path === "/sw.js" && revision)
+      content = Buffer.from(
+        content
+          .toString()
+          .replace(
+            /bims-shell-[a-f0-9]{20}/g,
+            "bims-shell-browser-update-check",
+          ),
+      );
+    response.writeHead(200, {
+      "Content-Type": mime[extname(file)] || "application/octet-stream",
+    });
+    response.end(content);
+  } catch {
+    response.writeHead(404);
+    response.end("Not found");
+  }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const processHandle = spawn(
+  browser,
+  [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "about:blank",
+  ],
+  { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] },
+);
+let errors = "";
+processHandle.on("error", (error) => {
+  errors = error.message;
+});
+processHandle.stderr.on("data", (data) => {
+  errors = (errors + data).slice(-2000);
+});
+const delay = (ms) => new Promise((done) => setTimeout(done, ms));
+async function eventually(check, description) {
+  for (let attempt = 0; attempt < 150; attempt++) {
+    const value = await check();
+    if (value) return value;
+    await delay(100);
+  }
+  throw new Error(`Timed out: ${description}. Browser: ${errors}`);
+}
+let socket;
+try {
+  const port = await eventually(async () => {
+    try {
+      return Number(
+        (await readFile(resolve(profile, "DevToolsActivePort"), "utf8")).split(
+          "\n",
+        )[0],
+      );
+    } catch {
+      return false;
+    }
+  }, "browser debugging port");
+  const targets = await (
+    await fetch(`http://127.0.0.1:${port}/json/list`)
+  ).json();
+  socket = new WebSocket(
+    targets.find((target) => target.type === "page").webSocketDebuggerUrl,
+  );
+  await new Promise((done, reject) => {
+    socket.addEventListener("open", done);
+    socket.addEventListener("error", reject);
+  });
+  let sequence = 0;
+  const pending = new Map();
+  socket.addEventListener("message", ({ data }) => {
+    const message = JSON.parse(data);
+    if (!message.id) return;
+    const handler = pending.get(message.id);
+    if (!handler) return;
+    pending.delete(message.id);
+    if (message.error) handler.reject(new Error(JSON.stringify(message.error)));
+    else handler.resolve(message.result);
+  });
+  function command(method, params = {}) {
+    const id = ++sequence;
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`Browser command timed out: ${method}`));
+      }, 15000);
+      pending.set(id, {
+        resolve: (value) => {
+          clearTimeout(timeout);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timeout);
+          reject(error);
+        },
+      });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async function evaluate(expression) {
+    const result = await command("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (result.exceptionDetails)
+      throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  }
+  await command("Page.enable");
+  if (iconsOnly) {
+    const svg = await readFile(
+      resolve(root, "frontend/public/barangay-logo.svg"),
+      "utf8",
+    );
+    for (const size of [192, 512]) {
+      const png = await evaluate(`(async () => {
+        const image = new Image();
+        image.src = ${JSON.stringify(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`)};
+        await image.decode();
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = ${size};
+        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#f3f7f6'; ctx.fillRect(0, 0, ${size}, ${size});
+        ctx.drawImage(image, ${size * 0.06}, ${size * 0.06}, ${size * 0.88}, ${size * 0.88});
+        return canvas.toDataURL('image/png').split(',')[1];
+      })()`);
+      await mkdir(resolve(root, "frontend/public/icons"), { recursive: true });
+      await writeFile(
+        resolve(root, `frontend/public/icons/bims-${size}.png`),
+        Buffer.from(png, "base64"),
+      );
+    }
+    console.log(
+      "PASS: 192/512 PNG icons rendered from the existing BIMS SVG; no new emblem.",
+    );
+  } else {
+    await command("Page.navigate", { url: origin });
+    await eventually(
+      () => evaluate("!!document.querySelector('#username')"),
+      "application login shell",
+    );
+    await evaluate("navigator.serviceWorker.ready.then(() => true)");
+    await eventually(
+      () => evaluate("!!navigator.serviceWorker.controller"),
+      "service worker controller",
+    );
+    const manifest = await command("Page.getAppManifest");
+    assert.equal(manifest.errors.length, 0, "Manifest parse errors");
+    const installability = await command("Page.getInstallabilityErrors");
+    assert.deepEqual(
+      installability.installabilityErrors,
+      [],
+      "Browser installability errors",
+    );
+    await evaluate("fetch('/api/v1/residents/').then(r => r.json())");
+    assert.equal(
+      await evaluate(`(async () => {
+      for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys())
+        if (new URL(request.url).pathname.startsWith('/api/')) return true;
+      return false;
+    })()`),
+      false,
+      "API responses must never enter a worker cache",
+    );
+    await evaluate(`(async () => {
+      await (await caches.open('bims-pending-test')).put('/synthetic-operation', new Response('pending'));
+      await new Promise((done, reject) => {
+        const r = indexedDB.open('bims-pending-test', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('operations');
+        r.onerror = reject;
+        r.onsuccess = () => { const tx = r.result.transaction('operations', 'readwrite');
+          tx.objectStore('operations').put('synthetic pending operation', 'op1');
+          tx.oncomplete = () => { r.result.close(); done(); }; };
+      });
+      document.querySelector('#username').value = 'Synthetic unsaved draft'; window.__pwaDraft = true;
+    })()`);
+    revision = true;
+    await evaluate(
+      "navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)",
+    );
+    await eventually(
+      () =>
+        evaluate(
+          "navigator.serviceWorker.getRegistration().then(r => !!r.waiting)",
+        ),
+      "waiting update",
+    );
+    await eventually(
+      () =>
+        evaluate("document.body.textContent.includes('An update is ready.')"),
+      "update notice",
+    );
+    assert.equal(
+      await evaluate("document.querySelector('#username').value"),
+      "Synthetic unsaved draft",
+    );
+    assert.equal(await evaluate("window.__pwaDraft"), true);
+    assert.equal(await evaluate("caches.has('bims-pending-test')"), true);
+    assert.equal(
+      await evaluate(`new Promise((done) => { const r = indexedDB.open('bims-pending-test');
+      r.onsuccess = () => { const tx = r.result.transaction('operations');
+        const get = tx.objectStore('operations').get('op1'); get.onsuccess = () => done(get.result);
+        tx.oncomplete = () => r.result.close(); }; })`),
+      "synthetic pending operation",
+    );
+    // Leave the app to allow its waiting worker to activate naturally, without
+    // skipWaiting or a forced reload. Then reopen its cached shell offline.
+    await command("Page.navigate", { url: "about:blank" });
+    await delay(400);
+    await command("Network.enable");
+    await command("Network.emulateNetworkConditions", {
+      offline: true,
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0,
+    });
+    await command("Page.navigate", { url: `${origin}/residents` });
+    await eventually(
+      () =>
+        evaluate(
+          "document.body?.textContent.includes('Cannot reach the staff service')",
+        ),
+      "offline shell with staff access blocked",
+    );
+    await eventually(
+      () =>
+        evaluate(`caches.keys().then(names =>
+      names.includes('bims-shell-browser-update-check') &&
+      names.filter(name => name.startsWith('bims-shell-')).length === 1)`),
+      "natural activation and old-shell cleanup",
+    );
+    assert.equal(await evaluate("caches.has('bims-pending-test')"), true);
+    assert.equal(
+      await evaluate(`new Promise((done) => { const r = indexedDB.open('bims-pending-test');
+      r.onsuccess = () => { const tx = r.result.transaction('operations');
+        const get = tx.objectStore('operations').get('op1'); get.onsuccess = () => done(get.result);
+        tx.oncomplete = () => r.result.close(); }; })`),
+      "synthetic pending operation",
+    );
+    assert.equal(
+      await evaluate(
+        "document.body.textContent.includes('Offline record collection and synchronization are not enabled yet.')",
+      ),
+      true,
+    );
+    await evaluate(
+      "caches.open('bims-shell-browser-update-check').then(cache => cache.delete('/index.html'))",
+    );
+    await command("Page.navigate", { url: `${origin}/households` });
+    await eventually(
+      () =>
+        evaluate(
+          "document.body?.textContent.includes('The application shell is unavailable.')",
+        ),
+      "static offline fallback when cached shell is missing",
+    );
+    console.log(
+      "PASS: desktop Chromium manifest/installability, shell install, API cache exclusion, deferred update, unsaved draft and pending-cache/IndexedDB preservation, offline route reopening and staff-access guard.",
+    );
+  }
+} finally {
+  socket?.close();
+  processHandle.kill();
+  server.closeAllConnections();
+  await new Promise((done) => server.close(done));
+}

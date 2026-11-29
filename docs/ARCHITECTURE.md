@@ -5,7 +5,9 @@ Status: **Proposed; approval required before major implementation**
 ## 1. Context and constraints
 
 2026-11-29 scope update: the user supplied an offline-first PWA/GIS master
-prompt, authorizing Phase 1 inspection/planning only. Its single frontend,
+prompt, initially authorizing Phase 1 inspection/planning. The subsequent
+"next" instruction authorized Phase 2 PWA/boundary foundation; see
+`PWA_FOUNDATION.md` for the implemented public-shell cache boundary. Its single frontend,
 backend, central database and trusted HTTPS LAN deployment target supersedes
 the online-only/optional-offline descriptions below. Those sections describe
 the earlier baseline, not an implemented offline architecture. See
