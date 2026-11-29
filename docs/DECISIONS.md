@@ -5,6 +5,15 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 3: the user authorized the next phase after the Phase 2 handoff.
+Proceed with independent responsive navigation, registry/form/table usability,
+touch-friendly GIS controls and an online field workspace using existing
+permission-protected overview aggregates. Keep the visual system and desktop
+workflows. Official boundary review stays pending and is not waived by UI work.
+Field shortcuts expose only existing routes; GPS, offline collection and sync
+remain explicitly unavailable. Do not create fake queue counts, offline records,
+new survey fields, schema migrations or synchronization behavior in this phase.
+
 2026-11-29 Phase 2: user authorized the next phase after inspection. Implement
 the installable application shell, offline fallback, conservative update handling
 and versioned boundary metadata using the existing frontend and browser APIs.

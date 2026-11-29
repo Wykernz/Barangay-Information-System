@@ -2,7 +2,7 @@
 .staff-shell {
   grid-template-columns: 238px minmax(0, 1fr);
 }
-.staff-shell aside {
+.staff-shell > aside {
   background: #142c43;
   padding: 30px 18px;
   /* Keep navigation anchored while the document content scrolls. A short
@@ -413,7 +413,7 @@ tbody tr:hover {
   }
 }
 @media (max-width: 760px) {
-  .staff-shell aside {
+  .staff-shell > aside {
     height: auto;
     max-height: 60dvh;
     z-index: 10;

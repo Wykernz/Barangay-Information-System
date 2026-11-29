@@ -1,0 +1,178 @@
+/* Phase 3: reuse existing desktop styling; constrain long records and controls. */
+.family-registry > label,
+.family-registry fieldset label {
+  display: grid;
+  gap: 6px;
+  margin-block: 14px;
+}
+.family-registry fieldset {
+  min-width: 0;
+  padding: 16px;
+}
+.family-registry > button {
+  margin: 4px 8px 4px 0;
+}
+.registry-scroll-hint {
+  display: none;
+}
+.field-availability summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  color: #174f43;
+  font-weight: 600;
+}
+.field-summary-grid,
+.field-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.field-summary-card {
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid #d4e4de;
+  border-radius: 10px;
+  background: white;
+  color: #173f38;
+  text-decoration: none;
+}
+.field-summary-card strong {
+  font-size: 30px;
+}
+.field-shortcuts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.field-shortcuts a {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  background: #f1f7f4;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #173f38;
+}
+.field-shortcuts span {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.registry-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: 18px;
+}
+.registry-table-scroll:focus-visible {
+  outline: 3px solid #0d6b5f;
+  outline-offset: 2px;
+}
+.registry-table-scroll table {
+  min-width: 560px;
+}
+
+@media (max-width: 760px) {
+  .registry-scroll-hint {
+    display: block;
+    font-size: 13px;
+    color: #526b64;
+  }
+  .person-profile-page
+    :is(button, input:not([type="checkbox"]):not([type="radio"]), select) {
+    min-height: 44px;
+  }
+  .person-profile-page :is(input, select, textarea) {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .staff-shell
+    :is(button, .button-link, .profile-actions > a, .field-shortcuts a) {
+    min-height: 44px;
+  }
+  .staff-shell
+    :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .staff-shell :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+    min-height: 44px;
+  }
+  .staff-shell .mobile-menu {
+    width: 44px;
+    height: 44px;
+    top: 12px;
+  }
+  .staff-shell > aside {
+    max-height: 80dvh;
+  }
+  .staff-shell nav a {
+    min-height: 44px;
+  }
+  .staff-shell
+    :is(
+      .page-heading,
+      .profile-page-heading,
+      .profile-heading,
+      .gis-page-heading
+    ) {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .staff-shell :is(.toolbar, .profile-toolbar) > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .staff-shell
+    :is(.button-row, .profile-form-actions, .household-detail-actions) {
+    flex-wrap: wrap;
+  }
+  .staff-shell
+    :is(
+      .panel,
+      fieldset,
+      .field-workspace,
+      .profile-details,
+      .person-profile-layout
+    ) {
+    min-width: 0;
+  }
+  .staff-shell :is(.panel p, .field-summary-card, .field-shortcuts a) {
+    overflow-wrap: anywhere;
+  }
+  .staff-shell .geographic-map {
+    height: min(60dvh, 480px);
+    min-height: 300px;
+  }
+  .staff-shell .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+  .field-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .field-summary-grid,
+  .field-shortcuts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field-summary-card {
+    padding: 18px;
+  }
+  .staff-shell .panel {
+    padding: 16px;
+  }
+  .staff-shell :is(.profile-details, .form-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pwa-status button {
+    min-height: 44px;
+  }
+  .pwa-status summary {
+    padding-block: 10px;
+  }
+}

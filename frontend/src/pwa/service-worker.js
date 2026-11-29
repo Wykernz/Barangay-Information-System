@@ -18,6 +18,7 @@ const routes = new Set([
   "settings",
   "planner",
   "field-planner",
+  "field",
   "surveys",
 ]);
 

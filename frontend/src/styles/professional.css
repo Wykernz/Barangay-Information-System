@@ -46,7 +46,7 @@ button:disabled {
 .staff-shell {
   grid-template-columns: 244px minmax(0, 1fr);
 }
-.staff-shell aside {
+.staff-shell > aside {
   background: #102f35;
   padding: 28px 16px 20px;
 }
@@ -760,7 +760,7 @@ button:disabled {
   .staff-shell {
     grid-template-columns: minmax(0, 1fr);
   }
-  .staff-shell aside {
+  .staff-shell > aside {
     position: sticky;
     padding: 14px 16px;
     max-height: 75dvh;

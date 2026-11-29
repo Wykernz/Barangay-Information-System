@@ -11,6 +11,24 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsOnly = process.argv.includes("--icons-only");
+const responsive = process.argv.includes("--responsive");
+const syntheticHousehold = "00000000-0000-4000-8000-000000000001";
+const syntheticOverview = {
+  as_of: "2026-11-30",
+  registered_persons: 23,
+  verified_residents: 8,
+  active_households: 7,
+  housing_units: 6,
+  occupied_units: 4,
+  mapped_units: null,
+  age_groups: {},
+  residency: {},
+  sex: {},
+  data_quality: {},
+  household_sizes: {},
+  water_sources: {},
+  sanitation: {},
+};
 const browser =
   process.env.BIMS_TEST_BROWSER ||
   [
@@ -41,6 +59,77 @@ const server = createServer(async (request, response) => {
     );
     response.setHeader("Cache-Control", "no-store");
     if (path.startsWith("/api/")) {
+      if (responsive) {
+        const results =
+          path === "/api/v1/households/"
+            ? [
+                {
+                  id: syntheticHousehold,
+                  reference: "HH-SYNTHETIC",
+                  label:
+                    "Synthetic household with a longer label for narrow screens",
+                  is_active: true,
+                  active_member_count: 0,
+                  water_source: null,
+                  sanitation_type: null,
+                  established_on: null,
+                  address_text: "",
+                  purok_sitio: "",
+                },
+              ]
+            : path === "/api/v1/families/"
+              ? [
+                  {
+                    id: "00000000-0000-4000-8000-000000000002",
+                    household: syntheticHousehold,
+                    label: "Synthetic family with a longer name",
+                    is_active: true,
+                  },
+                ]
+              : [];
+        const data =
+          path === "/api/v1/session/"
+            ? {
+                username: "synthetic-responsive-check",
+                display_name: "Synthetic staff",
+                health_only: false,
+              }
+            : path === "/api/v1/overview/"
+              ? syntheticOverview
+              : path === "/api/v1/gis/config/"
+                ? {
+                    center: [0, 0],
+                    zoom: 1,
+                    gis_enabled: false,
+                    can_edit: false,
+                    can_number_houses: false,
+                    default_provider: "street",
+                    boundary_url: "/maps/payahan.geojson",
+                    providers: [
+                      {
+                        id: "street",
+                        label: "Synthetic layer",
+                        url: null,
+                        attribution: "Synthetic test",
+                        licence: "https://example.test",
+                        offline: true,
+                        max_native_zoom: 1,
+                      },
+                    ],
+                  }
+                : {
+                    results,
+                    count: results.length,
+                    next: null,
+                    previous: null,
+                  };
+        response.writeHead(200, {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
+        });
+        response.end(JSON.stringify(data));
+        return;
+      }
       response.writeHead(path === "/api/v1/session/" ? 403 : 200, {
         "Content-Type": "application/json",
       });
@@ -192,6 +281,146 @@ try {
     }
     console.log(
       "PASS: 192/512 PNG icons rendered from the existing BIMS SVG; no new emblem.",
+    );
+  } else if (responsive) {
+    for (const width of [320, 390, 768, 1280]) {
+      await command("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: width < 760,
+      });
+      for (const path of [
+        "/",
+        "/field",
+        "/residents",
+        "/households",
+        "/families",
+        "/housing",
+        "/gis",
+        `/residents?household=${syntheticHousehold}`,
+      ]) {
+        await command("Page.navigate", { url: `${origin}${path}` });
+        await eventually(
+          () =>
+            evaluate(
+              `location.pathname === ${JSON.stringify(new URL(path, origin).pathname)} && !!document.querySelector('.content h1, .content form, .person-profile-page form')`,
+            ),
+          `responsive route ${path}`,
+        );
+        await evaluate(
+          "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))",
+        );
+        if (path === "/families")
+          await eventually(
+            () =>
+              evaluate(
+                "document.body.textContent.includes('Synthetic family with a longer name')",
+              ),
+            "loaded family table",
+          );
+        if (path === "/households")
+          await eventually(
+            () =>
+              evaluate(
+                "document.body.textContent.includes('Synthetic household with a longer label')",
+              ),
+            "loaded household table",
+          );
+        const size = await evaluate(
+          "({ width: innerWidth, page: document.documentElement.scrollWidth })",
+        );
+        assert.ok(
+          size.page <= width + 1 && size.width <= width + 1,
+          `${width}px ${path}: document overflow ${JSON.stringify(size)}`,
+        );
+        if (path === "/field")
+          await eventually(
+            () => evaluate("document.body.textContent.includes('23')"),
+            "database field totals",
+          );
+        if (width < 760 && !path.includes("?")) {
+          if (path === "/gis") {
+            await eventually(
+              () =>
+                evaluate(
+                  "!!document.querySelector('.leaflet-control-zoom-in')",
+                ),
+              "map zoom controls",
+            );
+            assert.ok(
+              await evaluate(
+                "document.querySelector('.leaflet-control-zoom-in').getBoundingClientRect().height >= 44",
+              ),
+              "touch-friendly map zoom control",
+            );
+          }
+          assert.equal(
+            await evaluate(
+              "getComputedStyle(document.querySelector('#staff-navigation')).display",
+            ),
+            "none",
+            "mobile navigation starts closed",
+          );
+          assert.ok(
+            await evaluate(
+              "document.querySelector('.mobile-menu').getBoundingClientRect().height >= 44",
+            ),
+          );
+          await evaluate("document.querySelector('.mobile-menu').click()");
+          assert.equal(
+            await evaluate(
+              "getComputedStyle(document.querySelector('#staff-navigation')).display",
+            ),
+            "grid",
+          );
+          await command("Input.dispatchKeyEvent", {
+            type: "keyDown",
+            key: "Escape",
+            code: "Escape",
+            windowsVirtualKeyCode: 27,
+          });
+          assert.equal(
+            await evaluate(
+              "document.activeElement === document.querySelector('.mobile-menu')",
+            ),
+            true,
+          );
+        }
+        if (path.includes("?")) {
+          assert.ok(
+            await evaluate(`(() => {
+            const page = document.querySelector('.person-profile-page');
+            page.scrollTop = page.scrollHeight;
+            return page.getBoundingClientRect().width <= ${width} + 1;
+          })()`),
+            "person form fits viewport",
+          );
+          await evaluate("new Promise(done => requestAnimationFrame(done))");
+          const invalidControls =
+            await evaluate(`Array.from(document.querySelectorAll('.person-profile-page input, .person-profile-page select, .person-profile-page button')).filter(el => {
+            const r = el.getBoundingClientRect(); return r.width > 1 && (r.left < -1 || r.right > ${width} + 1);
+          }).map(el => ({ tag: el.tagName, label: el.getAttribute('aria-label') || el.textContent?.slice(0, 60), right: el.getBoundingClientRect().right }))`);
+          assert.deepEqual(
+            invalidControls,
+            [],
+            `person form controls fit ${width}px`,
+          );
+        }
+        if (width === 390 && ["/field", "/families"].includes(path)) {
+          const screenshot = await command("Page.captureScreenshot", {
+            format: "png",
+            captureBeyondViewport: false,
+          });
+          await writeFile(
+            resolve(root, `.local/phase3-${path.slice(1)}-390.png`),
+            Buffer.from(screenshot.data, "base64"),
+          );
+        }
+      }
+    }
+    console.log(
+      "PASS: synthetic authenticated routes at 320/390/768/1280px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
     );
   } else {
     await command("Page.navigate", { url: origin });

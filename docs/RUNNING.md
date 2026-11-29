@@ -5,8 +5,10 @@ HTTPS LAN deployment. Phase 2 now provides an installable shell with offline
 fallback and safe updates; see [PWA_FOUNDATION.md](PWA_FOUNDATION.md) for build,
 preview and installation commands. Current development commands below do not
 enable offline collection/sync or establish production LAN access. See
-[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (44% estimated upgrade
-implementation coverage; Phase 2 88%, official boundary review pending).
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (49% estimated upgrade
+implementation coverage; Phases 2/3 each 88%, official boundary review and
+field/sync completion pending). [RESPONSIVE_PHASE3.md](RESPONSIVE_PHASE3.md)
+describes the online Field workspace and responsive browser checks.
 
 For the Payahan geographic map, database household links, native GIS prerequisites
 and licensed online/offline map sources, see [GIS.md](GIS.md). The basemap works

@@ -20,31 +20,34 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-function page() {
+function page(path = "/residents") {
   render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <MemoryRouter initialEntries={["/residents"]}>
+      <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
-test("healthcare-only login cannot render the main workspace even at a resident URL", async () => {
-  vi.mocked(getSession).mockResolvedValue({
-    username: "synthetic-healthcare",
-    display_name: "Health Center Admin",
-    health_only: true,
-  });
-  page();
-  expect(await screen.findByText("Protected health workspace")).toBeTruthy();
-  expect(screen.getByText("Signed in as Health Center Admin")).toBeTruthy();
-  expect(screen.queryByText("Main barangay workspace")).toBeNull();
-  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
-});
+test.each(["/residents", "/field"])(
+  "healthcare-only login cannot render the main workspace at %s",
+  async (path) => {
+    vi.mocked(getSession).mockResolvedValue({
+      username: "synthetic-healthcare",
+      display_name: "Health Center Admin",
+      health_only: true,
+    });
+    page(path);
+    expect(await screen.findByText("Protected health workspace")).toBeTruthy();
+    expect(screen.getByText("Signed in as Health Center Admin")).toBeTruthy();
+    expect(screen.queryByText("Main barangay workspace")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  },
+);
 test("barangay administrator lands in the main workspace", async () => {
   vi.mocked(getSession).mockResolvedValue({
     username: "synthetic-barangay",

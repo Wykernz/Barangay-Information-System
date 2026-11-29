@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Activity,
-  ArrowUpRight,
   ChartNoAxesCombined,
   ClipboardList,
   HeartHandshake,
@@ -10,14 +9,12 @@ import {
   LayoutDashboard,
   LogOut,
   MapPinned,
-  Menu,
   Settings2,
   Users,
   UsersRound,
-  X,
   type LucideIcon,
 } from "lucide-react";
-import { Link, NavLink, Route, Routes, useParams } from "react-router-dom";
+import { Link, Route, Routes, useParams } from "react-router-dom";
 import {
   HousingUnitDetail,
   HousingUnitDirectory,
@@ -36,7 +33,8 @@ import Dashboard from "./pages/Dashboard";
 import MapPage from "./pages/MapPage";
 import Reports from "./pages/Reports";
 import HealthWorkspace from "./HealthWorkspace";
-import BarangayLogo from "./components/BarangayLogo";
+import StaffNavigation from "./components/StaffNavigation";
+import FieldWorkspace from "./features/field/FieldWorkspace";
 import "./styles/workspace.css";
 import {
   ProfilingProvider,
@@ -114,9 +112,9 @@ export default function Workspace({
   logout: () => void;
   logoutError: string;
 }) {
-  const [menu, setMenu] = useState(false);
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard, "WORKSPACE"],
+    ["/field", "Field workspace", ClipboardList],
     ["/health", "Health", HeartPulse],
     ["/residents", "Residents", Users, "COMMUNITY RECORDS"],
     ["/households", "Households", UsersRound],
@@ -141,55 +139,7 @@ export default function Workspace({
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <aside className={menu ? "menu-open" : ""}>
-            <Link className="brand" to="/">
-              <BarangayLogo size={56} />
-              <span className="brand-copy">
-                <strong>BIMS</strong>
-                <span>Barangay Information System</span>
-              </span>
-            </Link>
-            <button
-              className="mobile-menu"
-              onClick={() => setMenu(!menu)}
-              aria-expanded={menu}
-              aria-controls="staff-navigation"
-            >
-              {menu ? (
-                <X size={18} aria-hidden="true" />
-              ) : (
-                <Menu size={18} aria-hidden="true" />
-              )}
-              {menu ? "Close navigation" : "Open navigation"}
-            </button>
-            <nav id="staff-navigation" aria-label="Main navigation">
-              {links.map(([to, label, Icon, group]) => (
-                <div className="navigation-item" key={to}>
-                  {group && <p className="navigation-label">{group}</p>}
-                  <NavLink
-                    key={to}
-                    end={to === "/"}
-                    to={to}
-                    title={label}
-                    onClick={() => setMenu(false)}
-                  >
-                    <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                    <span>{label}</span>
-                    <ArrowUpRight
-                      className="navigation-arrow"
-                      size={15}
-                      aria-hidden="true"
-                    />
-                  </NavLink>
-                </div>
-              ))}
-            </nav>
-            <p className="sidebar-note">
-              LOCAL OFFICE WORKSPACE
-              <br />
-              Community. Records. Service.
-            </p>
-          </aside>
+          <StaffNavigation links={links} />
           <div className="main-column">
             <header>
               <div className="office-heading">
@@ -230,6 +180,7 @@ export default function Workspace({
               <Routes>
                 {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
                 <Route path="/" element={<Dashboard />} />
+                <Route path="/field" element={<FieldWorkspace />} />
                 {["residents", "households", "housing"].map((key) => (
                   <Route
                     key={key}

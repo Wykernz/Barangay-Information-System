@@ -4,6 +4,11 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30: Phase 3 responsive UI is authorized and implemented independently
+of the pending official-boundary review. `RESPONSIVE_PHASE3.md` records its
+online field workspace, keyboard/touch behavior and viewport tests. This does
+not enable offline personal-data access, GPS or synchronization.
+
 2026-11-29 scope update: the user supplied an offline-first PWA/GIS master
 prompt, initially authorizing Phase 1 inspection/planning. The subsequent
 "next" instruction authorized Phase 2 PWA/boundary foundation; see

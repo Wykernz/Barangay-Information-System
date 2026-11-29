@@ -137,7 +137,7 @@ export default function FamilyRegistry({
     }, "Family saved to the database.");
   }
   return (
-    <section className="panel" aria-label="Family registry">
+    <section className="panel family-registry" aria-label="Family registry">
       <p className="eyebrow">COMMUNITY RECORDS</p>
       <h1>Family registry</h1>
       <p>
@@ -226,47 +226,57 @@ export default function FamilyRegistry({
               </fieldset>
             </form>
           )}
-          <table>
-            <thead>
-              <tr>
-                <th>Family</th>
-                <th>Household</th>
-                <th>Current members</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {families
-                .filter(
-                  (f) =>
-                    (!household || f.household === household) &&
-                    f.label.toLowerCase().includes(search.toLowerCase()),
-                )
-                .map((f) => (
-                  <tr key={f.id}>
-                    <td>
-                      <button
-                        onClick={() => {
-                          setSelected(f.id);
-                          setMember("");
-                          setTarget(f.id);
-                        }}
-                      >
-                        {f.label}
-                      </button>
-                    </td>
-                    <td>
-                      <Link to={`/households/${f.household}`}>
-                        {households.find((h) => h.id === f.household)?.label ??
-                          f.household}
-                      </Link>
-                    </td>
-                    <td>{current.filter((m) => m.family === f.id).length}</td>
-                    <td>{f.is_active ? "Active" : "Archived"}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          <p className="registry-scroll-hint">
+            Scroll the table to see all columns.
+          </p>
+          <div
+            className="registry-table-scroll"
+            role="region"
+            aria-label="Family records"
+            tabIndex={0}
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>Family</th>
+                  <th>Household</th>
+                  <th>Current members</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {families
+                  .filter(
+                    (f) =>
+                      (!household || f.household === household) &&
+                      f.label.toLowerCase().includes(search.toLowerCase()),
+                  )
+                  .map((f) => (
+                    <tr key={f.id}>
+                      <td>
+                        <button
+                          onClick={() => {
+                            setSelected(f.id);
+                            setMember("");
+                            setTarget(f.id);
+                          }}
+                        >
+                          {f.label}
+                        </button>
+                      </td>
+                      <td>
+                        <Link to={`/households/${f.household}`}>
+                          {households.find((h) => h.id === f.household)
+                            ?.label ?? f.household}
+                        </Link>
+                      </td>
+                      <td>{current.filter((m) => m.family === f.id).length}</td>
+                      <td>{f.is_active ? "Active" : "Archived"}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
           {families.length === 0 && <p>No database families registered.</p>}
           {active && (
             <section aria-label="Selected family">

@@ -7,6 +7,7 @@ import PwaStatus from "./pwa/PwaStatus";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import "./styles.css";
 import "./styles/professional.css";
+import "./styles/responsive.css";
 
 const queryClient = new QueryClient();
 ReactDOM.createRoot(document.getElementById("root")!).render(

@@ -1,5 +1,15 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 3 (user next-phase authorization): P3.1..P3.3 implemented in
+`StaffNavigation.tsx`, scoped workspace/responsive CSS, contained family-table
+scrolling and touch-sized registry/form/GIS controls. P3.4 remains partial:
+`FieldWorkspace.tsx` reads the protected database overview and links existing
+registries; GPS/offline/sync remain unavailable. Health-only routing is tested
+at `/field`; no server permissions change. Browser checks cover synthetic staff
+routes at 320/390/768/1280px, including the resident form portal. Physical mobile
+acceptance remains unexecuted. See `RESPONSIVE_PHASE3.md`; score 44% -> 49%
+overall, Phase 3 88%. Official boundary review remains pending independently.
+
 2026-11-29 Phase 2 (user authorized next phase): P2.1/P2.2/P2.4 implemented in
 `frontend/src/pwa`, `frontend/build/pwa.ts`, manifest/icons and `main.tsx`.
 Browser checks verify installability, offline shell, uncached APIs, waiting

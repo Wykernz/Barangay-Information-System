@@ -29,8 +29,10 @@ activation is not field, privacy, legal, or GIS approval.
   the online-only target). Keep database/private storage private. Offline personal
   data storage requires the documented access, expiry and device-loss policy.
   Localhost commands are development only. The upgrade is in
-  Phase 2 (PWA/boundary foundation), authorized 2026-11-29 after the Phase 1
-  handoff; do not advance further phases without user authorization.
+  Phase 3 (responsive staff interface), authorized by the user's next instruction
+  after Phase 2, resumed 2026-11-30. Official boundary review remains pending;
+  independent responsive UI work is authorized. Do not advance further phases
+  without user authorization.
 - Record unresolved choices in `docs/DECISIONS.md` before coding assumptions.
 
 ## Intended architecture
