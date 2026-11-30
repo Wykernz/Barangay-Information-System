@@ -13,7 +13,9 @@ from .models import HousingLocation
 
 
 @transaction.atomic
-def record_housing_location(*, housing_unit, created_by=None, **attributes) -> HousingLocation:
+def record_housing_location(
+    *, housing_unit, expected_location: UUID | None, created_by=None, **attributes
+) -> HousingLocation:
     """Append a corrected location and supersede only the previous current revision."""
     # Lock the parent even for the very first revision, when there is no point to lock.
     unit = HousingUnit.objects.select_for_update().get(pk=housing_unit.pk)
@@ -27,6 +29,8 @@ def record_housing_location(*, housing_unit, created_by=None, **attributes) -> H
     if len(current_revisions) > 1:
         raise LocationConflict("Multiple current locations require review before correction.")
     current = current_revisions[0] if current_revisions else None
+    if (current.pk if current else None) != expected_location:
+        raise LocationConflict()
     revision = HousingLocation.objects.create(
         housing_unit=unit, created_by=created_by, **attributes
     )
@@ -95,6 +99,7 @@ def locate_household(
         raise LocationConflict()
     return record_housing_location(
         housing_unit=unit,
+        expected_location=expected_location,
         created_by=actor,
         point=Point(longitude, latitude, srid=4326),
         source=source,

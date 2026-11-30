@@ -2,19 +2,21 @@
 
 Updated: 2026-11-30 (Asia/Manila).
 
-**Offline-first PWA/GIS master-prompt implementation: 53% (21/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 54% (21.5/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
 **Phase 4 GIS interface/dashboard: 75% (3/4); official data and dedicated spatial contracts remain pending.**
 
-**Current Phase 5 models/APIs: 50% (2/4); native spatial acceptance pending.**
+**Current Phase 5 models/APIs: 63% (2.5/4); native spatial acceptance pending.**
 
 The first baseline was 36%; Phase 2 added 3/40 credits, reaching 44%.
 Phase 3 adds 2/40 credits for responsive navigation/records/forms, touch controls
 and an online field workspace. Phase 4 adds 1/40 credit for property-level
-browsing and partial database GIS summaries. Phase 5 adds 0.5/40 credit for a protected paginated current-location API. It includes reusable existing functionality.
-It is not a claim that the whole BIMS is 53% production-ready, nor an estimate of time.
+browsing and partial database GIS summaries. Phase 5 adds 1/40 credit for the
+protected current-location API and revision/verification concurrency contract.
+It includes reusable existing functionality. It is not a claim that the whole
+BIMS is 54% production-ready, nor an estimate of time.
 Appointments, cases and other broader BIMS workflows are outside this denominator.
 
 Each of the ten master-prompt phases has four equally weighted checkpoints.
@@ -30,7 +32,7 @@ Tests, devices and production acceptance are reported separately below.
 | 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
 | 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 0.5 | 3.5/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`; synthetic authenticated browser checks at 320/390/768/1280px and navigation/form tests. Field workspace/status available; sync center and actual-device acceptance remain pending |
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
-| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 0.5; P5.4 offline/health/sync APIs 0 | 2/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; current-location page contract added; missing boundary models/version contract, native runtime verification, sync APIs |
+| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0 | 2.5/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
 | 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 0.5; P6.3 saved location metadata/preview 0.5; P6.4 capture/recapture/verify field actions 0 | 2/4 | Family registry, dated memberships/occupancies, household map links; Phase 4 adds unlinked-property browsing and protected family/member details; complete field capture and registry integration acceptance remain pending |
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 0.5/4 | Existing map selection and coordinate validation; Phase 4 adds view-only browser position; GPS capture, full offline preview and Polygon/MultiPolygon uncertainty workflow remain absent |
 | 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; Phase 2 provides the offline shell; no downloaded record store or packaged map dataset |
@@ -57,6 +59,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Direct location creation rejects inactive properties and multiple current revisions; P5.3 remains partial until native integration and version acceptance. See `GIS_PHASE5_DIRECT_LOCATION.md`. |
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Protected one-statement physical-property/location coverage aggregate added; P5.2 already has full credit, while native GIS and cross-domain snapshot acceptance remain pending. See `GIS_PHASE5_SUMMARY.md`. |
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | The explorer displays the protected server coverage separately from loaded records and preserves unavailable states on denial. This integrates an already credited API; native and cross-domain acceptance remain pending. See `GIS_PHASE5_SUMMARY_UI.md`. |
+| 2026-11-30 | 53%; 21/40 | 54%; 21.5/40; Phase 5 63% | Direct location writes now require expected current revision and reject stale saves under the housing-unit lock. P5.3 reaches implementation credit; native PostGIS tests and boundary/sync contracts remain pending. See `GIS_PHASE5_VERSION.md`. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

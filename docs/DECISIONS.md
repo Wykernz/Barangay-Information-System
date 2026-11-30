@@ -5,6 +5,13 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 5 continuation: require `expected_location` (current revision
+UUID or null) for direct housing-location writes. Compare it under the same
+housing-unit transaction lock used by corrections and verification. A stale
+expectation returns 409 without creating a revision. The household map route
+already supplies this token; keep its behavior. Existing clients of the direct
+endpoint must reload the current revision and send the token.
+
 2026-11-30 Phase 5 continuation: show the protected property-location database
 aggregate as a separate staff dashboard section. Keep the paginated loaded-view
 counts and their source clear. A denied or failed aggregate read is unavailable,

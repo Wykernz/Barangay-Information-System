@@ -138,6 +138,12 @@ longitude, source, optional accuracy_m, expected_location (UUID or null) and
 expected_housing_unit. Invalid coordinates, non-finite numbers, unassigned houses,
 permission denial and stale edits never produce a successful save response.
 
+Direct `POST /api/v1/housing-locations/` also requires `expected_location`:
+send `null` when the property has no current revision, or the current revision
+UUID read from `housing-locations/current/`. A stale token returns HTTP 409
+without creating a revision. This direct-route requirement was added in the
+2026-11-30 Phase 5 continuation; clients must include the field.
+
 ## Native GIS setup
 
 If GIS shows no map and `/api/v1/gis/config/` returns 404, the development

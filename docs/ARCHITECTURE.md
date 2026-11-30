@@ -4,6 +4,12 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30 Phase 5: direct housing-location writes now require an expected
+current revision ID (or null) and compare it while holding the housing-unit
+transaction lock. This aligns the direct route with existing household map
+capture, preserves revision history and rejects stale corrections with 409.
+See `GIS_PHASE5_VERSION.md` for the client contract and native test limit.
+
 2026-11-30 Phase 5: `gis.summary` computes physical-property and current-location
 coverage with one PostgreSQL statement behind a route requiring housing-unit and
 location read permissions. This result is internally consistent for that SQL

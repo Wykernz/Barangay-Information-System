@@ -10,6 +10,7 @@ class HousingLocationSerializer(serializers.ModelSerializer):
         child=serializers.FloatField(), min_length=2, max_length=2, write_only=True
     )
     geometry = serializers.SerializerMethodField()
+    expected_location = serializers.UUIDField(allow_null=True, write_only=True)
 
     class Meta:
         model = HousingLocation
@@ -18,6 +19,7 @@ class HousingLocationSerializer(serializers.ModelSerializer):
             "housing_unit",
             "geometry",
             "coordinates",
+            "expected_location",
             "source",
             "collection_method",
             "source_crs",

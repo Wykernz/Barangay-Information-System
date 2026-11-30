@@ -77,6 +77,7 @@ def test_verification_rejects_superseded_revision_and_preserves_history():
         {
             "housing_unit": str(unit.pk),
             "coordinates": [2.5, 1.25],
+            "expected_location": None,
             "source": "Synthetic test",
             "collection_method": "Test selection",
             "source_crs": "EPSG:4326",
@@ -89,6 +90,7 @@ def test_verification_rejects_superseded_revision_and_preserves_history():
         {
             "housing_unit": str(unit.pk),
             "coordinates": [2.75, 1.25],
+            "expected_location": first.data["id"],
             "source": "Synthetic correction",
             "collection_method": "Test selection",
             "source_crs": "EPSG:4326",
@@ -96,6 +98,20 @@ def test_verification_rejects_superseded_revision_and_preserves_history():
         format="json",
     )
     assert second.status_code == 201
+    stale = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.8, 1.25],
+            "expected_location": first.data["id"],
+            "source": "Synthetic stale correction",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert stale.status_code == 409
+    assert HousingLocation.objects.count() == 2
     stale_url = f"/api/v1/housing-locations/{first.data['id']}/verify/"
     assert client.post(stale_url).status_code == 409
     assert HousingLocation.objects.get(pk=first.data["id"]).verified_at is None
@@ -142,10 +158,15 @@ def test_direct_location_creation_rejects_inactive_and_ambiguous_properties():
     payload = {
         "housing_unit": str(inactive.pk),
         "coordinates": [2.5, 1.25],
+        "expected_location": None,
         "source": "Synthetic test",
         "collection_method": "Test selection",
         "source_crs": "EPSG:4326",
     }
+    missing_token = {key: value for key, value in payload.items() if key != "expected_location"}
+    assert (
+        client.post("/api/v1/housing-locations/", missing_token, format="json").status_code == 400
+    )
     assert client.post("/api/v1/housing-locations/", payload, format="json").status_code == 400
     assert HousingLocation.objects.count() == 0
 

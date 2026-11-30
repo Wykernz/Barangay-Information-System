@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 5 continuation: GIS-004 direct location writes now require an
+expected current revision UUID or null. The service compares it under the
+housing-unit lock before appending a correction; stale saves return 409.
+Household map writes already supplied the token. See `GIS_PHASE5_VERSION.md`;
+overall completion 53% -> 54%, Phase 5 50% -> 63%.
+
 2026-11-30 Phase 5 continuation: GIS-006 database property-location coverage is
 now displayed in a separate protected explorer section. Failed or denied summary
 reads stay unavailable while independently loaded directory records remain.
