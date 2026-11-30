@@ -55,6 +55,15 @@ def test_household_location_roundtrip_revision_conflict_and_shared_house():
     assert corrected.data["location"]["verification_status"] == "unverified"
     assert Household.objects.count() == 2
 
+    current = client.get("/api/v1/housing-locations/current/")
+    assert current.status_code == 200
+    assert current.data["count"] == 1
+    assert current.data["results"][0]["id"] == corrected.data["location"]["id"]
+
+    reader = get_user_model().objects.create_user(username="synthetic-location-reader")
+    client.force_authenticate(reader)
+    assert client.get("/api/v1/housing-locations/current/").status_code == 403
+
 
 def test_no_housing_assignment_rejects_save_and_permissions_are_required():
     actor = get_user_model().objects.create_superuser(username="synthetic-map-admin")

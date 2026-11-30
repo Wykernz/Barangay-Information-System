@@ -95,7 +95,7 @@ export function propertyFixture(path, query) {
   if (path === "/api/v1/housing-units/") results = units;
   if (path === "/api/v1/gis/households/" || path === "/api/v1/households/")
     results = households;
-  if (path === "/api/v1/housing-locations/") results = locations;
+  if (path === "/api/v1/housing-locations/current/") results = locations;
   if (path === "/api/v1/families/") {
     const household = query.get("household");
     results = households

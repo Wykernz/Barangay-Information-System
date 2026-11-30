@@ -5,6 +5,8 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 5: user authorized the next phase. Add a permission-protected, paginated current housing-location read contract and use it for property markers. Keep revision history on the existing endpoint. No official boundary, geofence or production spatial acceptance is inferred.
+
 2026-11-30 Phase 4: user authorized the next phase. Add a physical-property
 explorer at `/gis/properties` using existing HousingUnit, household map and
 paginated location-revision reads. Preserve `/gis` household navigation/saves.

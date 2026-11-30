@@ -2,6 +2,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from common.permissions import ChangeModelPermissions, StrictModelPermissions
@@ -24,6 +25,14 @@ class HousingLocationViewSet(
     filterset_fields = ("housing_unit", "verification_status", "source", "collection_method")
     ordering_fields = ("created_at", "verification_status")
     ordering = ("-created_at",)
+
+    @action(detail=False, methods=("get"), url_path="current")
+    def current(self, request):
+        """Paginate current revisions without the GeoJSON projection's feature cap."""
+        queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
+        paginator = PageNumberPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response(self.get_serializer(page, many=True).data)
 
     @extend_schema(request=None, responses=HousingLocationSerializer)
     @action(detail=True, methods=("post",), permission_classes=(ChangeModelPermissions,))

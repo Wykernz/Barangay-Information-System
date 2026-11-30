@@ -152,7 +152,7 @@ test("search/filtering uses property and linked-household facts without changing
 test("a denied location read is surfaced as incomplete coverage, not an empty location set", async () => {
   vi.spyOn(api, "get").mockImplementation(async (path) => {
     if (path === "gis/config/") return { data: { gis_enabled: true } };
-    if (path === "housing-locations/") throw new Error("Denied");
+    if (path === "housing-locations/current/") throw new Error("Denied");
     return {
       data: {
         results: path === "housing-units/" ? units : households,
@@ -175,7 +175,7 @@ test("disabled GIS never calls the spatial location endpoint", async () => {
   expect(
     (await loadPropertyData(new AbortController().signal)).locations,
   ).toBeNull();
-  expect(get.mock.calls.some(([path]) => path === "housing-locations/")).toBe(
-    false,
-  );
+  expect(
+    get.mock.calls.some(([path]) => path === "housing-locations/current/"),
+  ).toBe(false);
 });

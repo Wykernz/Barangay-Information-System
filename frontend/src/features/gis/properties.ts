@@ -61,7 +61,7 @@ export async function loadPropertyData(
     readPages<PropertyUnit>("housing-units/", signal),
     readPages<MapHousehold>("gis/households/", signal),
     configuration.gis_enabled
-      ? readPages<LocationRevision>("housing-locations/", signal)
+      ? readPages<LocationRevision>("housing-locations/current/", signal)
           .then((locations) => ({ locations, locationError: false }))
           .catch(() => ({ locations: null, locationError: true }))
       : Promise.resolve({ locations: null, locationError: false }),
