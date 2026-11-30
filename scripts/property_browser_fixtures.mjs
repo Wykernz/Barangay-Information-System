@@ -91,6 +91,18 @@ export function propertyFixture(path, query) {
       boundary_url: "/maps/simulated-browser-boundary.geojson",
       providers: [],
     };
+  if (path === "/api/v1/housing-locations/property-summary/")
+    return {
+      total: 3,
+      active: 3,
+      mapped: 2,
+      unmapped: 1,
+      verified: 1,
+      pending: 1,
+      rejected: 0,
+      review: 0,
+      mapping_percent: 67,
+    };
   let results = [];
   if (path === "/api/v1/housing-units/") results = units;
   if (path === "/api/v1/gis/households/" || path === "/api/v1/households/")

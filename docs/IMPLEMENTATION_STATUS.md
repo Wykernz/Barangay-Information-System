@@ -56,6 +56,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Transactional verification now serializes with location corrections and rejects stale revisions; the existing partial P5.3 checkpoint remains partial pending native integration and version contract acceptance. See `GIS_PHASE5_VERIFICATION.md`. |
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Direct location creation rejects inactive properties and multiple current revisions; P5.3 remains partial until native integration and version acceptance. See `GIS_PHASE5_DIRECT_LOCATION.md`. |
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Protected one-statement physical-property/location coverage aggregate added; P5.2 already has full credit, while native GIS and cross-domain snapshot acceptance remain pending. See `GIS_PHASE5_SUMMARY.md`. |
+| 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | The explorer displays the protected server coverage separately from loaded records and preserves unavailable states on denial. This integrates an already credited API; native and cross-domain acceptance remain pending. See `GIS_PHASE5_SUMMARY_UI.md`. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

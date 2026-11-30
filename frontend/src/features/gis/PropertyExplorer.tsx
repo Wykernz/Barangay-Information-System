@@ -7,9 +7,11 @@ import {
   buildProperties,
   filterProperties,
   loadPropertyData,
+  loadServerPropertySummary,
   PROPERTY_TYPES,
   propertySummary,
   type PropertyData,
+  type ServerPropertySummary,
 } from "./properties";
 import { outsideMask, renderPropertyLayer } from "./propertyLayer";
 import PropertyRelations from "./PropertyRelations";
@@ -44,6 +46,9 @@ export default function PropertyExplorer() {
   const positionRequest = useRef(0);
   const deviceLayer = useRef<L.LayerGroup | null>(null);
   const [loadedAt, setLoadedAt] = useState("");
+  const [serverSummary, setServerSummary] =
+    useState<ServerPropertySummary | null>(null);
+  const [serverSummaryError, setServerSummaryError] = useState(false);
   useEffect(() => {
     setPositionStatus("");
     return () => {
@@ -112,6 +117,8 @@ export default function PropertyExplorer() {
     setBoundaryError("");
     setTileError(false);
     setClusterIds([]);
+    setServerSummary(null);
+    setServerSummaryError(false);
     void loadPropertyData(controller.signal)
       .then((value) => {
         if (controller.signal.aborted) return;
@@ -120,6 +127,15 @@ export default function PropertyExplorer() {
           new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
         );
         setProviderId(value.configuration.default_provider ?? "street");
+        if (value.configuration.gis_enabled) {
+          void loadServerPropertySummary(controller.signal)
+            .then((summary) => {
+              if (!controller.signal.aborted) setServerSummary(summary);
+            })
+            .catch(() => {
+              if (!controller.signal.aborted) setServerSummaryError(true);
+            });
+        }
         return fetch(value.configuration.boundary_url, {
           signal: controller.signal,
         })
@@ -277,6 +293,37 @@ export default function PropertyExplorer() {
             Loaded {loadedAt} (Asia/Manila). Counts describe this loaded view;
             refresh to check for changes.
           </p>
+          {data.configuration.gis_enabled && (
+            <section className="panel" aria-label="Database property coverage">
+              <h2>Database property coverage</h2>
+              {serverSummary ? (
+                <>
+                  <p>
+                    {serverSummary.mapped} of {serverSummary.total} physical
+                    properties mapped (
+                    {serverSummary.mapping_percent === null
+                      ? "Unavailable"
+                      : `${serverSummary.mapping_percent}%`}
+                    ); {serverSummary.review} need location review.
+                  </p>
+                  <p className="muted">
+                    Other current states: {serverSummary.unmapped} unmapped,{" "}
+                    {serverSummary.verified} verified, {serverSummary.pending}{" "}
+                    pending, and {serverSummary.rejected} rejected. Counts share
+                    one database query and may differ from the loaded view above
+                    if records changed during loading.
+                  </p>
+                </>
+              ) : serverSummaryError ? (
+                <p role="status">
+                  Database coverage is unavailable. Check read permissions or
+                  connection; loaded property records remain available above.
+                </p>
+              ) : (
+                <p role="status">Loading database coverage…</p>
+              )}
+            </section>
+          )}
           {data.locationError && (
             <p role="alert">
               Location revisions could not be read. Coverage is unknown; no

@@ -5,6 +5,13 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 5 continuation: show the protected property-location database
+aggregate as a separate staff dashboard section. Keep the paginated loaded-view
+counts and their source clear. A denied or failed aggregate read is unavailable,
+not zero; it does not erase independently loaded directory records. Do not
+combine the aggregate's SQL statement snapshot with separately loaded family or
+household records into a claimed cross-domain snapshot.
+
 2026-11-30 Phase 5 continuation: provide a protected database aggregate for
 physical-property and current-location coverage. Use one SQL statement so its
 counts share one PostgreSQL statement snapshot. Require both housing-unit and

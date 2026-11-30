@@ -1,5 +1,10 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 5 continuation: GIS-006 database property-location coverage is
+now displayed in a separate protected explorer section. Failed or denied summary
+reads stay unavailable while independently loaded directory records remain.
+See `GIS_PHASE5_SUMMARY_UI.md`; overall completion remains 53%, Phase 5 50%.
+
 2026-11-30 Phase 5 continuation: GIS-006 has a permission-protected property
 location coverage aggregate from one PostgreSQL statement. It counts distinct
 physical properties and treats multiple current revisions as review, without

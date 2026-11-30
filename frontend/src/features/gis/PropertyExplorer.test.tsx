@@ -9,10 +9,15 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PropertyExplorer from "./PropertyExplorer";
-import { loadPropertyData, type PropertyData } from "./properties";
+import {
+  loadPropertyData,
+  loadServerPropertySummary,
+  type PropertyData,
+} from "./properties";
 vi.mock("./properties", async (original) => ({
   ...(await original<typeof import("./properties")>()),
   loadPropertyData: vi.fn(),
+  loadServerPropertySummary: vi.fn(),
 }));
 vi.mock("./GeographicMap", () => ({
   default: ({ onTileError }: { onTileError: () => void }) => (
@@ -48,6 +53,17 @@ const fixture = (): PropertyData => ({
 });
 beforeEach(() => {
   vi.mocked(loadPropertyData).mockResolvedValue(fixture());
+  vi.mocked(loadServerPropertySummary).mockResolvedValue({
+    total: 2,
+    active: 2,
+    mapped: 1,
+    unmapped: 1,
+    verified: 1,
+    pending: 0,
+    rejected: 0,
+    review: 0,
+    mapping_percent: 50,
+  });
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 });
 afterEach(() => {
@@ -142,5 +158,28 @@ test("imagery failure offers a boundary-only view without hiding property record
     screen.getByRole("button", {
       name: "Synthetic property 1 · HU-SYNTHETIC-1",
     }),
+  ).toBeTruthy();
+});
+
+test("server coverage is distinct from loaded records and denial stays unavailable", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: { ...fixture().configuration, gis_enabled: true },
+  });
+  page();
+  expect(
+    await screen.findByText(/1 of 2 physical properties mapped/),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("region", { name: "Database GIS summary" }),
+  ).toBeTruthy();
+  cleanup();
+  vi.mocked(loadServerPropertySummary).mockRejectedValue(new Error("Denied"));
+  page();
+  expect(
+    await screen.findByText(/Database coverage is unavailable/),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "Property directory (2)" }),
   ).toBeTruthy();
 });

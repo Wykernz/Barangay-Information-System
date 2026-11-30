@@ -349,6 +349,13 @@ try {
       assert.equal(await metric("Mapped properties"), "2");
       assert.equal(await metric("Linked households"), "2");
       assert.equal(await metric("Without household links"), "2");
+      await eventually(
+        () =>
+          evaluate(
+            "document.querySelector('[aria-label=\"Database property coverage\"]')?.textContent.includes('2 of 3 physical properties mapped')",
+          ),
+        "protected database coverage summary",
+      );
       assert.ok(
         await evaluate(`document.documentElement.scrollWidth <= ${width} + 1`),
         `property explorer fits ${width}px`,

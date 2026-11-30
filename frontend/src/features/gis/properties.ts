@@ -34,6 +34,25 @@ export type PropertyData = {
   locations: LocationRevision[] | null;
   locationError: boolean;
 };
+export type ServerPropertySummary = {
+  total: number;
+  active: number;
+  unmapped: number;
+  mapped: number;
+  verified: number;
+  pending: number;
+  rejected: number;
+  review: number;
+  mapping_percent: number | null;
+};
+
+export async function loadServerPropertySummary(signal: AbortSignal) {
+  const { data } = await api.get<ServerPropertySummary>(
+    "housing-locations/property-summary/",
+    { signal },
+  );
+  return data;
+}
 
 export async function readPages<T>(
   path: string,
