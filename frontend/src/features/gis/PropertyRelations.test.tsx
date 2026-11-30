@@ -63,6 +63,9 @@ test("shared-property family and current-resident reads are independently author
       .getAttribute("href"),
   ).toBe("/residents/r1");
   expect(
+    screen.getByRole("link", { name: "Synthetic family" }).getAttribute("href"),
+  ).toBe("/families?family=f1");
+  expect(
     vi.mocked(api.get).mock.calls.some(([path]) => path === "residents/old/"),
   ).toBe(false);
 });

@@ -5,6 +5,14 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 6 continuation: finish two-way navigation using authorized
+family and effective-dated resident membership records. Link a selected family
+to its household map and support a family deep link from the property map.
+Resident profiles may link only current household memberships to the household
+map; historical memberships remain labeled history and do not imply a present
+location. Local sample residents never receive database map links. A map link
+does not assert that a property point has been recorded or verified.
+
 2026-11-30 Phase 6 continuation: show each selected property's protected
 housing-location revisions with provenance and explicit current/superseded
 labels. Read history from the existing paginated API filtered by housing unit;

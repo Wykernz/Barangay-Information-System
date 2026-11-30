@@ -4,6 +4,11 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30 Phase 6: property-map family rows deep-link to the family registry;
+selected families and current database resident memberships link back to
+household maps. Historical memberships and local samples do not gain current
+map links. See `GIS_PHASE6_NAVIGATION.md`.
+
 2026-11-30 Phase 6: the property explorer reads a selected housing unit's
 paginated protected location revisions separately from the current marker
 projection. The UI labels superseded records and never uses them as current

@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 6 continuation: GIS-003/P6.2 now connect selected property
+families to deep-linked family records and back to household maps. Database
+resident profiles link only current effective-dated household memberships to
+the map; historical and sample records do not claim current positions. See
+`GIS_PHASE6_NAVIGATION.md`; overall 56% -> 58%, Phase 6 75% -> 88%.
+
 2026-11-30 Phase 6 continuation: GIS-002/GIS-004 and P6.3 now expose
 permission-protected property location revision history with provenance,
 verification and supersession labels in the selected property panel. Old points

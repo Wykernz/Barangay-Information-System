@@ -76,6 +76,17 @@ it("loads persisted families and shows their household members and history", asy
   ).toBeTruthy();
   expect(screen.getByText("Family membership history")).toBeTruthy();
 });
+it("opens a linked family and returns to its household map", async () => {
+  render(
+    <MemoryRouter initialEntries={["/families?family=f1"]}>
+      <FamilyRegistry />
+    </MemoryRouter>,
+  );
+  const link = await screen.findByRole("link", {
+    name: "View family household on map",
+  });
+  expect(link.getAttribute("href")).toBe("/gis?household=h1");
+});
 it("does not announce a successful save when the API rejects a family", async () => {
   vi.mocked(api.post).mockRejectedValue(new Error("unavailable"));
   render(

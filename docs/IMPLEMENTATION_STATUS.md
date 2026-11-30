@@ -2,14 +2,14 @@
 
 Updated: 2026-11-30 (Asia/Manila).
 
-**Offline-first PWA/GIS master-prompt implementation: 56% (22.5/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 58% (23/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
 **Phase 4 GIS interface/dashboard: 75% (3/4); official data and dedicated spatial contracts remain pending.**
 
 **Phase 5 models/APIs: 63% (2.5/4); native spatial acceptance pending.**
-**Current Phase 6 registry integration: 75% (3/4); offline and native GIS acceptance pending.**
+**Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
 
 The first baseline was 36%; Phase 2 added 3/40 credits, reaching 44%.
 Phase 3 adds 2/40 credits for responsive navigation/records/forms, touch controls
@@ -18,9 +18,10 @@ browsing and partial database GIS summaries. Phase 5 adds 1/40 credit for the
 protected current-location API and revision/verification concurrency contract.
 Phase 6 adds 0.5/40 credit for manual property capture, correction and
 verification in the registry map flow, then 0.5/40 for selected-property
-location revision history and metadata preview.
+location revision history and metadata preview, then 0.5/40 for family and
+current-resident links back to their household maps.
 It includes reusable existing functionality. It is not a claim that the whole
-BIMS is 56% production-ready, nor an estimate of time.
+BIMS is 58% production-ready, nor an estimate of time.
 Appointments, cases and other broader BIMS workflows are outside this denominator.
 
 Each of the ten master-prompt phases has four equally weighted checkpoints.
@@ -37,7 +38,7 @@ Tests, devices and production acceptance are reported separately below.
 | 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 0.5 | 3.5/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`; synthetic authenticated browser checks at 320/390/768/1280px and navigation/form tests. Field workspace/status available; sync center and actual-device acceptance remain pending |
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0 | 2.5/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
-| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 0.5; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; manual property capture/correction/verification and selected-property revision history with provenance preview. Broader two-way navigation, offline field capture, native GIS and physical-device acceptance remain pending |
+| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 0.5/4 | Existing map selection and coordinate validation; Phase 4 adds view-only browser position; GPS capture, full offline preview and Polygon/MultiPolygon uncertainty workflow remain absent |
 | 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; Phase 2 provides the offline shell; no downloaded record store or packaged map dataset |
 | 9 Synchronization | P9.1 durable operation queue 0; P9.2 idempotent upload/version transactions 0; P9.3 retries/reachability 0; P9.4 conflict review/center 0 | 0/4 | Existing location conflict checks are reusable, but do not constitute synchronization |
@@ -66,6 +67,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-11-30 | 53%; 21/40 | 54%; 21.5/40; Phase 5 63% | Direct location writes now require expected current revision and reject stale saves under the housing-unit lock. P5.3 reaches implementation credit; native PostGIS tests and boundary/sync contracts remain pending. See `GIS_PHASE5_VERSION.md`. |
 | 2026-11-30 | 54%; 21.5/40 | 55%; 22/40; Phase 6 63% | Authorized manual property capture/correction and separate verification added for linked and unlinked housing units. Direct API read/change permissions enforced; offline capture and native/physical-device acceptance remain pending. See `GIS_PHASE6_PROPERTY_CAPTURE.md`. |
 | 2026-11-30 | 55%; 22/40 | 56%; 22.5/40; Phase 6 75% | Selected property now shows protected paginated revision history and saved provenance/verification metadata, with current/superseded labels. P6.3 reaches implementation credit; native/device acceptance remains pending. See `GIS_PHASE6_HISTORY.md`. |
+| 2026-11-30 | 56%; 22.5/40 | 58%; 23/40; Phase 6 88% | Property family records deep-link to family registry and back to household maps; current database resident memberships link to maps while historical/sample records do not. P6.2 reaches implementation credit. See `GIS_PHASE6_NAVIGATION.md`. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

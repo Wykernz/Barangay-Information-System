@@ -121,7 +121,9 @@ export default function PropertyRelations({
           <ul>
             {families.map((f) => (
               <li key={f.id}>
-                {f.label}
+                <Link to={`/families?family=${encodeURIComponent(f.id)}`}>
+                  {f.label}
+                </Link>
                 {!f.is_active && " · Archived"}
               </li>
             ))}

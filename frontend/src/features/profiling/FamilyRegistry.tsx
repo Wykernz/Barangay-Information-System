@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../api";
+import { householdMapUrl } from "../gis/api";
 import { householdError } from "./householdApi";
 
 type Family = {
@@ -47,6 +48,8 @@ export default function FamilyRegistry({
 }: {
   householdId?: string;
 }) {
+  const [params, setParams] = useSearchParams();
+  const familyId = params.get("family") ?? "";
   const [families, setFamilies] = useState<Family[]>([]);
   const [households, setHouseholds] = useState<Household[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -58,7 +61,7 @@ export default function FamilyRegistry({
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [household, setHousehold] = useState(householdId ?? "");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(familyId);
   const [editor, setEditor] = useState<{
     id?: string;
     label: string;
@@ -67,6 +70,9 @@ export default function FamilyRegistry({
   const [member, setMember] = useState("");
   const [target, setTarget] = useState("");
   const [effective, setEffective] = useState(today());
+  useEffect(() => {
+    setSelected(familyId);
+  }, [familyId]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -133,6 +139,7 @@ export default function FamilyRegistry({
         ? await api.patch<Family>(`families/${editor.id}/`, payload)
         : await api.post<Family>("families/", payload);
       setSelected(data.id);
+      setParams({ family: data.id });
       setEditor(null);
     }, "Family saved to the database.");
   }
@@ -165,6 +172,7 @@ export default function FamilyRegistry({
                 onChange={(e) => {
                   setHousehold(e.target.value);
                   setSelected("");
+                  setParams({});
                 }}
               >
                 <option value="">All households</option>
@@ -257,6 +265,7 @@ export default function FamilyRegistry({
                         <button
                           onClick={() => {
                             setSelected(f.id);
+                            setParams({ family: f.id });
                             setMember("");
                             setTarget(f.id);
                           }}
@@ -281,6 +290,13 @@ export default function FamilyRegistry({
           {active && (
             <section aria-label="Selected family">
               <h2>{active.label}</h2>
+              {owner && (
+                <p>
+                  <Link to={householdMapUrl(owner.id)}>
+                    View family household on map
+                  </Link>
+                </p>
+              )}
               <button
                 disabled={busy}
                 onClick={() =>

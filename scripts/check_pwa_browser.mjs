@@ -395,6 +395,12 @@ try {
           "document.body.textContent.includes('2 active family groups')",
         ),
       );
+      assert.ok(
+        await evaluate(
+          "!!document.querySelector('a[href^=\"/families?family=family-\"]')",
+        ),
+        "map family links to its registry record",
+      );
       await eventually(
         () =>
           evaluate(
