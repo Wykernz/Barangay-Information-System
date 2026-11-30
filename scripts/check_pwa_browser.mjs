@@ -8,10 +8,17 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  propertyFixture,
+  propertyIds,
+  simulatedBoundary,
+} from "./property_browser_fixtures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsOnly = process.argv.includes("--icons-only");
 const responsive = process.argv.includes("--responsive");
+const propertyMode = process.argv.includes("--properties");
+let propertyWrites = 0;
 const syntheticHousehold = "00000000-0000-4000-8000-000000000001";
 const syntheticOverview = {
   as_of: "2026-11-30",
@@ -58,7 +65,28 @@ const server = createServer(async (request, response) => {
       new URL(request.url, "http://localhost").pathname,
     );
     response.setHeader("Cache-Control", "no-store");
+    if (propertyMode && path === "/maps/simulated-browser-boundary.geojson") {
+      response.writeHead(200, { "Content-Type": "application/geo+json" });
+      response.end(JSON.stringify(simulatedBoundary));
+      return;
+    }
     if (path.startsWith("/api/")) {
+      if (propertyMode) {
+        if (request.method !== "GET") propertyWrites++;
+        response.writeHead(200, {
+          "Content-Type": "application/json",
+          "Cache-Control": "private, no-store",
+        });
+        response.end(
+          JSON.stringify(
+            propertyFixture(
+              path,
+              new URL(request.url, "http://localhost").searchParams,
+            ),
+          ),
+        );
+        return;
+      }
       if (responsive) {
         const results =
           path === "/api/v1/households/"
@@ -281,6 +309,202 @@ try {
     }
     console.log(
       "PASS: 192/512 PNG icons rendered from the existing BIMS SVG; no new emblem.",
+    );
+  } else if (propertyMode) {
+    await command("Page.addScriptToEvaluateOnNewDocument", {
+      source: `Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      getCurrentPosition: (ok, fail) => { window.__positionRequests = (window.__positionRequests || 0) + 1;
+        if (window.__positionDenied) fail({ code: 1 }); else ok({ coords: { latitude: 0, longitude: 0, accuracy: 25 } }); }
+    } });`,
+    });
+    for (const width of [320, 390, 768, 1280]) {
+      await command("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 950,
+        deviceScaleFactor: 1,
+        mobile: width < 760,
+      });
+      await command("Page.navigate", { url: `${origin}/gis/properties` });
+      await eventually(
+        () =>
+          evaluate(
+            "!!document.querySelector('.property-directory button') && document.body.textContent.includes('Property directory (3)')",
+          ),
+        "database property directory",
+      );
+      await eventually(
+        () => evaluate("!!document.querySelector('.property-cluster')"),
+        "clustered property markers",
+      );
+      assert.equal(
+        await evaluate("window.__positionRequests || 0"),
+        0,
+        "no automatic device-location request",
+      );
+      const metric = (label) =>
+        evaluate(
+          `Array.from(document.querySelectorAll('.property-metrics > div')).find(el => el.querySelector('span').textContent === ${JSON.stringify(label)}).querySelector('strong').textContent`,
+        );
+      assert.equal(await metric("Physical properties"), "3");
+      assert.equal(await metric("Mapped properties"), "2");
+      assert.equal(await metric("Linked households"), "2");
+      assert.equal(await metric("Without household links"), "2");
+      assert.ok(
+        await evaluate(`document.documentElement.scrollWidth <= ${width} + 1`),
+        `property explorer fits ${width}px`,
+      );
+      const paths = await evaluate(
+        "document.querySelectorAll('.property-map-workspace svg path').length",
+      );
+      await evaluate(
+        "Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Shade outside displayed boundary')).querySelector('input').click()",
+      );
+      await eventually(
+        () =>
+          evaluate(
+            `document.querySelectorAll('.property-map-workspace svg path').length > ${paths}`,
+          ),
+        "outside-area shading",
+      );
+      await evaluate(
+        `Array.from(document.querySelectorAll('.property-directory button')).find(el => el.textContent.includes('HU-SYNTHETIC-1')).click()`,
+      );
+      await eventually(
+        () =>
+          evaluate(
+            "document.body.textContent.includes('2 distinct current members.')",
+          ),
+        "authorized property member details",
+      );
+      assert.ok(
+        await evaluate(
+          "document.body.textContent.includes('2 active family groups')",
+        ),
+      );
+      await eventually(
+        () =>
+          evaluate(
+            "!!document.querySelector('.property-marker[title^=\"HU-SYNTHETIC-2\"]')",
+          ),
+        "individual property marker",
+      );
+      await evaluate(
+        "document.querySelector('.property-marker[title^=\"HU-SYNTHETIC-2\"]').click()",
+      );
+      await eventually(
+        () =>
+          evaluate(
+            `!!document.querySelector('a[href="/housing/${propertyIds[1]}"]')`,
+          ),
+        "marker-to-property navigation",
+      );
+      assert.ok(
+        await evaluate(
+          "document.body.textContent.includes('does not establish physical vacancy')",
+        ),
+      );
+      await evaluate(
+        "const el = Array.from(document.querySelectorAll('label')).find(el => el.textContent.startsWith('Property classification')).querySelector('select'); el.value = 'OTHER'; el.dispatchEvent(new Event('change', { bubbles: true }))",
+      );
+      await eventually(
+        () =>
+          evaluate(
+            "document.body.textContent.includes('Property directory (1)')",
+          ),
+        "classification filter",
+      );
+      assert.equal(
+        await metric("Physical properties"),
+        "3",
+        "filters do not change all-property denominator",
+      );
+      await evaluate(
+        "Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Show my position')).click()",
+      );
+      await eventually(
+        () =>
+          evaluate(
+            "document.body.textContent.includes('View only; no property coordinates were saved.')",
+          ),
+        "view-only device position",
+      );
+      await evaluate(
+        "window.__positionDenied = true; Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Show my position')).click()",
+      );
+      await eventually(
+        () =>
+          evaluate(
+            "document.body.textContent.includes('Location permission was denied.')",
+          ),
+        "device permission failure",
+      );
+      assert.equal(
+        propertyWrites,
+        0,
+        "property explorer must not write coordinates or records",
+      );
+      if (width === 390) {
+        const screenshot = await command("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: false,
+        });
+        await writeFile(
+          resolve(root, ".local/phase4-properties-390.png"),
+          Buffer.from(screenshot.data, "base64"),
+        );
+        await evaluate(
+          "const typeControl = Array.from(document.querySelectorAll('label')).find(el => el.textContent.startsWith('Property classification')).querySelector('select'); typeControl.value = 'all'; typeControl.dispatchEvent(new Event('change', { bubbles: true }))",
+        );
+        await eventually(
+          () =>
+            evaluate(
+              "document.body.textContent.includes('Property directory (3)')",
+            ),
+          "restored directory",
+        );
+        await evaluate(
+          "Array.from(document.querySelectorAll('.property-directory button')).find(el => el.textContent.includes('HU-SYNTHETIC-1')).click()",
+        );
+        await eventually(
+          () =>
+            evaluate(
+              "document.body.textContent.includes('2 distinct current members.')",
+            ),
+          "restored shared-property details",
+        );
+        await evaluate(
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Fit boundary').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
+        );
+        await eventually(
+          () =>
+            evaluate(
+              "(() => { const markers = [...document.querySelectorAll('.property-marker')].map(el => el.getBoundingClientRect()); return markers.length === 2 && Math.hypot(markers[0].x - markers[1].x, markers[0].y - markers[1].y) < 2; })()",
+            ),
+          "boundary fit brings nearby synthetic points together",
+        );
+        await delay(350);
+        const mapScreenshot = await command("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: false,
+        });
+        await writeFile(
+          resolve(root, ".local/phase4-map-390.png"),
+          Buffer.from(mapScreenshot.data, "base64"),
+        );
+        await evaluate(
+          "document.querySelector('.property-map-workspace').requestFullscreen = undefined; Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Toggle fullscreen').click()",
+        );
+        await eventually(
+          () =>
+            evaluate(
+              "document.body.textContent.includes('Fullscreen is unavailable in this browser.')",
+            ),
+          "fullscreen fallback",
+        );
+      }
+    }
+    console.log(
+      "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; no record writes.",
     );
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {

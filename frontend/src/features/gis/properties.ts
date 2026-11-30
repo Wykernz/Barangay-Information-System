@@ -1,0 +1,228 @@
+import { api } from "../../api";
+import type { HouseholdLocation, MapConfiguration, MapHousehold } from "./api";
+
+export type PropertyUnit = {
+  id: string;
+  reference: string;
+  label: string;
+  house_number: string;
+  address_text: string;
+  property_type: string;
+  is_active: boolean;
+};
+export type LocationRevision = {
+  id: string;
+  housing_unit: string;
+  geometry: { type: string; coordinates: number[] };
+  source: string;
+  accuracy_m: string | null;
+  verification_status: string;
+  superseded_by: string | null;
+  created_at: string;
+  verified_at: string | null;
+};
+export type MapProperty = PropertyUnit & {
+  households: MapHousehold[];
+  location: HouseholdLocation | null;
+  locationState:
+    "unknown" | "unmapped" | "conflict" | "invalid" | "mapped" | "rejected";
+};
+export type PropertyData = {
+  configuration: MapConfiguration;
+  units: PropertyUnit[];
+  households: MapHousehold[];
+  locations: LocationRevision[] | null;
+  locationError: boolean;
+};
+
+export async function readPages<T>(
+  path: string,
+  signal: AbortSignal,
+  params: Record<string, string> = {},
+) {
+  const rows: T[] = [];
+  for (let page = 1; ; page++) {
+    const { data } = await api.get<{ results: T[]; next: string | null }>(
+      path,
+      { params: { ...params, page }, signal },
+    );
+    rows.push(...data.results);
+    if (!data.next) return rows;
+  }
+}
+export async function loadPropertyData(
+  signal: AbortSignal,
+): Promise<PropertyData> {
+  const { data: configuration } = await api.get<MapConfiguration>(
+    "gis/config/",
+    { signal },
+  );
+  const [units, households, locationResult] = await Promise.all([
+    readPages<PropertyUnit>("housing-units/", signal),
+    readPages<MapHousehold>("gis/households/", signal),
+    configuration.gis_enabled
+      ? readPages<LocationRevision>("housing-locations/", signal)
+          .then((locations) => ({ locations, locationError: false }))
+          .catch(() => ({ locations: null, locationError: true }))
+      : Promise.resolve({ locations: null, locationError: false }),
+  ]);
+  return { configuration, units, households, ...locationResult };
+}
+export const propertyMapUrl = (id: string) =>
+  `/gis/properties?property=${encodeURIComponent(id)}`;
+
+export function buildProperties(
+  data: Pick<PropertyData, "units" | "households" | "locations">,
+): MapProperty[] {
+  const linked = new Map<string, MapHousehold[]>();
+  for (const household of data.households) {
+    if (!household.housing_unit) continue;
+    const rows = linked.get(household.housing_unit) ?? [];
+    if (!rows.some((row) => row.id === household.id)) rows.push(household);
+    linked.set(household.housing_unit, rows);
+  }
+  const revisions = new Map<string, LocationRevision[]>();
+  for (const revision of data.locations ?? []) {
+    if (revision.superseded_by !== null) continue;
+    const rows = revisions.get(revision.housing_unit) ?? [];
+    if (!rows.some((row) => row.id === revision.id)) rows.push(revision);
+    revisions.set(revision.housing_unit, rows);
+  }
+  return [...new Map(data.units.map((unit) => [unit.id, unit])).values()].map(
+    (unit) => {
+      const rows = revisions.get(unit.id) ?? [];
+      const revision = rows[0];
+      let locationState: MapProperty["locationState"] =
+        data.locations === null
+          ? "unknown"
+          : rows.length > 1
+            ? "conflict"
+            : "unmapped";
+      let location: HouseholdLocation | null = null;
+      if (data.locations !== null && rows.length === 1) {
+        const coordinates = revision.geometry?.coordinates;
+        if (
+          revision.geometry?.type !== "Point" ||
+          !Array.isArray(coordinates) ||
+          coordinates.length !== 2 ||
+          !coordinates.every(Number.isFinite) ||
+          Math.abs(coordinates[0]) > 180 ||
+          Math.abs(coordinates[1]) > 90
+        )
+          locationState = "invalid";
+        else if (revision.verification_status === "rejected")
+          locationState = "rejected";
+        else if (
+          !["verified", "unverified"].includes(revision.verification_status)
+        )
+          locationState = "invalid";
+        else {
+          locationState = "mapped";
+          location = {
+            id: revision.id,
+            longitude: coordinates[0],
+            latitude: coordinates[1],
+            source: revision.source,
+            accuracy_m: revision.accuracy_m,
+            verification_status: revision.verification_status,
+          };
+        }
+      }
+      return {
+        ...unit,
+        households: linked.get(unit.id) ?? [],
+        locationState,
+        location,
+      };
+    },
+  );
+}
+export function propertySummary(
+  properties: MapProperty[],
+  locationsAvailable = true,
+) {
+  const complete =
+    locationsAvailable &&
+    properties.every((row) => row.locationState !== "unknown");
+  const mapped = properties.filter(
+    (row) => row.locationState === "mapped",
+  ).length;
+  return {
+    types: properties.reduce(
+      (counts, row) => {
+        const label = PROPERTY_TYPES[row.property_type] ?? "Not recorded";
+        counts[label] = (counts[label] ?? 0) + 1;
+        return counts;
+      },
+      {} as Record<string, number>,
+    ),
+    total: properties.length,
+    active: properties.filter((row) => row.is_active).length,
+    withoutHousehold: properties.filter((row) => !row.households.length).length,
+    households: new Set(
+      properties.flatMap((row) => row.households.map((h) => h.id)),
+    ).size,
+    mapped: complete ? mapped : null,
+    verified: complete
+      ? properties.filter(
+          (row) => row.location?.verification_status === "verified",
+        ).length
+      : null,
+    pending: complete
+      ? properties.filter(
+          (row) => row.location?.verification_status === "unverified",
+        ).length
+      : null,
+    unmapped: complete
+      ? properties.filter((row) => row.locationState === "unmapped").length
+      : null,
+    rejected: complete
+      ? properties.filter((row) => row.locationState === "rejected").length
+      : null,
+    review: complete
+      ? properties.filter((row) =>
+          ["conflict", "invalid"].includes(row.locationState),
+        ).length
+      : null,
+    percent:
+      complete && properties.length
+        ? Math.round((100 * mapped) / properties.length)
+        : null,
+  };
+}
+export const PROPERTY_TYPES: Record<string, string> = {
+  PRIVATE_HOME: "Private home",
+  RENTAL_PROPERTY: "Rental property",
+  BOARDING_HOUSE: "Boarding house",
+  OTHER: "Other",
+};
+export function filterProperties(
+  rows: MapProperty[],
+  filters: {
+    search: string;
+    status: string;
+    type: string;
+    location: string;
+    linked: string;
+  },
+) {
+  const search = filters.search.trim().toLowerCase();
+  return rows.filter(
+    (row) =>
+      (filters.status === "all" ||
+        row.is_active === (filters.status === "active")) &&
+      (filters.type === "all" || row.property_type === filters.type) &&
+      (filters.location === "all" ||
+        row.locationState === filters.location ||
+        row.location?.verification_status === filters.location) &&
+      (filters.linked === "all" ||
+        Boolean(row.households.length) === (filters.linked === "linked")) &&
+      [
+        row.reference,
+        row.label,
+        row.house_number,
+        row.address_text,
+        ...row.households.flatMap((h) => [h.label, h.reference]),
+      ].some((value) => value?.toLowerCase().includes(search)),
+  );
+}

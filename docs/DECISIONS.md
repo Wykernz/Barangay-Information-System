@@ -5,6 +5,22 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 4: user authorized the next phase. Add a physical-property
+explorer at `/gis/properties` using existing HousingUnit, household map and
+paginated location-revision reads. Preserve `/gis` household navigation/saves.
+Include properties with no linked household without inferring physical vacancy.
+Use distinct property/household IDs for summaries; unavailable GIS or denied/
+failed reads remain unknown, not zero. Add visual clustering, optional outside-
+area shading and fullscreen/fit controls. Boundary shading is indicative visual
+context, never geofence classification. Purok, hazards, official/calculated area
+and uncertainty counts stay unavailable without sources. Family/member/resident
+detail reads retain their separate API permissions. No new schemas, dependencies,
+offline datasets, coordinate capture or sync behavior. Phase 5 remains necessary
+for dedicated scalable GIS contracts and native spatial acceptance.
+An explicit one-shot "Show my position" action may center the view and display
+browser-estimated accuracy; it must not save coordinates, watch position or
+classify a resident/property. Permission failures leave manual browsing available.
+
 2026-11-30 Phase 3: the user authorized the next phase after the Phase 2 handoff.
 Proceed with independent responsive navigation, registry/form/table usability,
 touch-friendly GIS controls and an online field workspace using existing

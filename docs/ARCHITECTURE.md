@@ -4,6 +4,12 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30 Phase 4: `GIS_PHASE4.md` describes the property explorer's composition
+of existing protected housing, household-map and location-revision APIs. No
+new spatial schema or backend service is introduced. Counts describe a loaded
+client view; dedicated snapshot/aggregate contracts and native spatial acceptance
+remain Phase 5 work. Boundary/geofence and source-approval gates are unchanged.
+
 2026-11-30: Phase 3 responsive UI is authorized and implemented independently
 of the pending official-boundary review. `RESPONSIVE_PHASE3.md` records its
 online field workspace, keyboard/touch behavior and viewport tests. This does

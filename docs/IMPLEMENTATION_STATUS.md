@@ -2,15 +2,17 @@
 
 Updated: 2026-11-30 (Asia/Manila).
 
-**Offline-first PWA/GIS master-prompt implementation: 49% (19.5/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 51% (20.5/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
-**Current Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
+**Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
+**Current Phase 4 GIS interface/dashboard: 75% (3/4); official data and dedicated spatial contracts remain pending.**
 
 The first baseline was 36%; Phase 2 added 3/40 credits, reaching 44%.
 Phase 3 adds 2/40 credits for responsive navigation/records/forms, touch controls
-and an online field workspace. It includes reusable existing functionality.
-It is not a claim that the whole BIMS is 49% production-ready, nor an estimate of time.
+and an online field workspace. Phase 4 adds 1/40 credit for property-level
+browsing and partial database GIS summaries. It includes reusable existing functionality.
+It is not a claim that the whole BIMS is 51% production-ready, nor an estimate of time.
 Appointments, cases and other broader BIMS workflows are outside this denominator.
 
 Each of the ten master-prompt phases has four equally weighted checkpoints.
@@ -25,18 +27,19 @@ Tests, devices and production acceptance are reported separately below.
 | 1 Inspection/planning | P1.1 repository/tool inventory 1; P1.2 domain/API map 1; P1.3 phased file plan 1; P1.4 risks/acceptance gates 1 | 4/4 | `OFFLINE_GIS_PHASE1.md`; source inspection and validation inventory |
 | 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
 | 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 0.5 | 3.5/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`; synthetic authenticated browser checks at 320/390/768/1280px and navigation/form tests. Field workspace/status available; sync center and actual-device acceptance remain pending |
-| 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 0.5; P4.4 GIS statistics 0 | 2/4 | `GeographicMap.tsx`, `MapPage.tsx`, `map_config.py`; no official-boundary support, full property directory, clustering, geofence/purok dashboard |
+| 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 0.5; P5.3 version/history/verification 0.5; P5.4 offline/health/sync APIs 0 | 1.5/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; missing boundary models/version contract, native runtime verification, sync APIs |
-| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 0.5; P6.3 saved location metadata/preview 0.5; P6.4 capture/recapture/verify field actions 0 | 2/4 | Family registry, dated memberships/occupancies, household map links; vacant-property and complete family/resident marker details still missing |
-| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 0.5/4 | Existing map selection and coordinate validation; no browser GPS, full offline preview or Polygon/MultiPolygon uncertainty workflow |
-| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; no downloaded record store, installed offline shell or packaged map dataset |
+| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 0.5; P6.3 saved location metadata/preview 0.5; P6.4 capture/recapture/verify field actions 0 | 2/4 | Family registry, dated memberships/occupancies, household map links; Phase 4 adds unlinked-property browsing and protected family/member details; complete field capture and registry integration acceptance remain pending |
+| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 0.5/4 | Existing map selection and coordinate validation; Phase 4 adds view-only browser position; GPS capture, full offline preview and Polygon/MultiPolygon uncertainty workflow remain absent |
+| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; Phase 2 provides the offline shell; no downloaded record store or packaged map dataset |
 | 9 Synchronization | P9.1 durable operation queue 0; P9.2 idempotent upload/version transactions 0; P9.3 retries/reachability 0; P9.4 conflict review/center 0 | 0/4 | Existing location conflict checks are reusable, but do not constitute synchronization |
 | 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0 | 1.5/4 | Server permissions and audit exist; automated baseline has environment/tool gaps; offline authorization and production/device acceptance remain pending |
 
 ## Validation and change history
 
 The Phase 1 check matrix is in `VALIDATION_2026-11-29.md`; current Phase 2
-results are in `VALIDATION_PHASE2.md`; Phase 3 results are in `RESPONSIVE_PHASE3.md`. Do not mark an
+results are in `VALIDATION_PHASE2.md`; Phase 3 results are in `RESPONSIVE_PHASE3.md`;
+current Phase 4 results are in `GIS_PHASE4.md`. Do not mark an
 unavailable check as passed. Production, actual-device, PostGIS and offline
 acceptance remain outstanding even when unit tests pass.
 
@@ -45,6 +48,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-11-29 | Not measured for this scope | 36%; Phase 1 100% | First audit against the supplied ten-phase offline-first master prompt; 14.5/40 credits |
 | 2026-11-29 | 36%; 14.5/40 | 44%; 17.5/40; Phase 2 88% | P2.1/P2.2/P2.4 implemented and browser-tested. P2.3 stays partial until official data review; physical-device and deployment acceptance remain separate |
 | 2026-11-30 | 44%; 17.5/40 | 49%; 19.5/40; Phase 3 88% | Responsive navigation, constrained registries/forms and touch controls tested; online field workspace added. Sync center and physical-device acceptance remain future work; official boundary gate unchanged |
+| 2026-11-30 | 49%; 19.5/40 | 51%; 20.5/40; Phase 4 75% | Property directory/markers, grouping/shading/filters and partial distinct summaries use existing APIs. Dedicated spatial reporting/native acceptance and missing official datasets remain pending |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

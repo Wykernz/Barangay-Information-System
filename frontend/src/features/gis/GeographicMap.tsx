@@ -20,6 +20,9 @@ type Props = {
   onSelect: (id: string) => void;
   onPosition: (position: Position) => void;
   onTileError: () => void;
+  onMapReady?: (map: L.Map | null) => void;
+  renderOverlay?: (map: L.Map) => () => void;
+  mapLabel?: string;
 };
 const icon = (selected = false) =>
   L.divIcon({
@@ -41,6 +44,7 @@ export default function GeographicMap(props: Props) {
       props.configuration.zoom,
     );
     map.current = instance;
+    latest.current.onMapReady?.(instance);
     instance.on("click", (event: L.LeafletMouseEvent) => {
       if (latest.current.editing)
         latest.current.onPosition({
@@ -54,8 +58,13 @@ export default function GeographicMap(props: Props) {
       observer.disconnect();
       instance.remove();
       map.current = null;
+      latest.current.onMapReady?.(null);
     };
   }, []);
+  useEffect(() => {
+    if (map.current && props.renderOverlay)
+      return props.renderOverlay(map.current);
+  }, [props.renderOverlay]);
   useEffect(() => {
     const instance = map.current;
     if (!instance || !props.provider) return;
@@ -232,7 +241,7 @@ export default function GeographicMap(props: Props) {
       ref={container}
       className="geographic-map"
       role="region"
-      aria-label="Barangay Payahan household map"
+      aria-label={props.mapLabel ?? "Barangay Payahan household map"}
     />
   );
 }

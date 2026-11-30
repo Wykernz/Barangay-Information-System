@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import PropertyExplorer from "./PropertyExplorer";
+import { loadPropertyData, type PropertyData } from "./properties";
+vi.mock("./properties", async (original) => ({
+  ...(await original<typeof import("./properties")>()),
+  loadPropertyData: vi.fn(),
+}));
+vi.mock("./GeographicMap", () => ({
+  default: ({ onTileError }: { onTileError: () => void }) => (
+    <div role="region" aria-label="Property map test">
+      <button onClick={onTileError}>Simulate imagery failure</button>
+    </div>
+  ),
+}));
+vi.mock("./PropertyRelations", () => ({
+  default: () => <p>Protected relationship reads are separate.</p>,
+}));
+const fixture = (): PropertyData => ({
+  configuration: {
+    gis_enabled: false,
+    can_edit: false,
+    center: [0, 0],
+    zoom: 1,
+    providers: [],
+    boundary_url: "/maps/synthetic.geojson",
+  },
+  units: [1, 2].map((id) => ({
+    id: `p${id}`,
+    reference: `HU-SYNTHETIC-${id}`,
+    label: `Synthetic property ${id}`,
+    house_number: "",
+    address_text: "",
+    property_type: "OTHER",
+    is_active: true,
+  })),
+  households: [],
+  locations: null,
+  locationError: false,
+});
+beforeEach(() => {
+  vi.mocked(loadPropertyData).mockResolvedValue(fixture());
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
+function page() {
+  render(
+    <MemoryRouter>
+      <PropertyExplorer />
+    </MemoryRouter>,
+  );
+}
+test("unlinked physical properties remain selectable and disabled GIS is unknown", async () => {
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Synthetic property 2 · HU-SYNTHETIC-2",
+    }),
+  );
+  expect(
+    screen
+      .getByRole("link", { name: "Open housing unit record" })
+      .getAttribute("href"),
+  ).toBe("/housing/p2");
+  expect(screen.getByText("Location: unknown")).toBeTruthy();
+  expect(screen.getByText(/GIS storage is disabled/)).toBeTruthy();
+  expect(screen.getByText(/Mapping completion: Unavailable/)).toBeTruthy();
+});
+test("filters affect the property directory, not the all-record summary denominator", async () => {
+  page();
+  await screen.findByRole("button", {
+    name: "Synthetic property 2 · HU-SYNTHETIC-2",
+  });
+  fireEvent.change(screen.getByLabelText("Search properties"), {
+    target: { value: "HU-SYNTHETIC-1" },
+  });
+  expect(
+    screen.getByRole("heading", { name: "Property directory (1)" }),
+  ).toBeTruthy();
+  const summary = screen.getByRole("region", { name: "Database GIS summary" });
+  expect(
+    within(summary).getByText("Physical properties").parentElement?.textContent,
+  ).toContain("2");
+});
+test("load denial never becomes empty successful metrics", async () => {
+  vi.mocked(loadPropertyData).mockRejectedValue(new Error("Denied"));
+  page();
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(
+    screen.queryByRole("region", { name: "Database GIS summary" }),
+  ).toBeNull();
+});
+test("a failed location read is explicitly unavailable and missing boundary disables shading", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: { ...fixture().configuration, gis_enabled: true },
+    locationError: true,
+  });
+  page();
+  expect(
+    await screen.findByText(/Location revisions could not be read/),
+  ).toBeTruthy();
+  expect(
+    (
+      screen.getByLabelText(
+        "Shade outside displayed boundary",
+      ) as HTMLInputElement
+    ).disabled,
+  ).toBe(true);
+  expect(
+    await screen.findByText(/Boundary unavailable. No outline/),
+  ).toBeTruthy();
+});
+
+test("imagery failure offers a boundary-only view without hiding property records", async () => {
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Simulate imagery failure" }),
+  );
+  expect(
+    screen.getByText(/selected imagery provider is unavailable/),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Map layer"), {
+    target: { value: "none" },
+  });
+  expect(
+    screen.getByRole("option", { name: "Boundary only · no imagery" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", {
+      name: "Synthetic property 1 · HU-SYNTHETIC-1",
+    }),
+  ).toBeTruthy();
+});

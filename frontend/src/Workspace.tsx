@@ -31,6 +31,7 @@ import {
 } from "./features/forms/PrintableForms";
 import Dashboard from "./pages/Dashboard";
 import MapPage from "./pages/MapPage";
+import PropertyExplorer from "./features/gis/PropertyExplorer";
 import Reports from "./pages/Reports";
 import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
@@ -231,6 +232,7 @@ export default function Workspace({
                     />
                   ))}
                 <Route path="/gis" element={<MapPage />} />
+                <Route path="/gis/properties" element={<PropertyExplorer />} />
                 <Route path="/health" element={<HealthWorkspace />} />
                 <Route path="/families" element={<FamilyRegistry />} />
                 <Route

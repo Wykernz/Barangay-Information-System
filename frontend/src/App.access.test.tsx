@@ -33,7 +33,7 @@ function page(path = "/residents") {
     </QueryClientProvider>,
   );
 }
-test.each(["/residents", "/field"])(
+test.each(["/residents", "/field", "/gis/properties"])(
   "healthcare-only login cannot render the main workspace at %s",
   async (path) => {
     vi.mocked(getSession).mockResolvedValue({

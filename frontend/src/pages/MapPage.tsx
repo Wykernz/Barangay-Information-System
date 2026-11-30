@@ -206,6 +206,9 @@ export default function MapPage() {
         <div>
           <p className="eyebrow">GEOGRAPHIC INFORMATION</p>
           <h1>Housing map</h1>
+          <Link to="/gis/properties">
+            Browse physical properties and GIS summary
+          </Link>
           <p>
             Barangay Payahan, Calbayog City, Samar · Staff housing locations
           </p>

@@ -10,6 +10,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import { householdMapUrl, householdUrl, type MapHousehold } from "../gis/api";
+import { propertyMapUrl } from "../gis/properties";
 
 type HousingUnit = {
   id: string;
@@ -474,6 +475,11 @@ export function HousingUnitDetail() {
           <p className="eyebrow">HOUSING UNIT PROFILE</p>
           <h1>{unit?.label ?? "Housing unit details"}</h1>
           <p>Saved housing details and effective household occupancy.</p>
+          {unit && (
+            <Link to={propertyMapUrl(unit.id)}>
+              View physical property on map
+            </Link>
+          )}
         </div>
         {unit && (
           <span

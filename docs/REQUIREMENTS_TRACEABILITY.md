@@ -1,5 +1,16 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 4 (user next-phase authorization): P4.3 implemented in the
+`/gis/properties` explorer, using existing HousingUnit, household-map and paginated
+location APIs. Physical properties without household links remain listed;
+markers and summaries deduplicate by immutable IDs. Clustering, visual outside
+shading, fullscreen, view-only one-shot device positioning, stored classification/
+verification filters and separately protected family/resident details are provided.
+P4.2/P4.4 remain partial: no official/purok/road/footprint datasets, geofence
+statistics, dedicated GIS snapshot contract or native spatial acceptance. Unknown
+coverage is not zero. Existing household location-entry workflows are preserved.
+See `GIS_PHASE4.md`; overall progress 49% -> 51%, Phase 4 75%.
+
 2026-11-30 Phase 3 (user next-phase authorization): P3.1..P3.3 implemented in
 `StaffNavigation.tsx`, scoped workspace/responsive CSS, contained family-table
 scrolling and touch-sized registry/form/GIS controls. P3.4 remains partial:

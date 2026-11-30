@@ -29,9 +29,9 @@ activation is not field, privacy, legal, or GIS approval.
   the online-only target). Keep database/private storage private. Offline personal
   data storage requires the documented access, expiry and device-loss policy.
   Localhost commands are development only. The upgrade is in
-  Phase 3 (responsive staff interface), authorized by the user's next instruction
-  after Phase 2, resumed 2026-11-30. Official boundary review remains pending;
-  independent responsive UI work is authorized. Do not advance further phases
+  Phase 4 (GIS interface/dashboard), authorized by the user's next instruction
+  after Phase 3 on 2026-11-30. Official boundary review and native GIS acceptance
+  remain pending; compose existing protected APIs without inventing data. Do not advance further phases
   without user authorization.
 - Record unresolved choices in `docs/DECISIONS.md` before coding assumptions.
 

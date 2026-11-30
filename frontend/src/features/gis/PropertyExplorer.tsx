@@ -1,0 +1,592 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import L from "leaflet";
+import GeographicMap from "./GeographicMap";
+import { boundaryLabel, parseBoundary, type Boundary } from "./boundary";
+import {
+  buildProperties,
+  filterProperties,
+  loadPropertyData,
+  PROPERTY_TYPES,
+  propertySummary,
+  type PropertyData,
+} from "./properties";
+import { outsideMask, renderPropertyLayer } from "./propertyLayer";
+import PropertyRelations from "./PropertyRelations";
+import "./properties.css";
+
+const ignore = () => {};
+const emptyHouseholds: never[] = [];
+export default function PropertyExplorer() {
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get("property");
+  const [data, setData] = useState<PropertyData | null>(null);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [boundary, setBoundary] = useState<Boundary | null>(null);
+  const [boundaryError, setBoundaryError] = useState("");
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [providerId, setProviderId] = useState("street");
+  const [tileError, setTileError] = useState(false);
+  const [clusters, setClusters] = useState(true);
+  const [mask, setMask] = useState(false);
+  const [clusterIds, setClusterIds] = useState<string[]>([]);
+  const [filters, setFilters] = useState({
+    search: "",
+    status: "all",
+    type: "all",
+    location: "all",
+    linked: "all",
+  });
+  const container = useRef<HTMLDivElement>(null);
+  const [fullscreenError, setFullscreenError] = useState("");
+  const [positionStatus, setPositionStatus] = useState("");
+  const positionRequest = useRef(0);
+  const deviceLayer = useRef<L.LayerGroup | null>(null);
+  const [loadedAt, setLoadedAt] = useState("");
+  useEffect(() => {
+    setPositionStatus("");
+    return () => {
+      positionRequest.current++;
+      deviceLayer.current?.remove();
+      deviceLayer.current = null;
+    };
+  }, [map]);
+  function showPosition() {
+    if (!map) return;
+    if (!navigator.geolocation) {
+      setPositionStatus("Device location is unavailable in this browser.");
+      return;
+    }
+    const request = ++positionRequest.current;
+    deviceLayer.current?.remove();
+    deviceLayer.current = null;
+    setPositionStatus("Requesting a one-time device position…");
+    navigator.geolocation.getCurrentPosition(
+      (value) => {
+        if (request !== positionRequest.current) return;
+        const { latitude, longitude, accuracy } = value.coords;
+        if (
+          ![latitude, longitude, accuracy].every(Number.isFinite) ||
+          Math.abs(latitude) > 90 ||
+          Math.abs(longitude) > 180 ||
+          accuracy < 0
+        ) {
+          setPositionStatus(
+            "Device position was invalid. No location was displayed or saved.",
+          );
+          return;
+        }
+        deviceLayer.current?.remove();
+        deviceLayer.current = L.layerGroup().addTo(map);
+        L.circle([latitude, longitude], {
+          radius: accuracy,
+          color: "#245dba",
+          fillOpacity: 0.08,
+        }).addTo(deviceLayer.current);
+        L.circleMarker([latitude, longitude], {
+          radius: 7,
+          color: "#245dba",
+        }).addTo(deviceLayer.current);
+        map.setView([latitude, longitude], 16);
+        setPositionStatus(
+          `Device position displayed with browser-estimated accuracy ±${Math.round(accuracy)} m. View only; no property coordinates were saved.`,
+        );
+      },
+      (failure) => {
+        if (request === positionRequest.current)
+          setPositionStatus(
+            failure.code === 1
+              ? "Location permission was denied. Manual map browsing remains available."
+              : "Device location could not be obtained or timed out. Retry or browse the map manually.",
+          );
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(null);
+    setError("");
+    setBoundary(null);
+    setBoundaryError("");
+    setTileError(false);
+    setClusterIds([]);
+    void loadPropertyData(controller.signal)
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        setData(value);
+        setLoadedAt(
+          new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
+        );
+        setProviderId(value.configuration.default_provider ?? "street");
+        return fetch(value.configuration.boundary_url, {
+          signal: controller.signal,
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error("Boundary unavailable");
+            return response.json();
+          })
+          .then((value) => {
+            if (!controller.signal.aborted) setBoundary(parseBoundary(value));
+          })
+          .catch(() => {
+            if (!controller.signal.aborted)
+              setBoundaryError(
+                "Boundary unavailable. No outline or outside-area mask has been inferred.",
+              );
+          });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError(
+            "Property records could not be loaded. Check your staff permissions and server connection, then retry.",
+          );
+      });
+    return () => controller.abort();
+  }, [refresh]);
+  const properties = useMemo(() => (data ? buildProperties(data) : []), [data]);
+  const visible = useMemo(
+    () => filterProperties(properties, filters),
+    [properties, filters],
+  );
+  const summary = useMemo(
+    () => propertySummary(properties, data?.locations !== null),
+    [properties, data],
+  );
+  const selected = properties.find((row) => row.id === selectedId);
+  const select = useCallback(
+    (id: string) => {
+      setParams({ property: id });
+      setClusterIds([]);
+    },
+    [setParams],
+  );
+  const render = useCallback(
+    (instance: L.Map) =>
+      renderPropertyLayer(instance, {
+        rows: visible,
+        selectedId,
+        clustering: clusters,
+        onSelect: select,
+        onCluster: setClusterIds,
+      }),
+    [visible, selectedId, clusters, select],
+  );
+  useEffect(() => {
+    if (!map || !boundary || !mask) return;
+    const layer = L.geoJSON(outsideMask(boundary), {
+      interactive: false,
+      style: {
+        fillColor: "#1a2938",
+        fillOpacity: 0.28,
+        fillRule: "evenodd",
+        stroke: false,
+      },
+    }).addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [map, boundary, mask]);
+  useEffect(() => {
+    if (map && boundary && !selectedId) {
+      const bounds = L.geoJSON(boundary).getBounds();
+      if (bounds.isValid())
+        map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18 });
+    }
+  }, [map, boundary, selectedId]);
+  useEffect(() => {
+    if (map && selected?.location)
+      map.setView(
+        [selected.location.latitude, selected.location.longitude],
+        18,
+      );
+  }, [map, selected?.id, selected?.location?.id]);
+  async function fullscreen() {
+    setFullscreenError("");
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (container.current?.requestFullscreen)
+        await container.current.requestFullscreen();
+      else throw new Error("unsupported");
+      map?.invalidateSize();
+    } catch {
+      setFullscreenError(
+        "Fullscreen is unavailable in this browser. The map remains usable below.",
+      );
+    }
+  }
+  const metrics = [
+    ["Physical properties", summary.total],
+    ["Active properties", summary.active],
+    ["Linked households", summary.households],
+    ["Without household links", summary.withoutHousehold],
+    ["Mapped properties", summary.mapped],
+    ["Unmapped properties", summary.unmapped],
+    ["Verified locations", summary.verified],
+    ["Pending verification", summary.pending],
+    ["Rejected locations", summary.rejected],
+    ["Location records needing review", summary.review],
+  ];
+  return (
+    <div className="property-explorer">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">GEOGRAPHIC INFORMATION</p>
+          <h1>Property explorer</h1>
+          <p>
+            Physical housing units, including those without a current household
+            link.
+          </p>
+        </div>
+        <Link to="/gis">Household map and location entry</Link>
+      </div>
+      <button onClick={() => setRefresh((v) => v + 1)}>
+        Refresh properties
+      </button>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !data ? (
+        <p role="status">Loading database property records…</p>
+      ) : (
+        <>
+          <section
+            className="property-metrics"
+            aria-label="Database GIS summary"
+          >
+            {metrics.map(([label, value]) => (
+              <div key={String(label)}>
+                <span>{label}</span>
+                <strong>{value ?? "Unavailable"}</strong>
+              </div>
+            ))}
+          </section>
+          <p>
+            Mapping completion:{" "}
+            {summary.percent === null ? "Unavailable" : `${summary.percent}%`}.
+            Summary covers all loaded database properties; filters affect only
+            the map and directory.
+          </p>
+          {!data.configuration.gis_enabled && (
+            <p role="status">
+              GIS storage is disabled. Location coverage and verification counts
+              are unknown.
+            </p>
+          )}
+          <p className="muted">
+            Loaded {loadedAt} (Asia/Manila). Counts describe this loaded view;
+            refresh to check for changes.
+          </p>
+          {data.locationError && (
+            <p role="alert">
+              Location revisions could not be read. Coverage is unknown; no
+              cached or sample locations are substituted.
+            </p>
+          )}
+          {data.households.some((h) => h.occupancy_conflict) && (
+            <p role="status">
+              Some households have conflicting housing assignments. Review them
+              in the household registry; no property link was inferred.
+            </p>
+          )}
+          <details className="panel">
+            <summary>Stored property types · loaded view</summary>
+            {Object.keys(summary.types).length ? (
+              <dl>
+                {Object.entries(summary.types).map(([label, count]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{count}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p>No property types recorded in this view.</p>
+            )}
+          </details>
+          <details className="panel">
+            <summary>Unavailable geographic datasets and metrics</summary>
+            <p>
+              Purok boundaries and classifications, building footprints, road
+              layers, outside/near-boundary counts and purok-level
+              household/family/resident statistics are unavailable until
+              reviewed data and authoritative GIS contracts exist.
+            </p>
+            <p>
+              Official area:{" "}
+              {boundary?.metadata.official_area_m2 ?? "Not recorded"} m².
+              Calculated area:{" "}
+              {boundary?.metadata.calculated_area_m2 ?? "Not recorded"} m².
+              Calculated perimeter:{" "}
+              {boundary?.metadata.calculated_perimeter_m ?? "Not recorded"} m.
+            </p>
+          </details>
+          <section
+            className="panel property-filters"
+            aria-label="Property filters"
+          >
+            <label>
+              Search properties
+              <input
+                value={filters.search}
+                onChange={(e) =>
+                  setFilters({ ...filters, search: e.target.value })
+                }
+                placeholder="Reference, label, house number or linked household"
+              />
+            </label>
+            <label>
+              Property status
+              <select
+                value={filters.status}
+                onChange={(e) =>
+                  setFilters({ ...filters, status: e.target.value })
+                }
+              >
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+            <label>
+              Property classification
+              <select
+                value={filters.type}
+                onChange={(e) =>
+                  setFilters({ ...filters, type: e.target.value })
+                }
+              >
+                <option value="all">All classifications</option>
+                {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Location status
+              <select
+                value={filters.location}
+                onChange={(e) =>
+                  setFilters({ ...filters, location: e.target.value })
+                }
+              >
+                {[
+                  "all",
+                  "mapped",
+                  "unmapped",
+                  "verified",
+                  "unverified",
+                  "rejected",
+                  "conflict",
+                  "invalid",
+                  "unknown",
+                ].map((value) => (
+                  <option key={value} value={value}>
+                    {value === "all" ? "All locations" : value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Household links
+              <select
+                value={filters.linked}
+                onChange={(e) =>
+                  setFilters({ ...filters, linked: e.target.value })
+                }
+              >
+                <option value="all">All properties</option>
+                <option value="linked">With household links</option>
+                <option value="unlinked">Without household links</option>
+              </select>
+            </label>
+          </section>
+          {boundaryError && <p role="status">{boundaryError}</p>}
+          {boundary && (
+            <p>
+              {boundaryLabel(boundary.metadata)} ·{" "}
+              {boundary.metadata.boundary_version}. Shading is visual context,
+              not geofence validation.
+            </p>
+          )}
+          <div ref={container} className="property-map-workspace">
+            <div className="toolbar property-map-toolbar">
+              <label>
+                Map layer
+                <select
+                  value={providerId}
+                  onChange={(e) => {
+                    setProviderId(e.target.value);
+                    setTileError(false);
+                  }}
+                >
+                  <option value="none">Boundary only · no imagery</option>
+                  {data.configuration.providers.map((p) => (
+                    <option
+                      key={p.id}
+                      value={p.id}
+                      disabled={p.available === false}
+                    >
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                onClick={() => {
+                  if (map && boundary)
+                    map.fitBounds(L.geoJSON(boundary).getBounds(), {
+                      padding: [24, 24],
+                      maxZoom: 18,
+                    });
+                }}
+                disabled={!boundary}
+              >
+                Fit boundary
+              </button>
+              <button onClick={() => void fullscreen()}>
+                Toggle fullscreen
+              </button>
+              <button onClick={showPosition} disabled={!map}>
+                Show my position · view only
+              </button>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={clusters}
+                  onChange={(e) => setClusters(e.target.checked)}
+                />{" "}
+                Group nearby markers
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={mask && Boolean(boundary)}
+                  disabled={!boundary}
+                  onChange={(e) => setMask(e.target.checked)}
+                />{" "}
+                Shade outside displayed boundary
+              </label>
+            </div>
+            <GeographicMap
+              configuration={data.configuration}
+              provider={data.configuration.providers.find(
+                (p) => p.id === providerId,
+              )}
+              households={emptyHouseholds}
+              selected={undefined}
+              draft={null}
+              editing={false}
+              boundary={boundary}
+              onSelect={ignore}
+              onPosition={ignore}
+              onTileError={() => setTileError(true)}
+              onMapReady={setMap}
+              renderOverlay={render}
+              mapLabel="Barangay Payahan property map"
+            />
+            <p className="property-legend">
+              Legend: teal = verified location; amber = unverified location;
+              blue = selected; numbered circle = grouped properties. Unmapped,
+              rejected, invalid or unknown locations have no marker. Group
+              centers are navigation aids, not property coordinates.
+            </p>
+            {tileError && (
+              <p role="alert">
+                The selected imagery provider is unavailable. Choose another
+                layer; property records and the boundary remain available.
+              </p>
+            )}
+            {fullscreenError && <p role="status">{fullscreenError}</p>}
+            {positionStatus && <p role="status">{positionStatus}</p>}
+          </div>
+          <div className="property-directory-layout">
+            <section className="panel">
+              <h2>Property directory ({visible.length})</h2>
+              {visible.length ? (
+                <ul className="property-directory">
+                  {visible.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        onClick={() => select(p.id)}
+                        aria-pressed={p.id === selectedId}
+                      >
+                        {p.label} · {p.reference}
+                      </button>
+                      <span>
+                        {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
+                        {p.locationState} · {p.households.length} household
+                        links
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No properties match these filters.</p>
+              )}
+            </section>
+            <section className="panel" aria-label="Selected physical property">
+              <h2>{selected?.label ?? "Select a physical property"}</h2>
+              {selected ? (
+                <>
+                  <p>
+                    {selected.reference} ·{" "}
+                    {selected.is_active ? "Active" : "Inactive"}
+                  </p>
+                  <p>House number: {selected.house_number || "Not recorded"}</p>
+                  <p>Address: {selected.address_text || "Not recorded"}</p>
+                  <p>Location: {selected.locationState}</p>
+                  {selected.location && (
+                    <p>
+                      {selected.location.latitude},{" "}
+                      {selected.location.longitude} · {selected.location.source}{" "}
+                      · Accuracy{" "}
+                      {selected.location.accuracy_m ?? "not recorded"} m
+                    </p>
+                  )}
+                  {!visible.some((p) => p.id === selected.id) && (
+                    <p>This selection is hidden by the current filters.</p>
+                  )}
+                  <Link to={`/housing/${selected.id}`}>
+                    Open housing unit record
+                  </Link>
+                  <PropertyRelations
+                    key={selected.id}
+                    households={selected.households}
+                  />
+                </>
+              ) : (
+                <p>
+                  Choose a marker or a directory entry. Properties without
+                  coordinates remain available in the directory.
+                </p>
+              )}
+              {selectedId && !selected && (
+                <p role="status">
+                  The requested property is not present in the authorized
+                  directory.
+                </p>
+              )}
+              {clusterIds.length > 0 && (
+                <>
+                  <h3>Selected marker group</h3>
+                  <ul>
+                    {clusterIds.map((id) => (
+                      <li key={id}>
+                        <button onClick={() => select(id)}>
+                          {properties.find((p) => p.id === id)?.label ?? id}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
