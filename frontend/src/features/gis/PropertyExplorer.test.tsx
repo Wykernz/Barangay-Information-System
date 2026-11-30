@@ -47,6 +47,9 @@ vi.mock("./GeographicMap", () => ({
 vi.mock("./PropertyRelations", () => ({
   default: () => <p>Protected relationship reads are separate.</p>,
 }));
+vi.mock("./PropertyLocationHistory", () => ({
+  default: () => <p>Protected location history is separate.</p>,
+}));
 const fixture = (): PropertyData => ({
   configuration: {
     gis_enabled: false,

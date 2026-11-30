@@ -18,6 +18,7 @@ import {
 } from "./properties";
 import { outsideMask, renderPropertyLayer } from "./propertyLayer";
 import PropertyRelations from "./PropertyRelations";
+import PropertyLocationHistory from "./PropertyLocationHistory";
 import type { Position } from "./api";
 import "./properties.css";
 
@@ -764,6 +765,13 @@ export default function PropertyExplorer() {
                     key={selected.id}
                     households={selected.households}
                   />
+                  {data.configuration.gis_enabled &&
+                    data.locations !== null && (
+                      <PropertyLocationHistory
+                        key={`${selected.id}-${refresh}`}
+                        propertyId={selected.id}
+                      />
+                    )}
                 </>
               ) : (
                 <p>

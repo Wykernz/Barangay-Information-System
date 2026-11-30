@@ -27,6 +27,8 @@ const locations = propertyIds.slice(0, 2).map((id, index) => ({
   housing_unit: id,
   geometry: { type: "Point", coordinates: [index * 0.0001, index * 0.0001] },
   source: "Simulated browser fixture",
+  collection_method: "Synthetic browser map selection",
+  source_crs: "EPSG:4326",
   accuracy_m: null,
   verification_status: index ? "verified" : "unverified",
   superseded_by: null,
@@ -109,6 +111,23 @@ export function propertyFixture(path, query) {
   if (path === "/api/v1/gis/households/" || path === "/api/v1/households/")
     results = households;
   if (path === "/api/v1/housing-locations/current/") results = locations;
+  if (path === "/api/v1/housing-locations/")
+    results = [
+      ...locations,
+      {
+        ...locations[0],
+        id: "revision-older",
+        source: "Synthetic older survey",
+        collection_method: "Synthetic paper staging",
+        accuracy_m: "12.00",
+        superseded_by: locations[0].id,
+        created_at: "2025-01-01T00:00:00Z",
+      },
+    ].filter(
+      (row) =>
+        !query.get("housing_unit") ||
+        row.housing_unit === query.get("housing_unit"),
+    );
   if (path === "/api/v1/families/") {
     const household = query.get("household");
     results = households

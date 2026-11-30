@@ -383,6 +383,13 @@ try {
           ),
         "authorized property member details",
       );
+      await eventually(
+        () =>
+          evaluate(
+            "document.querySelector('[aria-label=\"Property location history\"]')?.textContent.includes('Synthetic older survey')",
+          ),
+        "protected property revision history",
+      );
       assert.ok(
         await evaluate(
           "document.body.textContent.includes('2 active family groups')",

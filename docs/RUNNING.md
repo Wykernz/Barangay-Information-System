@@ -5,8 +5,8 @@ HTTPS LAN deployment. Phase 2 now provides an installable shell with offline
 fallback and safe updates; see [PWA_FOUNDATION.md](PWA_FOUNDATION.md) for build,
 preview and installation commands. Current development commands below do not
 enable offline collection/sync or establish production LAN access. See
-[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (55% estimated upgrade
-implementation coverage; Phase 6 63%, official boundary/spatial acceptance and
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (56% estimated upgrade
+implementation coverage; Phase 6 75%, official boundary/spatial acceptance and
 field/sync completion pending). [RESPONSIVE_PHASE3.md](RESPONSIVE_PHASE3.md)
 describes the online Field workspace and responsive browser checks.
 The Housing map links to **Property explorer** (`/gis/properties`); see

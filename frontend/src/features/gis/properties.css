@@ -102,6 +102,16 @@
 .property-location-editor input {
   max-width: 100%;
 }
+.property-location-history ol {
+  padding-left: 22px;
+}
+.property-location-history li {
+  border-top: 1px solid #dce8e2;
+  padding-block: 10px;
+}
+.property-location-history li p {
+  overflow-wrap: anywhere;
+}
 .property-marker {
   border: 0;
   background: transparent;

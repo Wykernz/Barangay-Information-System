@@ -20,6 +20,8 @@ export type LocationRevision = {
   housing_unit: string;
   geometry: { type: string; coordinates: number[] };
   source: string;
+  collection_method?: string;
+  source_crs?: string;
   accuracy_m: string | null;
   verification_status: string;
   superseded_by: string | null;

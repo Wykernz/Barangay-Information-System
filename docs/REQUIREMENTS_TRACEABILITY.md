@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 6 continuation: GIS-002/GIS-004 and P6.3 now expose
+permission-protected property location revision history with provenance,
+verification and supersession labels in the selected property panel. Old points
+remain history, never map markers; failed reads are unavailable. See
+`GIS_PHASE6_HISTORY.md`; overall 55% -> 56%, Phase 6 63% -> 75%.
+
 2026-11-30 Phase 6 (next-phase authorization): GIS-002/GIS-003/GIS-004 and P6.4
 gain manual property map capture/correction and separate verification, including
 housing units with no household link. The direct API requires explicit GIS

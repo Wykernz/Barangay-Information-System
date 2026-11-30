@@ -4,6 +4,11 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30 Phase 6: the property explorer reads a selected housing unit's
+paginated protected location revisions separately from the current marker
+projection. The UI labels superseded records and never uses them as current
+points. See `GIS_PHASE6_HISTORY.md`.
+
 2026-11-30 Phase 6: the property explorer offers manual map selection,
 correction and separate verification for authorized staff, including properties
 without household links. The direct location API requires GIS add/change/view

@@ -5,6 +5,13 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 6 continuation: show each selected property's protected
+housing-location revisions with provenance and explicit current/superseded
+labels. Read history from the existing paginated API filtered by housing unit;
+never treat an older point as a current marker or substitute sample records on
+denial. Reload history after a correction or verification. Saved metadata is
+descriptive, not proof of official boundary or survey accuracy.
+
 2026-11-30 Phase 6: user's next instruction authorizes property-level location
 capture and verification in the staff registry/map workflow. Use manual map
 selection, source and optional accuracy, current revision as the expected token,

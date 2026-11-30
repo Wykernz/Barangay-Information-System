@@ -144,6 +144,12 @@ UUID read from `housing-locations/current/`. A stale token returns HTTP 409
 without creating a revision. This direct-route requirement was added in the
 2026-11-30 Phase 5 continuation; clients must include the field.
 
+The selected physical property in `/gis/properties` shows a separate protected
+location revision history, including source, collection method, source CRS,
+accuracy, verification and supersession state. Superseded points are history;
+only a current valid point appears as a property marker. See
+`GIS_PHASE6_HISTORY.md` for the Phase 6 scope and test limits.
+
 ## Native GIS setup
 
 If GIS shows no map and `/api/v1/gis/config/` returns 404, the development
