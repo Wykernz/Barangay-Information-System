@@ -1,5 +1,10 @@
 import { api } from "../../api";
-import type { HouseholdLocation, MapConfiguration, MapHousehold } from "./api";
+import type {
+  HouseholdLocation,
+  MapConfiguration,
+  MapHousehold,
+  Position,
+} from "./api";
 
 export type PropertyUnit = {
   id: string;
@@ -23,6 +28,7 @@ export type LocationRevision = {
 };
 export type MapProperty = PropertyUnit & {
   households: MapHousehold[];
+  currentRevisionId: string | null;
   location: HouseholdLocation | null;
   locationState:
     "unknown" | "unmapped" | "conflict" | "invalid" | "mapped" | "rejected";
@@ -90,6 +96,35 @@ export async function loadPropertyData(
 export const propertyMapUrl = (id: string) =>
   `/gis/properties?property=${encodeURIComponent(id)}`;
 
+export async function savePropertyLocation(
+  property: MapProperty,
+  position: Position,
+  source: string,
+  accuracy: string,
+) {
+  await api.get("auth/csrf/");
+  return (
+    await api.post<LocationRevision>("housing-locations/", {
+      housing_unit: property.id,
+      coordinates: [position.longitude, position.latitude],
+      expected_location: property.currentRevisionId,
+      source: source.trim(),
+      collection_method: "Staff map selection",
+      source_crs: "EPSG:4326",
+      accuracy_m: accuracy.trim() || null,
+    })
+  ).data;
+}
+
+export async function verifyPropertyLocation(revisionId: string) {
+  await api.get("auth/csrf/");
+  return (
+    await api.post<LocationRevision>(
+      `housing-locations/${encodeURIComponent(revisionId)}/verify/`,
+    )
+  ).data;
+}
+
 export function buildProperties(
   data: Pick<PropertyData, "units" | "households" | "locations">,
 ): MapProperty[] {
@@ -150,6 +185,7 @@ export function buildProperties(
       return {
         ...unit,
         households: linked.get(unit.id) ?? [],
+        currentRevisionId: rows.length === 1 ? revision.id : null,
         locationState,
         location,
       };

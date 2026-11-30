@@ -6,6 +6,8 @@ import {
   loadPropertyData,
   propertyMapUrl,
   propertySummary,
+  savePropertyLocation,
+  verifyPropertyLocation,
   type LocationRevision,
   type PropertyUnit,
 } from "./properties";
@@ -42,6 +44,60 @@ export const revisions: LocationRevision[] = [1, 2].map((id) => ({
   verified_at: null,
 }));
 afterEach(() => vi.restoreAllMocks());
+test("manual property writes send source coordinates and expected revision", async () => {
+  vi.spyOn(api, "get").mockResolvedValue({ data: {} });
+  const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });
+  const rows = buildProperties({ units, households, locations: revisions });
+  await savePropertyLocation(
+    rows[2],
+    { latitude: 1.25, longitude: 2.5 },
+    " Synthetic field note ",
+    "25",
+  );
+  expect(post).toHaveBeenCalledWith("housing-locations/", {
+    housing_unit: "p3",
+    coordinates: [2.5, 1.25],
+    expected_location: null,
+    source: "Synthetic field note",
+    collection_method: "Staff map selection",
+    source_crs: "EPSG:4326",
+    accuracy_m: "25",
+  });
+  await savePropertyLocation(
+    rows[0],
+    { latitude: 1, longitude: 2 },
+    "Correction",
+    "",
+  );
+  expect(post).toHaveBeenLastCalledWith(
+    "housing-locations/",
+    expect.objectContaining({ expected_location: "r1", accuracy_m: null }),
+  );
+  await verifyPropertyLocation("r1");
+  expect(post).toHaveBeenLastCalledWith("housing-locations/r1/verify/");
+  const rejected = buildProperties({
+    units: [units[2]],
+    households: [],
+    locations: [
+      {
+        ...revisions[0],
+        id: "rejected-revision",
+        housing_unit: "p3",
+        verification_status: "rejected",
+      },
+    ],
+  })[0];
+  await savePropertyLocation(
+    rejected,
+    { latitude: 1, longitude: 2 },
+    "Recapture",
+    "",
+  );
+  expect(post).toHaveBeenLastCalledWith(
+    "housing-locations/",
+    expect.objectContaining({ expected_location: "rejected-revision" }),
+  );
+});
 test("counts physical properties once, includes unlinked units and deduplicates shared households", () => {
   const rows = buildProperties({
     units: [...units, units[0]],

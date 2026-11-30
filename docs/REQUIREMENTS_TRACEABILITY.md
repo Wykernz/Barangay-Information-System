@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 6 (next-phase authorization): GIS-002/GIS-003/GIS-004 and P6.4
+gain manual property map capture/correction and separate verification, including
+housing units with no household link. The direct API requires explicit GIS
+add/change/view and housing-unit view permissions; expected revision conflicts
+remain 409. GPS display remains view-only; offline capture is pending. See
+`GIS_PHASE6_PROPERTY_CAPTURE.md`; overall 54% -> 55%, Phase 6 50% -> 63%.
+
 2026-11-30 Phase 5 continuation: GIS-004 direct location writes now require an
 expected current revision UUID or null. The service compares it under the
 housing-unit lock before appending a correction; stale saves return 409.

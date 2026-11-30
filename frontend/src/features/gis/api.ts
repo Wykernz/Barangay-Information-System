@@ -38,6 +38,7 @@ export type MapConfiguration = {
   zoom: number;
   gis_enabled: boolean;
   can_edit: boolean;
+  can_edit_properties?: boolean;
   can_number_houses?: boolean;
   providers: Provider[];
   boundary_url: string;

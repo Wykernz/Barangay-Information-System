@@ -448,9 +448,38 @@ try {
       assert.equal(
         propertyWrites,
         0,
-        "property explorer must not write coordinates or records",
+        "property explorer must not write coordinates without an explicit save",
       );
       if (width === 390) {
+        await evaluate(
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Correct property location').click()",
+        );
+        await evaluate(
+          "const input = Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Location source')).querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Synthetic browser capture'); input.dispatchEvent(new Event('input', { bubbles: true }))",
+        );
+        await eventually(
+          () =>
+            evaluate(
+              "!Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Save unverified location').disabled",
+            ),
+          "manual property save enabled after source and point",
+        );
+        await evaluate(
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Save unverified location').click()",
+        );
+        await eventually(
+          () =>
+            evaluate(
+              "document.body.textContent.includes('Property location saved. Verification is still required.')",
+            ),
+          "manual property correction response",
+        );
+        assert.equal(
+          propertyWrites,
+          1,
+          "one explicit property correction write",
+        );
+        propertyWrites = 0;
         const screenshot = await command("Page.captureScreenshot", {
           format: "png",
           captureBeyondViewport: false,
@@ -511,7 +540,7 @@ try {
       }
     }
     console.log(
-      "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; no record writes.",
+      "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
     );
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {

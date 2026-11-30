@@ -230,3 +230,32 @@ def test_property_location_summary_counts_properties_and_requires_both_reads():
     reader.user_permissions.clear()
     reader.user_permissions.add(Permission.objects.get(codename="view_housingunit"))
     assert client.get("/api/v1/housing-locations/property-summary/").status_code == 403
+
+
+def test_direct_location_write_requires_change_permission_as_well_as_add():
+    from django.contrib.auth.models import Permission
+
+    from gis.models import HousingLocation
+
+    unit = HousingUnit.objects.create(label="Synthetic permission property")
+    actor = get_user_model().objects.create_user(username="synthetic-add-only")
+    actor.user_permissions.add(Permission.objects.get(codename="add_housinglocation"))
+    client = APIClient()
+    client.force_authenticate(actor)
+    response = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.5, 1.25],
+            "expected_location": None,
+            "source": "Synthetic permission test",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert response.status_code == 403
+    assert HousingLocation.objects.count() == 0
+    actor.user_permissions.add(Permission.objects.get(codename="change_housinglocation"))
+    client.force_authenticate(actor)
+    assert client.post(f"/api/v1/housing-locations/{uuid.uuid4()}/verify/").status_code == 403

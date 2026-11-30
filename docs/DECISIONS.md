@@ -5,6 +5,15 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 6: user's next instruction authorizes property-level location
+capture and verification in the staff registry/map workflow. Use manual map
+selection, source and optional accuracy, current revision as the expected token,
+and explicit permission checks. Keep physical properties selectable without
+households. Saved points remain unverified until separately verified; do not
+infer boundary jurisdiction or treat browser GPS display as capture. Correction
+requires both GIS add and change permissions, matching the existing household
+map path. Offline capture remains out of scope pending policy and sync design.
+
 2026-11-30 Phase 5 continuation: require `expected_location` (current revision
 UUID or null) for direct housing-location writes. Compare it under the same
 housing-unit transaction lock used by corrections and verification. A stale

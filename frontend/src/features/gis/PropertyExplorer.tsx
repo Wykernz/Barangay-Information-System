@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import L from "leaflet";
+import axios from "axios";
 import GeographicMap from "./GeographicMap";
 import { boundaryLabel, parseBoundary, type Boundary } from "./boundary";
 import {
@@ -10,11 +11,14 @@ import {
   loadServerPropertySummary,
   PROPERTY_TYPES,
   propertySummary,
+  savePropertyLocation,
+  verifyPropertyLocation,
   type PropertyData,
   type ServerPropertySummary,
 } from "./properties";
 import { outsideMask, renderPropertyLayer } from "./propertyLayer";
 import PropertyRelations from "./PropertyRelations";
+import type { Position } from "./api";
 import "./properties.css";
 
 const ignore = () => {};
@@ -46,6 +50,13 @@ export default function PropertyExplorer() {
   const positionRequest = useRef(0);
   const deviceLayer = useRef<L.LayerGroup | null>(null);
   const [loadedAt, setLoadedAt] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Position | null>(null);
+  const [source, setSource] = useState("");
+  const [accuracy, setAccuracy] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
   const [serverSummary, setServerSummary] =
     useState<ServerPropertySummary | null>(null);
   const [serverSummaryError, setServerSummaryError] = useState(false);
@@ -171,12 +182,65 @@ export default function PropertyExplorer() {
     [properties, data],
   );
   const selected = properties.find((row) => row.id === selectedId);
+  useEffect(() => {
+    setEditing(false);
+    setDraft(null);
+    setSource("");
+    setAccuracy("");
+    setSaveError("");
+    setSaveMessage("");
+  }, [selectedId]);
+  async function saveLocation() {
+    if (!selected || !draft || saving || !source.trim()) return;
+    setSaving(true);
+    setSaveError("");
+    setSaveMessage("");
+    try {
+      await savePropertyLocation(selected, draft, source, accuracy);
+      setEditing(false);
+      setDraft(null);
+      setSource("");
+      setAccuracy("");
+      setSaveMessage(
+        "Property location saved. Verification is still required.",
+      );
+      setRefresh((value) => value + 1);
+    } catch (failure) {
+      setSaveError(
+        axios.isAxiosError(failure) && failure.response?.status === 409
+          ? "Location changed. Refresh properties before trying again."
+          : "Location was not saved. Check permissions, source, accuracy and connection.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function verifyLocation() {
+    if (!selected?.location || saving) return;
+    setSaving(true);
+    setSaveError("");
+    setSaveMessage("");
+    try {
+      await verifyPropertyLocation(selected.location.id);
+      setSaveMessage("Current property location verified.");
+      setRefresh((value) => value + 1);
+    } catch (failure) {
+      setSaveError(
+        axios.isAxiosError(failure) && failure.response?.status === 409
+          ? "Location changed. Refresh properties before verifying."
+          : "Location could not be verified. Check permissions and connection.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
   const select = useCallback(
     (id: string) => {
+      if (saving) return;
       setParams({ property: id });
       setClusterIds([]);
     },
-    [setParams],
+    [saving, setParams],
   );
   const render = useCallback(
     (instance: L.Map) =>
@@ -524,11 +588,11 @@ export default function PropertyExplorer() {
               )}
               households={emptyHouseholds}
               selected={undefined}
-              draft={null}
-              editing={false}
+              draft={draft}
+              editing={editing}
               boundary={boundary}
               onSelect={ignore}
-              onPosition={ignore}
+              onPosition={setDraft}
               onTileError={() => setTileError(true)}
               onMapReady={setMap}
               renderOverlay={render}
@@ -599,6 +663,103 @@ export default function PropertyExplorer() {
                   <Link to={`/housing/${selected.id}`}>
                     Open housing unit record
                   </Link>
+                  {saveError && <p role="alert">{saveError}</p>}
+                  {saveMessage && <p role="status">{saveMessage}</p>}
+                  {data.configuration.can_edit_properties &&
+                    selected.is_active &&
+                    ["mapped", "unmapped", "rejected", "invalid"].includes(
+                      selected.locationState,
+                    ) && (
+                      <div className="property-location-editor">
+                        {!editing ? (
+                          <button
+                            disabled={saving}
+                            onClick={() => {
+                              setDraft(
+                                selected.location
+                                  ? {
+                                      latitude: selected.location.latitude,
+                                      longitude: selected.location.longitude,
+                                    }
+                                  : null,
+                              );
+                              setSaveError("");
+                              setEditing(true);
+                            }}
+                          >
+                            {selected.currentRevisionId
+                              ? "Correct property location"
+                              : "Map property location"}
+                          </button>
+                        ) : (
+                          <div>
+                            <p>
+                              Click the map or drag the proposed point. Review
+                              the coordinates and source before saving. The
+                              displayed boundary is not a jurisdiction check.
+                            </p>
+                            <p>
+                              Proposed coordinates:{" "}
+                              {draft
+                                ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
+                                : "Choose a point on the map"}
+                            </p>
+                            <label>
+                              Location source
+                              <input
+                                value={source}
+                                onChange={(event) =>
+                                  setSource(event.target.value)
+                                }
+                                maxLength={200}
+                              />
+                            </label>
+                            <label>
+                              Accuracy in meters (optional)
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={accuracy}
+                                onChange={(event) =>
+                                  setAccuracy(event.target.value)
+                                }
+                              />
+                            </label>
+                            <div className="toolbar">
+                              <button
+                                disabled={!draft || !source.trim() || saving}
+                                onClick={() => void saveLocation()}
+                              >
+                                Save unverified location
+                              </button>
+                              <button
+                                className="secondary"
+                                disabled={saving}
+                                onClick={() => {
+                                  setEditing(false);
+                                  setDraft(null);
+                                  setSource("");
+                                  setAccuracy("");
+                                }}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {selected.location?.verification_status ===
+                          "unverified" &&
+                          !editing && (
+                            <button
+                              disabled={saving}
+                              onClick={() => void verifyLocation()}
+                            >
+                              Verify current location
+                            </button>
+                          )}
+                      </div>
+                    )}
                   <PropertyRelations
                     key={selected.id}
                     households={selected.households}

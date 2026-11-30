@@ -4,6 +4,12 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30 Phase 6: the property explorer offers manual map selection,
+correction and separate verification for authorized staff, including properties
+without household links. The direct location API requires GIS add/change/view
+and housing-unit view permissions; its expected-revision transaction check
+protects correction history. See `GIS_PHASE6_PROPERTY_CAPTURE.md`.
+
 2026-11-30 Phase 5: direct housing-location writes now require an expected
 current revision ID (or null) and compare it while holding the housing-unit
 transaction lock. This aligns the direct route with existing household map

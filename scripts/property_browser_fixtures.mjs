@@ -86,6 +86,7 @@ export function propertyFixture(path, query) {
       zoom: 4,
       gis_enabled: true,
       can_edit: false,
+      can_edit_properties: true,
       can_number_houses: false,
       default_provider: "none",
       boundary_url: "/maps/simulated-browser-boundary.geojson",

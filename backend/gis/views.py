@@ -28,6 +28,17 @@ class HousingLocationViewSet(
     ordering_fields = ("created_at", "verification_status")
     ordering = ("-created_at",)
 
+    def create(self, request, *args, **kwargs):
+        if not request.user.has_perms(
+            [
+                "gis.change_housinglocation",
+                "gis.view_housinglocation",
+                "households.view_housingunit",
+            ]
+        ):
+            raise PermissionDenied("Housing and location read/correction permissions required.")
+        return super().create(request, *args, **kwargs)
+
     @action(detail=False, methods=("get"), url_path="property-summary")
     @extend_schema(responses=PropertyLocationSummarySerializer)
     def property_summary(self, request):
@@ -46,6 +57,8 @@ class HousingLocationViewSet(
     @extend_schema(request=None, responses=HousingLocationSerializer)
     @action(detail=True, methods=("post",), permission_classes=(ChangeModelPermissions,))
     def verify(self, request, pk=None):
+        if not request.user.has_perms(["gis.view_housinglocation", "households.view_housingunit"]):
+            raise PermissionDenied("Housing and location read permissions required.")
         location = self.get_object()
         verified = verify_housing_location(location=location, actor=request.user)
         return Response(self.get_serializer(verified).data)

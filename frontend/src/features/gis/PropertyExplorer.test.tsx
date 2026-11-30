@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -12,17 +13,34 @@ import PropertyExplorer from "./PropertyExplorer";
 import {
   loadPropertyData,
   loadServerPropertySummary,
+  savePropertyLocation,
+  verifyPropertyLocation,
   type PropertyData,
 } from "./properties";
 vi.mock("./properties", async (original) => ({
   ...(await original<typeof import("./properties")>()),
   loadPropertyData: vi.fn(),
   loadServerPropertySummary: vi.fn(),
+  savePropertyLocation: vi.fn(),
+  verifyPropertyLocation: vi.fn(),
 }));
 vi.mock("./GeographicMap", () => ({
-  default: ({ onTileError }: { onTileError: () => void }) => (
+  default: ({
+    onTileError,
+    onPosition,
+    editing,
+  }: {
+    onTileError: () => void;
+    onPosition: (position: { latitude: number; longitude: number }) => void;
+    editing: boolean;
+  }) => (
     <div role="region" aria-label="Property map test">
       <button onClick={onTileError}>Simulate imagery failure</button>
+      {editing && (
+        <button onClick={() => onPosition({ latitude: 1.25, longitude: 2.5 })}>
+          Choose synthetic point
+        </button>
+      )}
     </div>
   ),
 }));
@@ -181,5 +199,83 @@ test("server coverage is distinct from loaded records and denial stays unavailab
   ).toBeTruthy();
   expect(
     screen.getByRole("heading", { name: "Property directory (2)" }),
+  ).toBeTruthy();
+});
+
+test("authorized unlinked property can save a manual unverified point", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Synthetic property 2 · HU-SYNTHETIC-2",
+    }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Choose synthetic point" }),
+  );
+  fireEvent.change(screen.getByLabelText("Location source"), {
+    target: { value: "Synthetic field note" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save unverified location" }),
+  );
+  await waitFor(() =>
+    expect(savePropertyLocation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "p2" }),
+      { latitude: 1.25, longitude: 2.5 },
+      "Synthetic field note",
+      "",
+    ),
+  );
+  expect(await screen.findByText(/Property location saved/)).toBeTruthy();
+});
+
+test("authorized staff can verify the selected current revision", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [
+      {
+        id: "synthetic-revision",
+        housing_unit: "p1",
+        geometry: { type: "Point", coordinates: [2.5, 1.25] },
+        source: "Synthetic test",
+        accuracy_m: null,
+        verification_status: "unverified",
+        superseded_by: null,
+        created_at: "2026-01-01T00:00:00Z",
+        verified_at: null,
+      },
+    ],
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Synthetic property 1 · HU-SYNTHETIC-1",
+    }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify current location" }),
+  );
+  await waitFor(() =>
+    expect(verifyPropertyLocation).toHaveBeenCalledWith("synthetic-revision"),
+  );
+  expect(
+    await screen.findByText(/Current property location verified/),
   ).toBeTruthy();
 });
