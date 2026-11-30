@@ -1,6 +1,7 @@
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
@@ -9,6 +10,7 @@ from common.permissions import ChangeModelPermissions, StrictModelPermissions
 from .models import HousingLocation
 from .serializers import HousingLocationSerializer
 from .services import verify_housing_location
+from .summary import PropertyLocationSummarySerializer, property_location_summary
 
 
 class HousingLocationViewSet(
@@ -25,6 +27,13 @@ class HousingLocationViewSet(
     filterset_fields = ("housing_unit", "verification_status", "source", "collection_method")
     ordering_fields = ("created_at", "verification_status")
     ordering = ("-created_at",)
+
+    @action(detail=False, methods=("get"), url_path="property-summary")
+    @extend_schema(responses=PropertyLocationSummarySerializer)
+    def property_summary(self, request):
+        if not request.user.has_perm("households.view_housingunit"):
+            raise PermissionDenied("Housing-unit read permission required.")
+        return Response(property_location_summary())
 
     @action(detail=False, methods=("get"), url_path="current")
     def current(self, request):

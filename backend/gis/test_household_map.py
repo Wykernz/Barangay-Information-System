@@ -162,3 +162,50 @@ def test_direct_location_creation_rejects_inactive_and_ambiguous_properties():
     assert client.post("/api/v1/housing-locations/", payload, format="json").status_code == 409
     assert HousingLocation.objects.count() == 2
     assert HousingLocation.objects.filter(superseded_by__isnull=True).count() == 2
+
+
+def test_property_location_summary_counts_properties_and_requires_both_reads():
+    from django.contrib.auth.models import Permission
+    from django.contrib.gis.geos import Point
+
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-summary-admin")
+    client = APIClient()
+    client.force_authenticate(actor)
+    units = [HousingUnit.objects.create(label=f"Synthetic summary {i}") for i in range(5)]
+    for unit, longitude, state in (
+        (units[1], 2.1, "verified"),
+        (units[2], 2.2, "unverified"),
+        (units[3], 2.3, "rejected"),
+        (units[4], 2.4, "unverified"),
+        (units[4], 2.5, "verified"),
+    ):
+        HousingLocation.objects.create(
+            housing_unit=unit,
+            point=Point(longitude, 1.25, srid=4326),
+            source="Synthetic summary",
+            collection_method="Test selection",
+            source_crs="EPSG:4326",
+            verification_status=state,
+        )
+    response = client.get("/api/v1/housing-locations/property-summary/")
+    assert response.status_code == 200
+    assert response.data == {
+        "total": 5,
+        "active": 5,
+        "unmapped": 1,
+        "mapped": 2,
+        "verified": 1,
+        "pending": 1,
+        "rejected": 1,
+        "review": 1,
+        "mapping_percent": 40,
+    }
+    reader = get_user_model().objects.create_user(username="synthetic-location-only")
+    reader.user_permissions.add(Permission.objects.get(codename="view_housinglocation"))
+    client.force_authenticate(reader)
+    assert client.get("/api/v1/housing-locations/property-summary/").status_code == 403
+    reader.user_permissions.clear()
+    reader.user_permissions.add(Permission.objects.get(codename="view_housingunit"))
+    assert client.get("/api/v1/housing-locations/property-summary/").status_code == 403

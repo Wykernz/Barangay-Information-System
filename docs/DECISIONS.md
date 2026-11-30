@@ -5,6 +5,13 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 5 continuation: provide a protected database aggregate for
+physical-property and current-location coverage. Use one SQL statement so its
+counts share one PostgreSQL statement snapshot. Require both housing-unit and
+location read permissions. Count one property once; multiple current revisions
+remain a review category. Do not label this a snapshot of the separate browser
+household/family reads, or infer vacancy, boundary status, or jurisdiction.
+
 2026-11-30 Phase 5 continuation: direct housing-location creation must follow
 the same active-property rule as household map capture. If existing data has
 multiple current revisions for one property, reject a new correction with a

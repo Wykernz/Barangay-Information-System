@@ -20,8 +20,9 @@ def record_housing_location(*, housing_unit, created_by=None, **attributes) -> H
     if not unit.is_active:
         raise ValidationError("Inactive housing units cannot receive a new location.")
     current_revisions = list(
-        HousingLocation.objects.select_for_update()
-        .filter(housing_unit=unit, superseded_by__isnull=True)[:2]
+        HousingLocation.objects.select_for_update().filter(
+            housing_unit=unit, superseded_by__isnull=True
+        )[:2]
     )
     if len(current_revisions) > 1:
         raise LocationConflict("Multiple current locations require review before correction.")

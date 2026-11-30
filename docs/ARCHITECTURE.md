@@ -4,6 +4,12 @@ Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
 
+2026-11-30 Phase 5: `gis.summary` computes physical-property and current-location
+coverage with one PostgreSQL statement behind a route requiring housing-unit and
+location read permissions. This result is internally consistent for that SQL
+statement; separate paginated explorer reads remain a loaded view. See
+`GIS_PHASE5_SUMMARY.md`. Native spatial acceptance is still pending.
+
 2026-11-30 Phase 4: `GIS_PHASE4.md` describes the property explorer's composition
 of existing protected housing, household-map and location-revision APIs. No
 new spatial schema or backend service is introduced. Counts describe a loaded

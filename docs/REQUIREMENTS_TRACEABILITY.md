@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 5 continuation: GIS-006 has a permission-protected property
+location coverage aggregate from one PostgreSQL statement. It counts distinct
+physical properties and treats multiple current revisions as review, without
+inferring vacancy or boundary jurisdiction. This partial GIS statistic does not
+complete authoritative cross-domain reporting. See `GIS_PHASE5_SUMMARY.md`;
+overall completion remains 53%, Phase 5 remains 50%.
+
 2026-11-30 Phase 5 continuation: GIS-002/GIS-004 direct location creation now
 rejects inactive housing units and ambiguous multiple-current-revision history
 without overwriting a revision. The synthetic PostGIS regression test awaits an
