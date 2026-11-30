@@ -37,6 +37,23 @@ class LocationConflict(APIException):
 
 
 @transaction.atomic
+def verify_housing_location(*, location: HousingLocation, actor: User) -> HousingLocation:
+    """Serialize verification with correction through the same housing-unit lock."""
+    HousingUnit.objects.select_for_update().get(pk=location.housing_unit_id)
+    current = HousingLocation.objects.select_for_update().get(pk=location.pk)
+    if (
+        current.superseded_by_id is not None
+        or current.verification_status != HousingLocation.VerificationStatus.UNVERIFIED
+    ):
+        raise LocationConflict("Only a current unverified location can be verified.")
+    current.verification_status = HousingLocation.VerificationStatus.VERIFIED
+    current.verified_at = timezone.now()
+    current.verified_by = actor
+    current.save(update_fields=("verification_status", "verified_at", "verified_by", "updated_at"))
+    return current
+
+
+@transaction.atomic
 def locate_household(
     *,
     household: Household,

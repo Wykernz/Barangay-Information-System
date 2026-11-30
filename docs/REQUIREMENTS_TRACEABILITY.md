@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 5 continuation: GIS-004 location history/verification was
+hardened with a shared housing-unit lock and post-lock revision check. A stale
+or repeated verification returns 409. The synthetic PostGIS test is written but
+cannot run on this host without an isolated native GIS test database. See
+`GIS_PHASE5_VERIFICATION.md`; overall score remains 53%, Phase 5 remains 50%.
+
 2026-11-30 Phase 5 (next-phase authorization): P5.2 reaches implementation credit with a strictly permissioned, paginated current HousingLocation endpoint at `/api/v1/housing-locations/current/`. The property explorer reads this contract; historic revisions remain on the existing API. See `GIS_PHASE5.md`. Native spatial and database integration acceptance remain pending; overall progress 51% -> 53%, Phase 5 50%.
 
 2026-11-30 Phase 4 (user next-phase authorization): P4.3 implemented in the

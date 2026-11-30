@@ -65,6 +65,46 @@ def test_household_location_roundtrip_revision_conflict_and_shared_house():
     assert client.get("/api/v1/housing-locations/current/").status_code == 403
 
 
+def test_verification_rejects_superseded_revision_and_preserves_history():
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-verifier")
+    client = APIClient()
+    client.force_authenticate(actor)
+    unit = HousingUnit.objects.create(label="Synthetic verification property")
+    first = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.5, 1.25],
+            "source": "Synthetic test",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert first.status_code == 201
+    second = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.75, 1.25],
+            "source": "Synthetic correction",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert second.status_code == 201
+    stale_url = f"/api/v1/housing-locations/{first.data['id']}/verify/"
+    assert client.post(stale_url).status_code == 409
+    assert HousingLocation.objects.get(pk=first.data["id"]).verified_at is None
+    current_url = f"/api/v1/housing-locations/{second.data['id']}/verify/"
+    assert client.post(current_url).status_code == 200
+    assert client.post(current_url).status_code == 409
+    assert HousingLocation.objects.get(pk=second.data["id"]).verification_status == "verified"
+
+
 def test_no_housing_assignment_rejects_save_and_permissions_are_required():
     actor = get_user_model().objects.create_superuser(username="synthetic-map-admin")
     household = Household.objects.create(label="Synthetic unassigned household")

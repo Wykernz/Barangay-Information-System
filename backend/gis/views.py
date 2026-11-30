@@ -1,6 +1,5 @@
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
@@ -9,6 +8,7 @@ from common.permissions import ChangeModelPermissions, StrictModelPermissions
 
 from .models import HousingLocation
 from .serializers import HousingLocationSerializer
+from .services import verify_housing_location
 
 
 class HousingLocationViewSet(
@@ -38,21 +38,8 @@ class HousingLocationViewSet(
     @action(detail=True, methods=("post",), permission_classes=(ChangeModelPermissions,))
     def verify(self, request, pk=None):
         location = self.get_object()
-        if (
-            location.superseded_by_id is not None
-            or location.verification_status != HousingLocation.VerificationStatus.UNVERIFIED
-        ):
-            return Response(
-                {"detail": "Only a current unverified location can be verified."},
-                status=status.HTTP_409_CONFLICT,
-            )
-        location.verification_status = HousingLocation.VerificationStatus.VERIFIED
-        location.verified_at = timezone.now()
-        location.verified_by = request.user
-        location.save(
-            update_fields=("verification_status", "verified_at", "verified_by", "updated_at")
-        )
-        return Response(self.get_serializer(location).data)
+        verified = verify_housing_location(location=location, actor=request.user)
+        return Response(self.get_serializer(verified).data)
 
     @action(detail=False, methods=("get",))
     def geojson(self, request):
