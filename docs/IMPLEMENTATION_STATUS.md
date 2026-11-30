@@ -54,6 +54,7 @@ acceptance remain outstanding even when unit tests pass.
 
 | 2026-11-30 | 51%; 20.5/40 | 53%; 21/40; Phase 5 50% | Paginated, permission-protected current location revisions remove the GeoJSON 1000-feature cap from the property explorer. Native spatial and snapshot acceptance remain pending. |
 | 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Transactional verification now serializes with location corrections and rejects stale revisions; the existing partial P5.3 checkpoint remains partial pending native integration and version contract acceptance. See `GIS_PHASE5_VERIFICATION.md`. |
+| 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Direct location creation rejects inactive properties and multiple current revisions; P5.3 remains partial until native integration and version acceptance. See `GIS_PHASE5_DIRECT_LOCATION.md`. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

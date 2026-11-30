@@ -128,3 +128,37 @@ def test_no_housing_assignment_rejects_save_and_permissions_are_required():
     reader = get_user_model().objects.create_user(username="synthetic-unprivileged")
     client.force_authenticate(reader)
     assert client.get(f"/api/v1/gis/households/{household.pk}/").status_code == 403
+
+
+def test_direct_location_creation_rejects_inactive_and_ambiguous_properties():
+    from django.contrib.gis.geos import Point
+
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-location-editor")
+    client = APIClient()
+    client.force_authenticate(actor)
+    inactive = HousingUnit.objects.create(label="Synthetic inactive property", is_active=False)
+    payload = {
+        "housing_unit": str(inactive.pk),
+        "coordinates": [2.5, 1.25],
+        "source": "Synthetic test",
+        "collection_method": "Test selection",
+        "source_crs": "EPSG:4326",
+    }
+    assert client.post("/api/v1/housing-locations/", payload, format="json").status_code == 400
+    assert HousingLocation.objects.count() == 0
+
+    unit = HousingUnit.objects.create(label="Synthetic ambiguous property")
+    for longitude in (2.5, 2.6):
+        HousingLocation.objects.create(
+            housing_unit=unit,
+            point=Point(longitude, 1.25, srid=4326),
+            source="Synthetic legacy conflict",
+            collection_method="Test selection",
+            source_crs="EPSG:4326",
+        )
+    payload["housing_unit"] = str(unit.pk)
+    assert client.post("/api/v1/housing-locations/", payload, format="json").status_code == 409
+    assert HousingLocation.objects.count() == 2
+    assert HousingLocation.objects.filter(superseded_by__isnull=True).count() == 2

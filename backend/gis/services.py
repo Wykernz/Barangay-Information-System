@@ -16,14 +16,18 @@ from .models import HousingLocation
 def record_housing_location(*, housing_unit, created_by=None, **attributes) -> HousingLocation:
     """Append a corrected location and supersede only the previous current revision."""
     # Lock the parent even for the very first revision, when there is no point to lock.
-    HousingUnit.objects.select_for_update().get(pk=housing_unit.pk)
-    current = (
+    unit = HousingUnit.objects.select_for_update().get(pk=housing_unit.pk)
+    if not unit.is_active:
+        raise ValidationError("Inactive housing units cannot receive a new location.")
+    current_revisions = list(
         HousingLocation.objects.select_for_update()
-        .filter(housing_unit=housing_unit, superseded_by__isnull=True)
-        .first()
+        .filter(housing_unit=unit, superseded_by__isnull=True)[:2]
     )
+    if len(current_revisions) > 1:
+        raise LocationConflict("Multiple current locations require review before correction.")
+    current = current_revisions[0] if current_revisions else None
     revision = HousingLocation.objects.create(
-        housing_unit=housing_unit, created_by=created_by, **attributes
+        housing_unit=unit, created_by=created_by, **attributes
     )
     if current is not None:
         current.superseded_by = revision

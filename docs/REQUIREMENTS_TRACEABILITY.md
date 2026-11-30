@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-11-30 Phase 5 continuation: GIS-002/GIS-004 direct location creation now
+rejects inactive housing units and ambiguous multiple-current-revision history
+without overwriting a revision. The synthetic PostGIS regression test awaits an
+isolated native GIS test database. See `GIS_PHASE5_DIRECT_LOCATION.md`; overall
+completion remains 53% and Phase 5 remains 50%.
+
 2026-11-30 Phase 5 continuation: GIS-004 location history/verification was
 hardened with a shared housing-unit lock and post-lock revision check. A stale
 or repeated verification returns 409. The synthetic PostGIS test is written but

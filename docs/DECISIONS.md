@@ -5,6 +5,12 @@ Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 
 ## Confirmed constraints
 
+2026-11-30 Phase 5 continuation: direct housing-location creation must follow
+the same active-property rule as household map capture. If existing data has
+multiple current revisions for one property, reject a new correction with a
+conflict instead of choosing a revision arbitrarily. Preserve all existing
+revisions for review; do not infer which one is authoritative.
+
 2026-11-30 Phase 5 continuation: keep location verification consistent with
 correction history by serializing verification and correction for the same
 housing unit. Reject verification of superseded or non-unverified revisions;
