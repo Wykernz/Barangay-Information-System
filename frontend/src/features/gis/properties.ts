@@ -103,6 +103,7 @@ export async function savePropertyLocation(
   position: Position,
   source: string,
   accuracy: string,
+  collectionMethod = "Staff map selection",
 ) {
   await api.get("auth/csrf/");
   return (
@@ -111,7 +112,7 @@ export async function savePropertyLocation(
       coordinates: [position.longitude, position.latitude],
       expected_location: property.currentRevisionId,
       source: source.trim(),
-      collection_method: "Staff map selection",
+      collection_method: collectionMethod,
       source_crs: "EPSG:4326",
       accuracy_m: accuracy.trim() || null,
     })

@@ -16,6 +16,11 @@ remain unavailable; this wording correction adds no implementation credit.
 **Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
 **Phase 7 GPS/geofencing: 25% (1/4); native and official GIS acceptance pending.**
 
+2026-12-02 geotagging clarification adds known-coordinate entry, required map
+preview and explicit collection-method provenance to the existing unverified
+physical-property location workflow. P6.4 and P7.2 remain partial pending
+offline/device and native GIS acceptance; overall remains 60% (24/40).
+
 2026-12-02 Phase 7 continuation adds an unsaved GPS accuracy-circle preview and
 clears it on manual point changes. This improves the already partial P7.2
 checkpoint; that increment claimed no new credit and held overall at 59% (23.5/40).

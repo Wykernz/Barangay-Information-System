@@ -1,5 +1,11 @@
 # Preliminary Architecture Proposal
 
+2026-12-02 geotagging clarification: property point edits support map selection
+or typed WGS84 coordinates. Both preview in the same unsaved map draft and use
+the protected housing-location revision write with an expected current revision.
+The client records its collection method; server permissions and history remain
+authoritative. Device estimates do not claim survey accuracy.
+
 2026-12-02 continuation: `/api/v1/readiness/` checks the primary database with
 `SELECT 1` for an authenticated staff request. The PWA connection indicator
 uses this protected API; JSON 503 means unavailable, while an authentication

@@ -245,6 +245,10 @@ export default function GeographicMap(props: Props) {
     props.draftAccuracyM,
   ]);
   useEffect(() => {
+    if (props.editing && props.draft)
+      map.current?.setView([props.draft.latitude, props.draft.longitude], 18);
+  }, [props.editing, props.draft]);
+  useEffect(() => {
     if (
       props.selected?.location &&
       props.selected.location.verification_status !== "rejected"

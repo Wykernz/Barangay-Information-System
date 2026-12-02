@@ -123,6 +123,12 @@ system, not permission to implement before phase approval.
 |---|---|---|
 | GIS-001 | The system shall store approved boundary and subdivision layers when verified data exists. | Must |
 | GIS-002 | Housing units may remain unmapped; mapped locations shall include source, accuracy, verification state, and verifier. | Must |
+
+Geotagging clarification (2026-12-02): authorized staff locate a physical house
+and mark its chosen point on the map or enter known WGS84 latitude/longitude,
+preview it, and explicitly save an unverified housing-unit location revision.
+The point is not a resident or household coordinate. Browser GPS may propose a
+point with estimated accuracy but cannot establish an exact surveyed location.
 | GIS-003 | Authorized users shall link map markers to housing units and their accessible household records. | Must |
 | GIS-004 | Location corrections shall preserve history rather than overwrite provenance. | Must |
 | GIS-005 | Authorized maps shall filter approved housing, water, and sanitation classifications. | Should |

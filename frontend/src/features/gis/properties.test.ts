@@ -98,6 +98,30 @@ test("manual property writes send source coordinates and expected revision", asy
     expect.objectContaining({ expected_location: "rejected-revision" }),
   );
 });
+
+test("browser device proposals preserve their collection method", async () => {
+  vi.spyOn(api, "get").mockResolvedValue({ data: {} });
+  const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });
+  const property = buildProperties({
+    units,
+    households,
+    locations: revisions,
+  })[2];
+  await savePropertyLocation(
+    property,
+    { latitude: 1.25, longitude: 2.5 },
+    "Synthetic device observation",
+    "12.5",
+    "Browser device position",
+  );
+  expect(post).toHaveBeenCalledWith(
+    "housing-locations/",
+    expect.objectContaining({
+      collection_method: "Browser device position",
+      accuracy_m: "12.5",
+    }),
+  );
+});
 test("counts physical properties once, includes unlinked units and deduplicates shared households", () => {
   const rows = buildProperties({
     units: [...units, units[0]],

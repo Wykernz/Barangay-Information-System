@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-02 GIS-002/P6.4/P7.2 clarification: property editor now supports
+known-coordinate entry and map preview, blocks save when edited inputs differ
+from the preview, and preserves manual versus browser collection method.
+Synthetic frontend tests cover invalid coordinates, explicit preview and
+unverified save. No real house coordinates were added.
+
 2026-12-02 P5.4 partial: authenticated `/api/v1/readiness/` checks the primary
 database without record disclosure. Frontend connection checks now use it;
 synthetic backend unit tests cover authentication, success and sanitized 503,

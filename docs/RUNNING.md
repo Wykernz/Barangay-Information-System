@@ -16,6 +16,10 @@ common/test_readiness.py -q` from the repository root. Broad database tests
 still require an isolated test database.
 The Housing map links to **Property explorer** (`/gis/properties`); see
 [GIS_PHASE4.md](GIS_PHASE4.md) for its sources, counts and limitations.
+In the property editor, select a housing unit, place or drag the house pin, or
+enter known WGS84 latitude/longitude and select **Preview typed coordinates**.
+Review the point and source, then explicitly save it as unverified. Device GPS
+is a proposal with estimated accuracy, not a surveyed house coordinate.
 
 For the Payahan geographic map, database household links, native GIS prerequisites
 and licensed online/offline map sources, see [GIS.md](GIS.md). The basemap works

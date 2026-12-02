@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-02 user clarification: geotagging means staff locate the physical
+house and mark its chosen point, either by map click/drag or by entering known
+WGS84 latitude and longitude. The coordinates are stored on the housing unit's
+location revision, not on a resident or household. A browser device position
+is only a proposal with reported accuracy; it must not be labeled as a staff
+map selection. Typed coordinates require preview before explicit unverified
+save. This clarification does not supply official accuracy or boundary review.
+
 2026-12-02 continuation: provide a read-only, authenticated primary-database
 readiness endpoint for staff connection status. It returns only ready/unavailable,
 does not expose database details or resident data, and is not a sync or offline

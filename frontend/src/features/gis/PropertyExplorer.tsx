@@ -55,6 +55,12 @@ export default function PropertyExplorer() {
   const [draft, setDraft] = useState<Position | null>(null);
   const [source, setSource] = useState("");
   const [accuracy, setAccuracy] = useState("");
+  const [collectionMethod, setCollectionMethod] = useState(
+    "Staff map selection",
+  );
+  const [latitudeInput, setLatitudeInput] = useState("");
+  const [longitudeInput, setLongitudeInput] = useState("");
+  const [coordinateError, setCoordinateError] = useState("");
   const [gpsStatus, setGpsStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -184,11 +190,22 @@ export default function PropertyExplorer() {
     [properties, data],
   );
   const selected = properties.find((row) => row.id === selectedId);
+  const draftMatchesInput = Boolean(
+    draft &&
+    latitudeInput.trim() &&
+    longitudeInput.trim() &&
+    Number(latitudeInput) === draft.latitude &&
+    Number(longitudeInput) === draft.longitude,
+  );
   useEffect(() => {
     setEditing(false);
     setDraft(null);
     setSource("");
     setAccuracy("");
+    setCollectionMethod("Staff map selection");
+    setLatitudeInput("");
+    setLongitudeInput("");
+    setCoordinateError("");
     setSaveError("");
     setSaveMessage("");
     setGpsStatus("");
@@ -215,6 +232,10 @@ export default function PropertyExplorer() {
           return;
         }
         setDraft({ latitude, longitude });
+        setLatitudeInput(String(latitude));
+        setLongitudeInput(String(longitude));
+        setCoordinateError("");
+        setCollectionMethod("Browser device position");
         setSource("Browser device position");
         setAccuracy(String(reportedAccuracy));
         setGpsStatus(
@@ -232,19 +253,53 @@ export default function PropertyExplorer() {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
   }
+  function previewCoordinates() {
+    const latitude = Number(latitudeInput.trim());
+    const longitude = Number(longitudeInput.trim());
+    if (
+      !latitudeInput.trim() ||
+      !longitudeInput.trim() ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    ) {
+      setCoordinateError(
+        "Enter valid latitude (-90 to 90) and longitude (-180 to 180).",
+      );
+      return;
+    }
+    positionRequest.current++;
+    setDraft({ latitude, longitude });
+    setCollectionMethod("Staff coordinate entry");
+    setGpsStatus("");
+    setAccuracy("");
+    setCoordinateError("");
+    if (source === "Browser device position") setSource("");
+  }
   async function saveLocation() {
-    if (!selected || !draft || saving || !source.trim()) return;
+    if (!selected || !draft || !draftMatchesInput || saving || !source.trim())
+      return;
     setSaving(true);
     setSaveError("");
     setSaveMessage("");
     try {
-      await savePropertyLocation(selected, draft, source, accuracy);
+      await savePropertyLocation(
+        selected,
+        draft,
+        source,
+        accuracy,
+        collectionMethod,
+      );
       positionRequest.current++;
       setGpsStatus("");
       setEditing(false);
       setDraft(null);
       setSource("");
       setAccuracy("");
+      setCollectionMethod("Staff map selection");
+      setLatitudeInput("");
+      setLongitudeInput("");
       setSaveMessage(
         "Property location saved. Verification is still required.",
       );
@@ -634,7 +689,8 @@ export default function PropertyExplorer() {
               selected={undefined}
               draft={draft}
               draftAccuracyM={
-                source === "Browser device position" && accuracy !== ""
+                collectionMethod === "Browser device position" &&
+                accuracy !== ""
                   ? Number(accuracy)
                   : null
               }
@@ -645,6 +701,10 @@ export default function PropertyExplorer() {
                 positionRequest.current++;
                 setGpsStatus("");
                 setAccuracy("");
+                setCollectionMethod("Staff map selection");
+                setLatitudeInput(String(position.latitude));
+                setLongitudeInput(String(position.longitude));
+                setCoordinateError("");
                 if (source === "Browser device position") setSource("");
                 setDraft(position);
               }}
@@ -730,6 +790,19 @@ export default function PropertyExplorer() {
                           <button
                             disabled={saving}
                             onClick={() => {
+                              positionRequest.current++;
+                              setCollectionMethod("Staff map selection");
+                              setLatitudeInput(
+                                selected.location
+                                  ? String(selected.location.latitude)
+                                  : "",
+                              );
+                              setLongitudeInput(
+                                selected.location
+                                  ? String(selected.location.longitude)
+                                  : "",
+                              );
+                              setCoordinateError("");
                               setDraft(
                                 selected.location
                                   ? {
@@ -759,6 +832,48 @@ export default function PropertyExplorer() {
                                 ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
                                 : "Choose a point on the map"}
                             </p>
+                            <p>
+                              Place the pin at the house, or enter its known
+                              WGS84 coordinates and preview the point before
+                              saving.
+                            </p>
+                            <label>
+                              House latitude
+                              <input
+                                type="number"
+                                min="-90"
+                                max="90"
+                                step="any"
+                                value={latitudeInput}
+                                onChange={(event) =>
+                                  setLatitudeInput(event.target.value)
+                                }
+                              />
+                            </label>
+                            <label>
+                              House longitude
+                              <input
+                                type="number"
+                                min="-180"
+                                max="180"
+                                step="any"
+                                value={longitudeInput}
+                                onChange={(event) =>
+                                  setLongitudeInput(event.target.value)
+                                }
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={previewCoordinates}
+                              disabled={saving}
+                            >
+                              Preview typed coordinates
+                            </button>
+                            {coordinateError && (
+                              <p role="alert">{coordinateError}</p>
+                            )}
                             <button
                               type="button"
                               className="secondary"
@@ -792,7 +907,9 @@ export default function PropertyExplorer() {
                             </label>
                             <div className="toolbar">
                               <button
-                                disabled={!draft || !source.trim() || saving}
+                                disabled={
+                                  !draftMatchesInput || !source.trim() || saving
+                                }
                                 onClick={() => void saveLocation()}
                               >
                                 Save unverified location
@@ -807,6 +924,10 @@ export default function PropertyExplorer() {
                                   setDraft(null);
                                   setSource("");
                                   setAccuracy("");
+                                  setCollectionMethod("Staff map selection");
+                                  setLatitudeInput("");
+                                  setLongitudeInput("");
+                                  setCoordinateError("");
                                 }}
                               >
                                 Cancel

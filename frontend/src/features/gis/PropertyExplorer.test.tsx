@@ -245,6 +245,7 @@ test("authorized unlinked property can save a manual unverified point", async ()
       { latitude: 1.25, longitude: 2.5 },
       "Synthetic field note",
       "",
+      "Staff map selection",
     ),
   );
   expect(await screen.findByText(/Property location saved/)).toBeTruthy();
@@ -307,6 +308,62 @@ test("device position proposes a reviewable unverified draft", async () => {
       .getByRole("region", { name: "Property map test" })
       .getAttribute("data-draft-accuracy"),
   ).toBe("");
+});
+
+test("known house coordinates must be previewed before an unverified save", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 2/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.change(screen.getByLabelText("House latitude"), {
+    target: { value: "91" },
+  });
+  fireEvent.change(screen.getByLabelText("House longitude"), {
+    target: { value: "2.3456" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview typed coordinates" }),
+  );
+  expect(screen.getByRole("alert").textContent).toMatch(/valid latitude/);
+  expect(
+    screen
+      .getByRole("button", { name: "Save unverified location" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.change(screen.getByLabelText("House latitude"), {
+    target: { value: "1.2345" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview typed coordinates" }),
+  );
+  fireEvent.change(screen.getByLabelText("Location source"), {
+    target: { value: "Synthetic field survey" },
+  });
+  expect(screen.getByText(/1.234500, 2.345600/)).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save unverified location" }),
+  );
+  await waitFor(() =>
+    expect(savePropertyLocation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "p2" }),
+      { latitude: 1.2345, longitude: 2.3456 },
+      "Synthetic field survey",
+      "",
+      "Staff coordinate entry",
+    ),
+  );
 });
 
 test("authorized staff can verify the selected current revision", async () => {
