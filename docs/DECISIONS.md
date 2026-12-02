@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-02 continuation: provide a read-only, authenticated primary-database
+readiness endpoint for staff connection status. It returns only ready/unavailable,
+does not expose database details or resident data, and is not a sync or offline
+authorization contract. A denied request still proves API reachability but not
+database readiness. Native deployment behavior remains to be verified.
+
 2026-12-02 Phase 7 continuation: show the browser-reported GPS accuracy as a
 visual circle around the unsaved property draft. Clear the circle and GPS
 provenance when staff choose or drag a manual point. This is an estimate for

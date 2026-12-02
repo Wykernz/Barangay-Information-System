@@ -6,19 +6,19 @@ The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 59% (23.5/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 60% (24/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
 **Phase 4 GIS interface/dashboard: 75% (3/4); official data and dedicated spatial contracts remain pending.**
 
-**Phase 5 models/APIs: 63% (2.5/4); native spatial acceptance pending.**
+**Phase 5 models/APIs: 75% (3/4); native spatial acceptance pending.**
 **Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
 **Phase 7 GPS/geofencing: 25% (1/4); native and official GIS acceptance pending.**
 
 2026-12-02 Phase 7 continuation adds an unsaved GPS accuracy-circle preview and
 clears it on manual point changes. This improves the already partial P7.2
-checkpoint; no new credit is claimed, so overall remains 59% (23.5/40).
+checkpoint; that increment claimed no new credit and held overall at 59% (23.5/40).
 
 The first baseline was 36%; Phase 2 added 3/40 credits, reaching 44%.
 Phase 3 adds 2/40 credits for responsive navigation/records/forms, touch controls
@@ -31,6 +31,10 @@ location revision history and metadata preview, then 0.5/40 for family and
 current-resident links back to their household maps.
 Phase 7 adds 0.5/40 credit for an explicit one-time browser GPS draft with
 reported accuracy, permission/timeout feedback and no automatic save.
+The authenticated database readiness contract adds 0.5/40 partial P5.4 credit;
+offline collection and synchronization contracts remain absent. The focused
+backend readiness suite passed through `scripts/python.cmd`; native deployment
+database behavior and broad database tests remain separate acceptance gates.
 It includes reusable existing functionality. It is not a claim that the whole
 BIMS is 58% production-ready, nor an estimate of time.
 Appointments, cases and other broader BIMS workflows are outside this denominator.
@@ -48,7 +52,7 @@ Tests, devices and production acceptance are reported separately below.
 | 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
 | 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 0.5 | 3.5/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`; synthetic authenticated browser checks at 320/390/768/1280px and navigation/form tests. Field workspace/status available; sync center and actual-device acceptance remain pending |
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
-| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0 | 2.5/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
+| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
 | 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0.5; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 1/4 | Existing map selection and coordinate validation; one-time browser GPS can propose an unverified draft with reported accuracy, denial/timeout feedback and no autosave. Offline preview, official uncertainty validation and Polygon/MultiPolygon workflow remain absent |
 | 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; Phase 2 provides the offline shell; no downloaded record store or packaged map dataset |

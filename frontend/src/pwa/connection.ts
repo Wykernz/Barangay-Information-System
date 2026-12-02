@@ -1,10 +1,10 @@
 export type Connection = "checking" | "reachable" | "unavailable";
 
-/** A real response from the authenticated session API proves server reachability,
- * not permission to use records. Do not retain the response or read its body. */
+/** A JSON response from the authenticated readiness API proves server reachability.
+ * A 503 means the primary database check failed. This is not record authorization. */
 export async function checkServer(signal: AbortSignal): Promise<Connection> {
   try {
-    const response = await fetch("/api/v1/session/", {
+    const response = await fetch("/api/v1/readiness/", {
       credentials: "same-origin",
       cache: "no-store",
       redirect: "error",

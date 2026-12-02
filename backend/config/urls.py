@@ -13,6 +13,7 @@ from accounts.serializers import StaffSessionSerializer
 from accounts.views import csrf, sign_in, sign_out
 from audit.views import AuditEventViewSet
 from common.overview import overview
+from common.readiness import readiness
 from households import map_views
 from households.views import (
     FamilyViewSet,
@@ -52,6 +53,7 @@ if settings.GIS_ENABLED:
     router.register("housing-locations", HousingLocationViewSet, basename="housing-location")
 
 urlpatterns = [
+    path("api/v1/readiness/", readiness),
     path("api/v1/overview/", overview),
     path("api/v1/gis/config/", map_views.configuration),
     path("api/v1/gis/tiles/<str:style>/<int:z>/<int:x>/<str:filename>", map_views.local_tile),

@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-02 P5.4 partial: authenticated `/api/v1/readiness/` checks the primary
+database without record disclosure. Frontend connection checks now use it;
+synthetic backend unit tests cover authentication, success and sanitized 503,
+while frontend tests cover network/503 failure. Offline health and sync remain
+open. The repository Python launcher passed three focused backend tests, Ruff,
+OpenAPI validation and migration drift; the broad pytest run still needs a
+working isolated test database.
+
 2026-12-02 field status correction: the workspace accurately links the
 online property GPS draft to GIS permissions and keeps offline collection and
 synchronization unavailable. This corrects user guidance without new credit.

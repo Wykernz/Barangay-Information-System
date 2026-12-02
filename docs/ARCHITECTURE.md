@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-02 continuation: `/api/v1/readiness/` checks the primary database with
+`SELECT 1` for an authenticated staff request. The PWA connection indicator
+uses this protected API; JSON 503 means unavailable, while an authentication
+denial shows only that the API was reached. No record data is returned.
+
 2026-12-02 Phase 7 continuation: the map draws a temporary Leaflet circle for
 the GPS draft's reported accuracy. It is removed on manual point selection or
 cancel and is not persisted as geometry. No official boundary conclusion is
