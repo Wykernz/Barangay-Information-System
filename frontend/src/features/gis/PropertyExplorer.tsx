@@ -633,6 +633,11 @@ export default function PropertyExplorer() {
               households={emptyHouseholds}
               selected={undefined}
               draft={draft}
+              draftAccuracyM={
+                source === "Browser device position" && accuracy !== ""
+                  ? Number(accuracy)
+                  : null
+              }
               editing={editing}
               boundary={boundary}
               onSelect={ignore}

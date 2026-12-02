@@ -1,5 +1,10 @@
 # Requirements and Architecture Decision Register
 
+2026-12-02 Phase 7 continuation: show the browser-reported GPS accuracy as a
+visual circle around the unsaved property draft. Clear the circle and GPS
+provenance when staff choose or drag a manual point. This is an estimate for
+review, not an acceptance threshold or jurisdiction determination.
+
 2026-12-02 Phase 7: the user's instruction authorizes continuing the phased
 implementation. A one-time browser position may populate a reviewable property
 editor draft with reported accuracy. It never autosaves or claims survey

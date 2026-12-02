@@ -12,6 +12,10 @@ Updated: 2026-12-02 (Asia/Manila).
 **Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
 **Phase 7 GPS/geofencing: 25% (1/4); native and official GIS acceptance pending.**
 
+2026-12-02 Phase 7 continuation adds an unsaved GPS accuracy-circle preview and
+clears it on manual point changes. This improves the already partial P7.2
+checkpoint; no new credit is claimed, so overall remains 59% (23.5/40).
+
 The first baseline was 36%; Phase 2 added 3/40 credits, reaching 44%.
 Phase 3 adds 2/40 credits for responsive navigation/records/forms, touch controls
 and an online field workspace. Phase 4 adds 1/40 credit for property-level

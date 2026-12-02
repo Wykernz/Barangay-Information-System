@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-02 Phase 7 continuation: the map draws a temporary Leaflet circle for
+the GPS draft's reported accuracy. It is removed on manual point selection or
+cancel and is not persisted as geometry. No official boundary conclusion is
+derived from the circle.
+
 2026-12-02 Phase 7: property editor GPS uses a one-time browser geolocation
 request to populate a local draft and reported accuracy. The existing explicit
 unverified save path retains server permissions and revision checks. No GPS

@@ -13,6 +13,7 @@ type Props = {
   households: MapHousehold[];
   selected: MapHousehold | undefined;
   draft: Position | null;
+  draftAccuracyM?: number | null;
   editing: boolean;
   boundary: GeoJsonObject | null;
   boundaryFocus?: number;
@@ -209,6 +210,17 @@ export default function GeographicMap(props: Props) {
       marker.on("click", () => latest.current.onSelect(household.id));
     }
     if (props.editing && props.draft) {
+      if (
+        props.draftAccuracyM != null &&
+        Number.isFinite(props.draftAccuracyM) &&
+        props.draftAccuracyM > 0
+      )
+        L.circle([props.draft.latitude, props.draft.longitude], {
+          radius: props.draftAccuracyM,
+          color: "#245dba",
+          fillOpacity: 0.08,
+          interactive: false,
+        }).addTo(layer);
       const marker = L.marker([props.draft.latitude, props.draft.longitude], {
         icon: icon(true),
         draggable: true,
@@ -225,7 +237,13 @@ export default function GeographicMap(props: Props) {
     return () => {
       layer.remove();
     };
-  }, [props.households, props.selected, props.editing, props.draft]);
+  }, [
+    props.households,
+    props.selected,
+    props.editing,
+    props.draft,
+    props.draftAccuracyM,
+  ]);
   useEffect(() => {
     if (
       props.selected?.location &&

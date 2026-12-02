@@ -1,5 +1,9 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-02 Phase 7 P7.2/GIS-002: a temporary circle previews the browser GPS
+accuracy around the proposed property point. Manual point changes clear its
+provenance; synthetic property-editor tests cover the preview state.
+
 2026-12-02 Phase 7 P7.1/GIS-002: the property editor may propose one browser
 position with reported accuracy for review before the existing unverified save.
 Permission denial, timeout, invalid coordinates and stale callbacks leave the

@@ -29,12 +29,18 @@ vi.mock("./GeographicMap", () => ({
     onTileError,
     onPosition,
     editing,
+    draftAccuracyM,
   }: {
     onTileError: () => void;
     onPosition: (position: { latitude: number; longitude: number }) => void;
     editing: boolean;
+    draftAccuracyM?: number | null;
   }) => (
-    <div role="region" aria-label="Property map test">
+    <div
+      role="region"
+      aria-label="Property map test"
+      data-draft-accuracy={draftAccuracyM ?? ""}
+    >
       <button onClick={onTileError}>Simulate imagery failure</button>
       {editing && (
         <button onClick={() => onPosition({ latitude: 1.25, longitude: 2.5 })}>
@@ -280,6 +286,11 @@ test("device position proposes a reviewable unverified draft", async () => {
     (screen.getByLabelText("Accuracy in meters (optional)") as HTMLInputElement)
       .value,
   ).toBe("12.5");
+  expect(
+    screen
+      .getByRole("region", { name: "Property map test" })
+      .getAttribute("data-draft-accuracy"),
+  ).toBe("12.5");
   expect(savePropertyLocation).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
@@ -290,6 +301,11 @@ test("device position proposes a reviewable unverified draft", async () => {
   expect(
     (screen.getByLabelText("Accuracy in meters (optional)") as HTMLInputElement)
       .value,
+  ).toBe("");
+  expect(
+    screen
+      .getByRole("region", { name: "Property map test" })
+      .getAttribute("data-draft-accuracy"),
   ).toBe("");
 });
 
