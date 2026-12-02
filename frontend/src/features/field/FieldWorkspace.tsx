@@ -42,9 +42,10 @@ export default function FieldWorkspace() {
           staff session are required to view or save records.
         </p>
         <p>
-          GPS capture, offline survey collection and synchronization are not
-          enabled yet. No downloaded records or pending-operation queue are
-          available.
+          The housing map can propose a one-time device position for an online
+          property draft. Staff must review and explicitly save it. Offline
+          survey collection and synchronization are not enabled yet. No
+          downloaded records or pending-operation queue are available.
         </p>
       </details>
       {query.isPending && <p role="status">Loading database summary…</p>}
@@ -89,8 +90,8 @@ export default function FieldWorkspace() {
           <Link to="/gis">
             <strong>Housing map</strong>
             <span>
-              View available locations; manual pin saving requires GIS
-              permissions and storage.
+              View locations and propose a manual or device position. Saving
+              requires GIS permissions and an online connection.
             </span>
           </Link>
           <Link to="/families">

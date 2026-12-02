@@ -2,6 +2,10 @@
 
 Updated: 2026-12-02 (Asia/Manila).
 
+The field workspace now accurately describes the existing online property GPS
+draft and explicit save requirement. Offline collection and synchronization
+remain unavailable; this wording correction adds no implementation credit.
+
 **Offline-first PWA/GIS master-prompt implementation: 59% (23.5/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**

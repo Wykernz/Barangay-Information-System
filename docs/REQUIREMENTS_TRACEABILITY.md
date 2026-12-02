@@ -1,5 +1,9 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-02 field status correction: the workspace accurately links the
+online property GPS draft to GIS permissions and keeps offline collection and
+synchronization unavailable. This corrects user guidance without new credit.
+
 2026-12-02 Phase 7 P7.2/GIS-002: a temporary circle previews the browser GPS
 accuracy around the proposed property point. Manual point changes clear its
 provenance; synthetic property-editor tests cover the preview state.

@@ -37,8 +37,11 @@ test("field summary uses the protected database aggregate without invented sync 
   expect(screen.getByText("7")).toBeTruthy();
   expect(screen.getByText("6")).toBeTruthy();
   expect(
+    screen.getByText(/one-time device position for an online property draft/),
+  ).toBeTruthy();
+  expect(
     screen.getByText(
-      /GPS capture, offline survey collection and synchronization are not enabled/,
+      /Offline survey collection and synchronization are not enabled yet/,
     ),
   ).toBeTruthy();
   expect(api.get).toHaveBeenCalledWith("overview/");
