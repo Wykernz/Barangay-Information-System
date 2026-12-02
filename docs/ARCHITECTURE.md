@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-02 Phase 7: property editor GPS uses a one-time browser geolocation
+request to populate a local draft and reported accuracy. The existing explicit
+unverified save path retains server permissions and revision checks. No GPS
+result is persisted automatically or treated as official boundary validation.
+
 Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints

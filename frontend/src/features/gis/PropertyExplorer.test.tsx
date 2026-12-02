@@ -244,6 +244,55 @@ test("authorized unlinked property can save a manual unverified point", async ()
   expect(await screen.findByText(/Property location saved/)).toBeTruthy();
 });
 
+test("device position proposes a reviewable unverified draft", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  vi.stubGlobal("navigator", {
+    geolocation: {
+      getCurrentPosition: (success: PositionCallback) =>
+        success({
+          coords: { latitude: 1.25, longitude: 2.5, accuracy: 12.5 },
+        } as GeolocationPosition),
+    },
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 2/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Propose device position" }),
+  );
+  expect(screen.getByText(/1.250000, 2.500000/)).toBeTruthy();
+  expect(
+    (screen.getByLabelText("Location source") as HTMLInputElement).value,
+  ).toBe("Browser device position");
+  expect(
+    (screen.getByLabelText("Accuracy in meters (optional)") as HTMLInputElement)
+      .value,
+  ).toBe("12.5");
+  expect(savePropertyLocation).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Choose synthetic point" }),
+  );
+  expect(
+    (screen.getByLabelText("Location source") as HTMLInputElement).value,
+  ).toBe("");
+  expect(
+    (screen.getByLabelText("Accuracy in meters (optional)") as HTMLInputElement)
+      .value,
+  ).toBe("");
+});
+
 test("authorized staff can verify the selected current revision", async () => {
   vi.mocked(loadPropertyData).mockResolvedValue({
     ...fixture(),

@@ -1,5 +1,10 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-02 Phase 7 P7.1/GIS-002: the property editor may propose one browser
+position with reported accuracy for review before the existing unverified save.
+Permission denial, timeout, invalid coordinates and stale callbacks leave the
+draft unchanged. No geofence or official accuracy acceptance is inferred.
+
 2026-11-30 Phase 6 continuation: GIS-003/P6.2 now connect selected property
 families to deep-linked family records and back to household maps. Database
 resident profiles link only current effective-dated household memberships to

@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-02 Phase 7: the user's instruction authorizes continuing the phased
+implementation. A one-time browser position may populate a reviewable property
+editor draft with reported accuracy. It never autosaves or claims survey
+accuracy or official boundary membership. Accuracy thresholds and offline device
+policy remain open; server permissions and revision checks still apply.
+
 Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 `Open` has no selected outcome. A proposal is not an approved requirement.
 

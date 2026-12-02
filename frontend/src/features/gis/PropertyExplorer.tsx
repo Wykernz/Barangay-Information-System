@@ -55,6 +55,7 @@ export default function PropertyExplorer() {
   const [draft, setDraft] = useState<Position | null>(null);
   const [source, setSource] = useState("");
   const [accuracy, setAccuracy] = useState("");
+  const [gpsStatus, setGpsStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -190,7 +191,47 @@ export default function PropertyExplorer() {
     setAccuracy("");
     setSaveError("");
     setSaveMessage("");
+    setGpsStatus("");
+    positionRequest.current++;
   }, [selectedId]);
+  function useDevicePosition() {
+    if (!navigator.geolocation) {
+      setGpsStatus("Device location is unavailable in this browser.");
+      return;
+    }
+    const request = ++positionRequest.current;
+    setGpsStatus("Requesting a one-time device position...");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (request !== positionRequest.current) return;
+        const { latitude, longitude, accuracy: reportedAccuracy } = coords;
+        if (
+          ![latitude, longitude, reportedAccuracy].every(Number.isFinite) ||
+          Math.abs(latitude) > 90 ||
+          Math.abs(longitude) > 180 ||
+          reportedAccuracy < 0
+        ) {
+          setGpsStatus("Invalid device position. No draft was changed.");
+          return;
+        }
+        setDraft({ latitude, longitude });
+        setSource("Browser device position");
+        setAccuracy(String(reportedAccuracy));
+        setGpsStatus(
+          "Device position proposed. Review its coordinates and accuracy before saving as unverified.",
+        );
+      },
+      (failure) => {
+        if (request !== positionRequest.current) return;
+        setGpsStatus(
+          failure.code === 1
+            ? "Location permission denied. Choose a point on the map instead."
+            : "Device position unavailable or timed out. Choose a point on the map instead.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  }
   async function saveLocation() {
     if (!selected || !draft || saving || !source.trim()) return;
     setSaving(true);
@@ -198,6 +239,8 @@ export default function PropertyExplorer() {
     setSaveMessage("");
     try {
       await savePropertyLocation(selected, draft, source, accuracy);
+      positionRequest.current++;
+      setGpsStatus("");
       setEditing(false);
       setDraft(null);
       setSource("");
@@ -593,7 +636,13 @@ export default function PropertyExplorer() {
               editing={editing}
               boundary={boundary}
               onSelect={ignore}
-              onPosition={setDraft}
+              onPosition={(position) => {
+                positionRequest.current++;
+                setGpsStatus("");
+                setAccuracy("");
+                if (source === "Browser device position") setSource("");
+                setDraft(position);
+              }}
               onTileError={() => setTileError(true)}
               onMapReady={setMap}
               renderOverlay={render}
@@ -705,6 +754,15 @@ export default function PropertyExplorer() {
                                 ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
                                 : "Choose a point on the map"}
                             </p>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={saving}
+                              onClick={useDevicePosition}
+                            >
+                              Propose device position
+                            </button>
+                            {gpsStatus && <p role="status">{gpsStatus}</p>}
                             <label>
                               Location source
                               <input
@@ -738,6 +796,8 @@ export default function PropertyExplorer() {
                                 className="secondary"
                                 disabled={saving}
                                 onClick={() => {
+                                  positionRequest.current++;
+                                  setGpsStatus("");
                                   setEditing(false);
                                   setDraft(null);
                                   setSource("");
