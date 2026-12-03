@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-03 P7.1/GIS-002: one-time browser GPS handling now covers permission
+denial, timeout, invalid coordinates, stale callbacks and immediate browser
+exceptions in synthetic property-editor tests. Device acceptance and policy
+for acceptable survey accuracy remain separate gates. P7.1 reaches
+implementation credit; overall 61% -> 63%, Phase 7 25% -> 38%.
+
 2026-12-03 GIS-002/P5.2 hardening: direct housing-location inputs now reject
 NaN, infinities and coordinates outside WGS84 numeric ranges. Ten synthetic
 pure-function cases pass. Direct serializer/native GIS integration remains

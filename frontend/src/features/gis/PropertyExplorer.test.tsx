@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
@@ -308,6 +309,138 @@ test("device position proposes a reviewable unverified draft", async () => {
       .getByRole("region", { name: "Property map test" })
       .getAttribute("data-draft-accuracy"),
   ).toBe("");
+});
+
+test.each([
+  [1, /permission denied/],
+  [3, /timed out/],
+])(
+  "device location error %s keeps manual entry available",
+  async (code, message) => {
+    vi.mocked(loadPropertyData).mockResolvedValue({
+      ...fixture(),
+      configuration: {
+        ...fixture().configuration,
+        gis_enabled: true,
+        can_edit_properties: true,
+      },
+      locations: [],
+    });
+    const getCurrentPosition = vi.fn(
+      (
+        _success: PositionCallback,
+        error: PositionErrorCallback,
+        _options?: PositionOptions,
+      ) => error({ code } as GeolocationPositionError),
+    );
+    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+    page();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Synthetic property 2/ }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Map property location" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Propose device position" }),
+    );
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Preview typed coordinates" }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Save unverified location" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    expect(getCurrentPosition.mock.calls[0][2]).toEqual({
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0,
+    });
+  },
+);
+
+test("invalid or stale device positions never replace the house draft", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  let success: PositionCallback = () => {};
+  vi.stubGlobal("navigator", {
+    geolocation: {
+      getCurrentPosition: (callback: PositionCallback) => {
+        success = callback;
+      },
+    },
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 2/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Propose device position" }),
+  );
+  act(() =>
+    success({
+      coords: { latitude: Number.NaN, longitude: 2.5, accuracy: 10 },
+    } as GeolocationPosition),
+  );
+  expect(screen.getByText(/Invalid device position/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  act(() =>
+    success({
+      coords: { latitude: 1.25, longitude: 2.5, accuracy: 10 },
+    } as GeolocationPosition),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  expect(
+    (screen.getByLabelText("Location source") as HTMLInputElement).value,
+  ).toBe("");
+  expect(savePropertyLocation).not.toHaveBeenCalled();
+});
+
+test("a synchronous browser location failure leaves the editor usable", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  vi.stubGlobal("navigator", {
+    geolocation: {
+      getCurrentPosition: () => {
+        throw new Error("Unavailable");
+      },
+    },
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 2/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Propose device position" }),
+  );
+  expect(screen.getByText(/could not be requested/)).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Preview typed coordinates" }),
+  ).toBeTruthy();
 });
 
 test("known house coordinates must be previewed before an unverified save", async () => {

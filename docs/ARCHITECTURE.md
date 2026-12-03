@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-03 GPS request hardening: property draft and view-only position requests
+catch immediate browser exceptions, guard callbacks by request identity and
+retain manual map/coordinate entry on failure. No geolocation result is saved
+without an explicit authorized housing-location write.
+
 2026-12-03 direct GIS validation: the housing-location serializer now applies
 a pure finite/range WGS84 check before constructing a point. The existing
 household route already rejects non-finite inputs. Native GDAL/PostGIS runtime

@@ -86,47 +86,54 @@ export default function PropertyExplorer() {
     deviceLayer.current?.remove();
     deviceLayer.current = null;
     setPositionStatus("Requesting a one-time device position…");
-    navigator.geolocation.getCurrentPosition(
-      (value) => {
-        if (request !== positionRequest.current) return;
-        const { latitude, longitude, accuracy } = value.coords;
-        if (
-          ![latitude, longitude, accuracy].every(Number.isFinite) ||
-          Math.abs(latitude) > 90 ||
-          Math.abs(longitude) > 180 ||
-          accuracy < 0
-        ) {
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (value) => {
+          if (request !== positionRequest.current) return;
+          const { latitude, longitude, accuracy } = value.coords;
+          if (
+            ![latitude, longitude, accuracy].every(Number.isFinite) ||
+            Math.abs(latitude) > 90 ||
+            Math.abs(longitude) > 180 ||
+            accuracy < 0
+          ) {
+            setPositionStatus(
+              "Device position was invalid. No location was displayed or saved.",
+            );
+            return;
+          }
+          deviceLayer.current?.remove();
+          deviceLayer.current = L.layerGroup().addTo(map);
+          L.circle([latitude, longitude], {
+            radius: accuracy,
+            color: "#245dba",
+            fillOpacity: 0.08,
+          }).addTo(deviceLayer.current);
+          L.circleMarker([latitude, longitude], {
+            radius: 7,
+            color: "#245dba",
+          }).addTo(deviceLayer.current);
+          map.setView([latitude, longitude], 16);
           setPositionStatus(
-            "Device position was invalid. No location was displayed or saved.",
+            `Device position displayed with browser-estimated accuracy ±${Math.round(accuracy)} m. View only; no property coordinates were saved.`,
           );
-          return;
-        }
-        deviceLayer.current?.remove();
-        deviceLayer.current = L.layerGroup().addTo(map);
-        L.circle([latitude, longitude], {
-          radius: accuracy,
-          color: "#245dba",
-          fillOpacity: 0.08,
-        }).addTo(deviceLayer.current);
-        L.circleMarker([latitude, longitude], {
-          radius: 7,
-          color: "#245dba",
-        }).addTo(deviceLayer.current);
-        map.setView([latitude, longitude], 16);
+        },
+        (failure) => {
+          if (request === positionRequest.current)
+            setPositionStatus(
+              failure.code === 1
+                ? "Location permission was denied. Manual map browsing remains available."
+                : "Device location could not be obtained or timed out. Retry or browse the map manually.",
+            );
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      );
+    } catch {
+      if (request === positionRequest.current)
         setPositionStatus(
-          `Device position displayed with browser-estimated accuracy ±${Math.round(accuracy)} m. View only; no property coordinates were saved.`,
+          "Device location could not be requested. Browse the map manually.",
         );
-      },
-      (failure) => {
-        if (request === positionRequest.current)
-          setPositionStatus(
-            failure.code === 1
-              ? "Location permission was denied. Manual map browsing remains available."
-              : "Device location could not be obtained or timed out. Retry or browse the map manually.",
-          );
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-    );
+    }
   }
   useEffect(() => {
     const controller = new AbortController();
@@ -218,40 +225,47 @@ export default function PropertyExplorer() {
     }
     const request = ++positionRequest.current;
     setGpsStatus("Requesting a one-time device position...");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (request !== positionRequest.current) return;
-        const { latitude, longitude, accuracy: reportedAccuracy } = coords;
-        if (
-          ![latitude, longitude, reportedAccuracy].every(Number.isFinite) ||
-          Math.abs(latitude) > 90 ||
-          Math.abs(longitude) > 180 ||
-          reportedAccuracy < 0
-        ) {
-          setGpsStatus("Invalid device position. No draft was changed.");
-          return;
-        }
-        setDraft({ latitude, longitude });
-        setLatitudeInput(String(latitude));
-        setLongitudeInput(String(longitude));
-        setCoordinateError("");
-        setCollectionMethod("Browser device position");
-        setSource("Browser device position");
-        setAccuracy(String(reportedAccuracy));
+    try {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (request !== positionRequest.current) return;
+          const { latitude, longitude, accuracy: reportedAccuracy } = coords;
+          if (
+            ![latitude, longitude, reportedAccuracy].every(Number.isFinite) ||
+            Math.abs(latitude) > 90 ||
+            Math.abs(longitude) > 180 ||
+            reportedAccuracy < 0
+          ) {
+            setGpsStatus("Invalid device position. No draft was changed.");
+            return;
+          }
+          setDraft({ latitude, longitude });
+          setLatitudeInput(String(latitude));
+          setLongitudeInput(String(longitude));
+          setCoordinateError("");
+          setCollectionMethod("Browser device position");
+          setSource("Browser device position");
+          setAccuracy(String(reportedAccuracy));
+          setGpsStatus(
+            "Device position proposed. Review its coordinates and accuracy before saving as unverified.",
+          );
+        },
+        (failure) => {
+          if (request !== positionRequest.current) return;
+          setGpsStatus(
+            failure.code === 1
+              ? "Location permission denied. Choose a point on the map instead."
+              : "Device position unavailable or timed out. Choose a point on the map instead.",
+          );
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      );
+    } catch {
+      if (request === positionRequest.current)
         setGpsStatus(
-          "Device position proposed. Review its coordinates and accuracy before saving as unverified.",
+          "Device position could not be requested. Choose a point on the map instead.",
         );
-      },
-      (failure) => {
-        if (request !== positionRequest.current) return;
-        setGpsStatus(
-          failure.code === 1
-            ? "Location permission denied. Choose a point on the map instead."
-            : "Device position unavailable or timed out. Choose a point on the map instead.",
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-    );
+    }
   }
   function previewCoordinates() {
     const latitude = Number(latitudeInput.trim());

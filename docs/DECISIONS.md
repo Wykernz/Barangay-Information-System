@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-03 Phase 7 continuation: one-time browser GPS requests for property
+drafts and view-only positioning handle permission denial, timeout, invalid
+values, stale callbacks and synchronous browser exceptions without saving a
+point or blocking manual entry. No accuracy threshold or official boundary
+decision is inferred from these browser outcomes.
+
 2026-12-03 GIS validation continuation: direct housing-location writes must
 reject non-finite WGS84 longitude/latitude as well as out-of-range values.
 The household route already checks finiteness. This is numeric input hardening,
