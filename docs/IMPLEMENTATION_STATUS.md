@@ -17,6 +17,11 @@ remain unavailable; this wording correction adds no implementation credit.
 **Phase 7 GPS/geofencing: 25% (1/4); native and official GIS acceptance pending.**
 **Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
 
+2026-12-03 direct GIS coordinate validation rejects non-finite and out-of-range
+numbers before creating a housing-location point. Ten synthetic pure-function
+tests pass; native GIS serializer integration could not run without GDAL.
+P5.2 was already fully credited, so overall remains 61% (24.5/40).
+
 2026-12-03 P10.4 gains 0.5/40 partial credit for an opt-in HTTPS proxy setting,
 static private-LAN preflight and Android acceptance procedure. The first
 parallel synthetic browser attempt timed out; sequential responsive and

@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-03 GIS-002/P5.2 hardening: direct housing-location inputs now reject
+NaN, infinities and coordinates outside WGS84 numeric ranges. Ten synthetic
+pure-function cases pass. Direct serializer/native GIS integration remains
+unavailable because GDAL is not installed; existing household route already
+checks non-finite values. No new completion credit is claimed.
+
 2026-12-03 P10.4 partial: opt-in trusted HTTPS proxy handling and a static
 private-LAN configuration preflight have four synthetic unit tests. Android
 Chrome physical acceptance steps are in `ANDROID_ACCEPTANCE.md`; synthetic

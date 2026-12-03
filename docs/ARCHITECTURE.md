@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-03 direct GIS validation: the housing-location serializer now applies
+a pure finite/range WGS84 check before constructing a point. The existing
+household route already rejects non-finite inputs. Native GDAL/PostGIS runtime
+validation remains pending on a provisioned GIS workstation.
+
 2026-12-03 deployment preflight: Django can opt into trusting an HTTPS header
 from a private ingress only when explicitly configured. The ingress must remove
 client-supplied forwarding headers. `scripts/check_lan_readiness.py` rejects

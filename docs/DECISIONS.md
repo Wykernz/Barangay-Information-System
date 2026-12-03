@@ -1,5 +1,10 @@
 # Requirements and Architecture Decision Register
 
+2026-12-03 GIS validation continuation: direct housing-location writes must
+reject non-finite WGS84 longitude/latitude as well as out-of-range values.
+The household route already checks finiteness. This is numeric input hardening,
+not a survey-accuracy or official-boundary decision.
+
 2026-12-03 deployment continuation: user requested completion of the remaining
 work. Add a static private HTTPS LAN preflight and opt-in forwarded-HTTPS trust
 without selecting a host, certificate, backup policy or public ingress. The
