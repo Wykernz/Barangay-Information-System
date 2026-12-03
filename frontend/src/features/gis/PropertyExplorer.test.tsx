@@ -646,3 +646,66 @@ test("authorized staff can verify the selected current revision", async () => {
     await screen.findByText(/Current property location verified/),
   ).toBeTruthy();
 });
+
+test("stale verification compares the current revision without retrying", async () => {
+  const old = {
+    id: "synthetic-old-revision",
+    housing_unit: "p1",
+    geometry: { type: "Point", coordinates: [2.5, 1.25] },
+    source: "Synthetic first observation",
+    accuracy_m: null,
+    verification_status: "unverified",
+    superseded_by: null,
+    created_at: "2026-01-01T00:00:00Z",
+    verified_at: null,
+  };
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [old],
+  });
+  vi.mocked(verifyPropertyLocation).mockRejectedValue(
+    Object.assign(new Error("conflict"), {
+      isAxiosError: true,
+      response: { status: 409 },
+    }),
+  );
+  vi.mocked(loadCurrentPropertyLocation).mockResolvedValue({
+    count: 1,
+    revision: {
+      ...old,
+      id: "synthetic-new-revision",
+      geometry: { type: "Point", coordinates: [3.5, 4.5] },
+      source: "Synthetic correction",
+    },
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 1/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify current location" }),
+  );
+  const review = await screen.findByRole("region", {
+    name: "Location conflict review",
+  });
+  expect(review.textContent).toContain(
+    "Attempted verification of revision: synthetic-old-revision",
+  );
+  expect(review.textContent).toContain("4.500000, 3.500000");
+  expect(verifyPropertyLocation).toHaveBeenCalledTimes(1);
+  expect(
+    screen
+      .getByRole("button", { name: "Verify current location" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Refresh property after conflict" }),
+  );
+  await waitFor(() => expect(loadPropertyData).toHaveBeenCalledTimes(2));
+  expect(verifyPropertyLocation).toHaveBeenCalledTimes(1);
+});

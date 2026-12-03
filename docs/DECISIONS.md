@@ -1,5 +1,10 @@
 # Requirements and Architecture Decision Register
 
+2026-12-04 verification-conflict continuation: a stale location verification
+must read the protected current revision and show it beside the attempted
+revision ID. Do not automatically verify a newer revision or choose among
+multiple current revisions. Explicit refresh is required before retrying.
+
 2026-12-04 conflict-review continuation: on a housing-location 409, preserve
 the proposed point and read the current revision through the protected filtered
 API. Show a comparison or unavailable/multiple-revision state; never choose a

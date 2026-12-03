@@ -72,6 +72,8 @@ export default function PropertyExplorer() {
     | { state: "unavailable" }
     | null
   >(null);
+  const [verificationConflictRevision, setVerificationConflictRevision] =
+    useState<string | null>(null);
   const conflictRequest = useRef(0);
   const [saveMessage, setSaveMessage] = useState("");
   const [serverSummary, setServerSummary] =
@@ -224,6 +226,7 @@ export default function PropertyExplorer() {
     setCoordinateError("");
     setSaveError("");
     setConflictReview(null);
+    setVerificationConflictRevision(null);
     conflictRequest.current++;
     setSaveMessage("");
     setGpsStatus("");
@@ -302,6 +305,16 @@ export default function PropertyExplorer() {
     setCoordinateError("");
     if (source === "Browser device position") setSource("");
   }
+  async function readConflict(propertyId: string, request: number) {
+    try {
+      const snapshot = await loadCurrentPropertyLocation(propertyId);
+      if (request === conflictRequest.current)
+        setConflictReview({ state: "loaded", snapshot });
+    } catch {
+      if (request === conflictRequest.current)
+        setConflictReview({ state: "unavailable" });
+    }
+  }
   async function saveLocation() {
     if (
       !selected ||
@@ -313,6 +326,7 @@ export default function PropertyExplorer() {
     )
       return;
     const request = ++conflictRequest.current;
+    setVerificationConflictRevision(null);
     setSaving(true);
     setSaveError("");
     setSaveMessage("");
@@ -344,14 +358,7 @@ export default function PropertyExplorer() {
         setSaveError(
           "Location changed. Review the current database revision before starting a new correction.",
         );
-        try {
-          const snapshot = await loadCurrentPropertyLocation(selected.id);
-          if (request === conflictRequest.current)
-            setConflictReview({ state: "loaded", snapshot });
-        } catch {
-          if (request === conflictRequest.current)
-            setConflictReview({ state: "unavailable" });
-        }
+        await readConflict(selected.id, request);
       } else {
         setSaveError(
           "Location was not saved. Check permissions, source, accuracy and connection.",
@@ -362,20 +369,30 @@ export default function PropertyExplorer() {
     }
   }
   async function verifyLocation() {
-    if (!selected?.location || saving) return;
+    if (!selected?.location || saving || conflictReview) return;
+    const request = ++conflictRequest.current;
+    setVerificationConflictRevision(null);
     setSaving(true);
     setSaveError("");
     setSaveMessage("");
     try {
       await verifyPropertyLocation(selected.location.id);
+      if (request !== conflictRequest.current) return;
       setSaveMessage("Current property location verified.");
       setRefresh((value) => value + 1);
     } catch (failure) {
-      setSaveError(
-        axios.isAxiosError(failure) && failure.response?.status === 409
-          ? "Location changed. Refresh properties before verifying."
-          : "Location could not be verified. Check permissions and connection.",
-      );
+      if (request !== conflictRequest.current) return;
+      if (axios.isAxiosError(failure) && failure.response?.status === 409) {
+        setVerificationConflictRevision(selected.location.id);
+        setSaveError(
+          "Location changed. Review the current database revision before verifying again.",
+        );
+        await readConflict(selected.id, request);
+      } else {
+        setSaveError(
+          "Location could not be verified. Check permissions and connection.",
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -833,12 +850,19 @@ export default function PropertyExplorer() {
                       aria-label="Location conflict review"
                     >
                       <h3>Review changed location</h3>
-                      <p>
-                        Proposed house point:{" "}
-                        {draft
-                          ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
-                          : "Unavailable"}
-                      </p>
+                      {verificationConflictRevision ? (
+                        <p>
+                          Attempted verification of revision:{" "}
+                          {verificationConflictRevision}
+                        </p>
+                      ) : (
+                        <p>
+                          Proposed house point:{" "}
+                          {draft
+                            ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
+                            : "Unavailable"}
+                        </p>
+                      )}
                       {conflictReview.state === "unavailable" ? (
                         <p>
                           Current database location could not be read. Check
@@ -869,13 +893,16 @@ export default function PropertyExplorer() {
                         disabled={saving}
                         onClick={() => {
                           setConflictReview(null);
+                          setVerificationConflictRevision(null);
                           setSaveError("");
                           setEditing(false);
                           setDraft(null);
                           setRefresh((value) => value + 1);
                         }}
                       >
-                        Discard draft and refresh property
+                        {verificationConflictRevision
+                          ? "Refresh property after conflict"
+                          : "Discard draft and refresh property"}
                       </button>
                     </section>
                   )}
@@ -1024,6 +1051,7 @@ export default function PropertyExplorer() {
                                   if (conflictReview)
                                     setRefresh((value) => value + 1);
                                   setConflictReview(null);
+                                  setVerificationConflictRevision(null);
                                   setSaveError("");
                                   setGpsStatus("");
                                   setEditing(false);
@@ -1045,7 +1073,7 @@ export default function PropertyExplorer() {
                           "unverified" &&
                           !editing && (
                             <button
-                              disabled={saving}
+                              disabled={saving || Boolean(conflictReview)}
                               onClick={() => void verifyLocation()}
                             >
                               Verify current location

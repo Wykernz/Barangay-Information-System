@@ -15,3 +15,7 @@ automatic merge or synchronization protocol.
 Synthetic tests cover filtered reads, duplicate and malformed results,
 comparison UI, denied reads and no automatic retry. Native PostGIS concurrency
 acceptance and physical-device review remain pending.
+
+2026-12-04 continuation: a 409 during verification also shows the attempted
+revision ID and the protected current point/status. Verification stays disabled
+until staff explicitly refresh the property. No automatic re-verification occurs.

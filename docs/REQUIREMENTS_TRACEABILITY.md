@@ -1,5 +1,10 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-04 P9.4 continuation: verification 409 conflicts now use the same
+protected comparison and explicit refresh as correction conflicts. Synthetic
+tests assert no automatic retry. P9.4 stays partial because an offline queue,
+merge policy and sync center remain absent; overall stays 64%.
+
 2026-12-04 P9.4 partial: online property-location 409 conflicts now show the
 protected current revision beside the proposed point, preserve denied and
 duplicate states, and require explicit discard/refresh. Synthetic tests cover

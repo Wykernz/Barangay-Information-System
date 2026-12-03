@@ -24,6 +24,10 @@ survey-accuracy acceptance remain pending. Overall moves 61% -> 63%
 **Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
 **Phase 9 synchronization: 13% (0.5/4); online conflict review only.**
 
+2026-12-04 verification 409 conflicts now compare attempted and current
+revisions with explicit refresh and no automatic re-verification. This extends
+the already partial P9.4 checkpoint; overall remains 64% (25.5/40).
+
 2026-12-04 P9.4 gains 0.5/40 partial credit for protected online property
 location conflict comparison after 409, with explicit discard/refresh and no
 automatic retry. Offline queue, sync operations and merge policy remain absent.
