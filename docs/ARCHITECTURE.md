@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-04 GIS loading: the workspace uses React lazy routes for the map and
+property explorer with a visible loading status. Vite emits separate map chunks;
+the service worker still precaches public application assets for offline shell
+availability and does not cache protected API responses or map tiles at runtime.
+
 2026-12-04 property conflict review: the client handles a 409 by requesting
 the selected property's current housing-location page and displaying it beside
 the unsaved draft. The server's revision token remains the concurrency guard.

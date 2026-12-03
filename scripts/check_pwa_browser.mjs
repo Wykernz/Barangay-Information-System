@@ -621,10 +621,11 @@ try {
                 ),
               "map zoom controls",
             );
-            assert.ok(
-              await evaluate(
-                "document.querySelector('.leaflet-control-zoom-in').getBoundingClientRect().height >= 44",
-              ),
+            await eventually(
+              () =>
+                evaluate(
+                  "document.querySelector('.leaflet-control-zoom-in')?.getBoundingClientRect().height >= 44",
+                ),
               "touch-friendly map zoom control",
             );
           }

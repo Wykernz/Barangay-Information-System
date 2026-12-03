@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-04 P3.3/GIS UI performance: the two GIS workspace routes now load on
+navigation, with a loading status while their code arrives. The production
+entry JavaScript falls from about 738 kB to 536 kB minified in the local build.
+This improves initial parsing but does not add offline map data or checkpoint
+credit; overall remains 64% (25.5/40).
+
 2026-12-04 P9.4 continuation: verification 409 conflicts now use the same
 protected comparison and explicit refresh as correction conflicts. Synthetic
 tests assert no automatic retry. P9.4 stays partial because an offline queue,

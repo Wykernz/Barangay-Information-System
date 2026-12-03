@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-04 GIS loading continuation: load the two GIS routes on demand so the
+initial staff workspace does not parse their map modules before navigation.
+Keep the PWA's existing public-shell precache behavior and its prohibition on
+runtime caching protected API responses or map tiles. This is a client loading
+change, not offline resident storage or physical-device acceptance.
+
 2026-12-04 verification-conflict continuation: a stale location verification
 must read the protected current revision and show it beside the attempted
 revision ID. Do not automatically verify a newer revision or choose among

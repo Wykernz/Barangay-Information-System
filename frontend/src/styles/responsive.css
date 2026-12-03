@@ -146,7 +146,7 @@
     height: min(60dvh, 480px);
     min-height: 300px;
   }
-  .staff-shell .leaflet-control-zoom a {
+  .staff-shell .leaflet-touch .leaflet-control-zoom a {
     width: 44px;
     height: 44px;
     line-height: 44px;

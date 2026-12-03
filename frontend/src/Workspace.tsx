@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import {
   Activity,
   ChartNoAxesCombined,
@@ -30,8 +30,6 @@ import {
   PrintableFormDirectory,
 } from "./features/forms/PrintableForms";
 import Dashboard from "./pages/Dashboard";
-import MapPage from "./pages/MapPage";
-import PropertyExplorer from "./features/gis/PropertyExplorer";
 import Reports from "./pages/Reports";
 import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
@@ -41,6 +39,15 @@ import {
   ProfilingProvider,
   ProfilingPage,
 } from "./features/profiling/Profiling";
+
+const MapPage = lazy(() => import("./pages/MapPage"));
+const PropertyExplorer = lazy(() => import("./features/gis/PropertyExplorer"));
+
+function GisRoute({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<p role="status">Loading map...</p>}>{children}</Suspense>
+  );
+}
 
 function HouseholdProfileRoute({ module }: { module: string }) {
   const { id } = useParams();
@@ -231,8 +238,22 @@ export default function Workspace({
                       element={<RecordPage key={key} module={key} />}
                     />
                   ))}
-                <Route path="/gis" element={<MapPage />} />
-                <Route path="/gis/properties" element={<PropertyExplorer />} />
+                <Route
+                  path="/gis"
+                  element={
+                    <GisRoute>
+                      <MapPage />
+                    </GisRoute>
+                  }
+                />
+                <Route
+                  path="/gis/properties"
+                  element={
+                    <GisRoute>
+                      <PropertyExplorer />
+                    </GisRoute>
+                  }
+                />
                 <Route path="/health" element={<HealthWorkspace />} />
                 <Route path="/families" element={<FamilyRegistry />} />
                 <Route

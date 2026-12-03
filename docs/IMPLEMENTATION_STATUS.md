@@ -2,6 +2,20 @@
 
 Updated: 2026-12-04 (Asia/Manila).
 
+2026-12-04 GIS routes now load on navigation. The local minified entry chunk
+decreased from about 738 kB to 536 kB, with separate map and property chunks.
+The public PWA shell still precaches application assets. This is a performance
+increment within already credited P3.3: **64% (25.5/40), change 0 points**.
+Physical Android/iOS and offline personal-data acceptance remain pending.
+Validation: `npm.cmd run typecheck`, `npm.cmd run format:check`,
+`npx.cmd vitest run --configLoader runner --maxWorkers=1` (215 passed),
+`npx.cmd vite build --configLoader runner`, and synthetic Edge responsive and
+property browser checks passed. The first browser pass exposed a late-loaded
+Leaflet touch CSS override; the responsive selector was corrected and both
+browser modes passed on the rebuilt output. `npm.cmd run lint` is unavailable
+because this frontend has no lint script. The entry chunk remains above Vite's
+500 kB advisory threshold (536 kB); native mobile acceptance remains open.
+
 The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
