@@ -1,5 +1,10 @@
 # Preliminary Architecture Proposal
 
+2026-12-04 property conflict review: the client handles a 409 by requesting
+the selected property's current housing-location page and displaying it beside
+the unsaved draft. The server's revision token remains the concurrency guard.
+See `GIS_CONFLICT_REVIEW.md`.
+
 2026-12-03 GPS request hardening: property draft and view-only position requests
 catch immediate browser exceptions, guard callbacks by request identity and
 retain manual map/coordinate entry on failure. No geolocation result is saved

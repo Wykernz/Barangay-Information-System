@@ -7,12 +7,15 @@ import { boundaryLabel, parseBoundary, type Boundary } from "./boundary";
 import {
   buildProperties,
   filterProperties,
+  loadCurrentPropertyLocation,
   loadPropertyData,
   loadServerPropertySummary,
   PROPERTY_TYPES,
   propertySummary,
+  revisionCoordinates,
   savePropertyLocation,
   verifyPropertyLocation,
+  type CurrentPropertyLocation,
   type PropertyData,
   type ServerPropertySummary,
 } from "./properties";
@@ -64,6 +67,12 @@ export default function PropertyExplorer() {
   const [gpsStatus, setGpsStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [conflictReview, setConflictReview] = useState<
+    | { state: "loaded"; snapshot: CurrentPropertyLocation }
+    | { state: "unavailable" }
+    | null
+  >(null);
+  const conflictRequest = useRef(0);
   const [saveMessage, setSaveMessage] = useState("");
   const [serverSummary, setServerSummary] =
     useState<ServerPropertySummary | null>(null);
@@ -214,6 +223,8 @@ export default function PropertyExplorer() {
     setLongitudeInput("");
     setCoordinateError("");
     setSaveError("");
+    setConflictReview(null);
+    conflictRequest.current++;
     setSaveMessage("");
     setGpsStatus("");
     positionRequest.current++;
@@ -292,8 +303,16 @@ export default function PropertyExplorer() {
     if (source === "Browser device position") setSource("");
   }
   async function saveLocation() {
-    if (!selected || !draft || !draftMatchesInput || saving || !source.trim())
+    if (
+      !selected ||
+      !draft ||
+      !draftMatchesInput ||
+      saving ||
+      conflictReview ||
+      !source.trim()
+    )
       return;
+    const request = ++conflictRequest.current;
     setSaving(true);
     setSaveError("");
     setSaveMessage("");
@@ -305,6 +324,7 @@ export default function PropertyExplorer() {
         accuracy,
         collectionMethod,
       );
+      if (request !== conflictRequest.current) return;
       positionRequest.current++;
       setGpsStatus("");
       setEditing(false);
@@ -319,11 +339,24 @@ export default function PropertyExplorer() {
       );
       setRefresh((value) => value + 1);
     } catch (failure) {
-      setSaveError(
-        axios.isAxiosError(failure) && failure.response?.status === 409
-          ? "Location changed. Refresh properties before trying again."
-          : "Location was not saved. Check permissions, source, accuracy and connection.",
-      );
+      if (request !== conflictRequest.current) return;
+      if (axios.isAxiosError(failure) && failure.response?.status === 409) {
+        setSaveError(
+          "Location changed. Review the current database revision before starting a new correction.",
+        );
+        try {
+          const snapshot = await loadCurrentPropertyLocation(selected.id);
+          if (request === conflictRequest.current)
+            setConflictReview({ state: "loaded", snapshot });
+        } catch {
+          if (request === conflictRequest.current)
+            setConflictReview({ state: "unavailable" });
+        }
+      } else {
+        setSaveError(
+          "Location was not saved. Check permissions, source, accuracy and connection.",
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -794,6 +827,58 @@ export default function PropertyExplorer() {
                   </Link>
                   {saveError && <p role="alert">{saveError}</p>}
                   {saveMessage && <p role="status">{saveMessage}</p>}
+                  {conflictReview && (
+                    <section
+                      className="panel"
+                      aria-label="Location conflict review"
+                    >
+                      <h3>Review changed location</h3>
+                      <p>
+                        Proposed house point:{" "}
+                        {draft
+                          ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
+                          : "Unavailable"}
+                      </p>
+                      {conflictReview.state === "unavailable" ? (
+                        <p>
+                          Current database location could not be read. Check
+                          permissions and connection before retrying.
+                        </p>
+                      ) : conflictReview.snapshot.count > 1 ? (
+                        <p>
+                          Multiple current revisions need administrator review.
+                          No revision was selected for retry.
+                        </p>
+                      ) : conflictReview.snapshot.revision ? (
+                        <p>
+                          Current database point:{" "}
+                          {revisionCoordinates(
+                            conflictReview.snapshot.revision,
+                          )}{" "}
+                          · {conflictReview.snapshot.revision.source} ·{" "}
+                          {conflictReview.snapshot.revision.verification_status}
+                        </p>
+                      ) : (
+                        <p>
+                          No current database point was returned. Refresh before
+                          starting a new correction.
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                          setConflictReview(null);
+                          setSaveError("");
+                          setEditing(false);
+                          setDraft(null);
+                          setRefresh((value) => value + 1);
+                        }}
+                      >
+                        Discard draft and refresh property
+                      </button>
+                    </section>
+                  )}
                   {data.configuration.can_edit_properties &&
                     selected.is_active &&
                     ["mapped", "unmapped", "rejected", "invalid"].includes(
@@ -922,7 +1007,10 @@ export default function PropertyExplorer() {
                             <div className="toolbar">
                               <button
                                 disabled={
-                                  !draftMatchesInput || !source.trim() || saving
+                                  !draftMatchesInput ||
+                                  !source.trim() ||
+                                  saving ||
+                                  Boolean(conflictReview)
                                 }
                                 onClick={() => void saveLocation()}
                               >
@@ -933,6 +1021,10 @@ export default function PropertyExplorer() {
                                 disabled={saving}
                                 onClick={() => {
                                   positionRequest.current++;
+                                  if (conflictReview)
+                                    setRefresh((value) => value + 1);
+                                  setConflictReview(null);
+                                  setSaveError("");
                                   setGpsStatus("");
                                   setEditing(false);
                                   setDraft(null);

@@ -5,7 +5,7 @@ HTTPS LAN deployment. Phase 2 now provides an installable shell with offline
 fallback and safe updates; see [PWA_FOUNDATION.md](PWA_FOUNDATION.md) for build,
 preview and installation commands. Current development commands below do not
 enable offline collection/sync or establish production LAN access. See
-[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (63% estimated upgrade
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (64% estimated upgrade
 implementation coverage; Phase 5 75%, Phase 6 88%, Phase 7 38%, Phase 10 50%; official boundary/spatial acceptance and
 field/sync completion pending). [RESPONSIVE_PHASE3.md](RESPONSIVE_PHASE3.md)
 describes the online Field workspace and responsive browser checks.
@@ -19,6 +19,9 @@ common/test_readiness.py -q` from the repository root. Broad database tests
 still require an isolated test database.
 The Housing map links to **Property explorer** (`/gis/properties`); see
 [GIS_PHASE4.md](GIS_PHASE4.md) for its sources, counts and limitations.
+If a property correction returns 409, the editor compares the proposed point
+with the protected current revision. Staff must discard the draft and refresh
+before starting a new correction. See [GIS_CONFLICT_REVIEW.md](GIS_CONFLICT_REVIEW.md).
 In the property editor, select a housing unit, place or drag the house pin, or
 enter known WGS84 latitude/longitude and select **Preview typed coordinates**.
 Review the point and source, then explicitly save it as unverified. Device GPS

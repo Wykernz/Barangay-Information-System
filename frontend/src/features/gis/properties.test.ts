@@ -3,9 +3,11 @@ import { api } from "../../api";
 import {
   buildProperties,
   filterProperties,
+  loadCurrentPropertyLocation,
   loadPropertyData,
   propertyMapUrl,
   propertySummary,
+  revisionCoordinates,
   savePropertyLocation,
   verifyPropertyLocation,
   type LocationRevision,
@@ -44,6 +46,34 @@ export const revisions: LocationRevision[] = [1, 2].map((id) => ({
   verified_at: null,
 }));
 afterEach(() => vi.restoreAllMocks());
+test("current property conflict reads are filtered and never choose among duplicates", async () => {
+  const get = vi
+    .spyOn(api, "get")
+    .mockResolvedValueOnce({
+      data: { count: 1, results: [revisions[0]] },
+    })
+    .mockResolvedValueOnce({
+      data: { count: 2, results: revisions },
+    });
+  expect(await loadCurrentPropertyLocation("p1")).toEqual({
+    count: 1,
+    revision: revisions[0],
+  });
+  expect(get).toHaveBeenCalledWith("housing-locations/current/", {
+    params: { housing_unit: "p1", page: 1 },
+  });
+  expect(await loadCurrentPropertyLocation("p1")).toEqual({
+    count: 2,
+    revision: null,
+  });
+  expect(revisionCoordinates(revisions[0])).toBe("1.000000, 1.000000");
+  expect(
+    revisionCoordinates({
+      ...revisions[0],
+      geometry: { type: "Point", coordinates: [Number.NaN, 1] },
+    }),
+  ).toBe("Unavailable");
+});
 test("manual property writes send source coordinates and expected revision", async () => {
   vi.spyOn(api, "get").mockResolvedValue({ data: {} });
   const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });

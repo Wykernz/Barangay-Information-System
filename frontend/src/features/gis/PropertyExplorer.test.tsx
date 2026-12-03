@@ -12,6 +12,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import PropertyExplorer from "./PropertyExplorer";
 import {
+  loadCurrentPropertyLocation,
   loadPropertyData,
   loadServerPropertySummary,
   savePropertyLocation,
@@ -21,6 +22,7 @@ import {
 vi.mock("./properties", async (original) => ({
   ...(await original<typeof import("./properties")>()),
   loadPropertyData: vi.fn(),
+  loadCurrentPropertyLocation: vi.fn(),
   loadServerPropertySummary: vi.fn(),
   savePropertyLocation: vi.fn(),
   verifyPropertyLocation: vi.fn(),
@@ -250,6 +252,113 @@ test("authorized unlinked property can save a manual unverified point", async ()
     ),
   );
   expect(await screen.findByText(/Property location saved/)).toBeTruthy();
+});
+
+test("a stale house revision shows server comparison and requires explicit refresh", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  vi.mocked(savePropertyLocation).mockRejectedValue(
+    Object.assign(new Error("conflict"), {
+      isAxiosError: true,
+      response: { status: 409 },
+    }),
+  );
+  vi.mocked(loadCurrentPropertyLocation).mockResolvedValue({
+    count: 1,
+    revision: {
+      id: "new-revision",
+      housing_unit: "p2",
+      geometry: { type: "Point", coordinates: [3.5, 4.5] },
+      source: "Synthetic concurrent correction",
+      accuracy_m: null,
+      verification_status: "unverified",
+      superseded_by: null,
+      created_at: "2026-12-03T00:00:00Z",
+      verified_at: null,
+    },
+  });
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 2/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Choose synthetic point" }),
+  );
+  fireEvent.change(screen.getByLabelText("Location source"), {
+    target: { value: "Synthetic field note" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save unverified location" }),
+  );
+  const review = await screen.findByRole("region", {
+    name: "Location conflict review",
+  });
+  expect(review.textContent).toContain("1.250000, 2.500000");
+  expect(review.textContent).toContain("4.500000, 3.500000");
+  expect(review.textContent).toContain("Synthetic concurrent correction");
+  expect(loadCurrentPropertyLocation).toHaveBeenCalledWith("p2");
+  expect(
+    screen
+      .getByRole("button", { name: "Save unverified location" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  expect(savePropertyLocation).toHaveBeenCalledTimes(1);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard draft and refresh property" }),
+  );
+  await waitFor(() => expect(loadPropertyData).toHaveBeenCalledTimes(2));
+  expect(savePropertyLocation).toHaveBeenCalledTimes(1);
+});
+
+test("a denied conflict read never substitutes a database point", async () => {
+  vi.mocked(loadPropertyData).mockResolvedValue({
+    ...fixture(),
+    configuration: {
+      ...fixture().configuration,
+      gis_enabled: true,
+      can_edit_properties: true,
+    },
+    locations: [],
+  });
+  vi.mocked(savePropertyLocation).mockRejectedValue(
+    Object.assign(new Error("conflict"), {
+      isAxiosError: true,
+      response: { status: 409 },
+    }),
+  );
+  vi.mocked(loadCurrentPropertyLocation).mockRejectedValue(new Error("Denied"));
+  page();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Synthetic property 2/ }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Map property location" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Choose synthetic point" }),
+  );
+  fireEvent.change(screen.getByLabelText("Location source"), {
+    target: { value: "Synthetic field note" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save unverified location" }),
+  );
+  const review = await screen.findByRole("region", {
+    name: "Location conflict review",
+  });
+  expect(review.textContent).toMatch(/could not be read/);
+  expect(review.textContent).not.toContain("Current database point:");
+  expect(savePropertyLocation).toHaveBeenCalledTimes(1);
 });
 
 test("device position proposes a reviewable unverified draft", async () => {

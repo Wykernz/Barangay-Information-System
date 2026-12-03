@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-04 conflict-review continuation: on a housing-location 409, preserve
+the proposed point and read the current revision through the protected filtered
+API. Show a comparison or unavailable/multiple-revision state; never choose a
+winner or retry automatically. Staff explicitly discard and refresh before a
+new correction. This is online review, not offline synchronization or merge.
+
 2026-12-03 Phase 7 continuation: one-time browser GPS requests for property
 drafts and view-only positioning handle permission denial, timeout, invalid
 values, stale callbacks and synchronous browser exceptions without saving a

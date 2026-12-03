@@ -62,6 +62,40 @@ export async function loadServerPropertySummary(signal: AbortSignal) {
   return data;
 }
 
+export type CurrentPropertyLocation = {
+  count: number;
+  revision: LocationRevision | null;
+};
+
+export async function loadCurrentPropertyLocation(
+  propertyId: string,
+): Promise<CurrentPropertyLocation> {
+  const { data } = await api.get<{
+    count: number;
+    results: LocationRevision[];
+  }>("housing-locations/current/", {
+    params: { housing_unit: propertyId, page: 1 },
+  });
+  return {
+    count: data.count,
+    revision: data.count === 1 ? (data.results[0] ?? null) : null,
+  };
+}
+
+export function revisionCoordinates(revision: LocationRevision | null): string {
+  const coordinates = revision?.geometry?.coordinates;
+  if (
+    revision?.geometry?.type !== "Point" ||
+    !Array.isArray(coordinates) ||
+    coordinates.length !== 2 ||
+    !coordinates.every(Number.isFinite) ||
+    Math.abs(coordinates[0]) > 180 ||
+    Math.abs(coordinates[1]) > 90
+  )
+    return "Unavailable";
+  return `${coordinates[1].toFixed(6)}, ${coordinates[0].toFixed(6)}`;
+}
+
 export async function readPages<T>(
   path: string,
   signal: AbortSignal,

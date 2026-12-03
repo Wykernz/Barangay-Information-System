@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-04 P9.4 partial: online property-location 409 conflicts now show the
+protected current revision beside the proposed point, preserve denied and
+duplicate states, and require explicit discard/refresh. Synthetic tests cover
+filtering, comparison and no auto retry. Offline queue, merge and sync center
+remain absent. Overall 63% -> 64%; Phase 9 0% -> 13%.
+
 2026-12-03 P7.1/GIS-002: one-time browser GPS handling now covers permission
 denial, timeout, invalid coordinates, stale callbacks and immediate browser
 exceptions in synthetic property-editor tests. Device acceptance and policy
