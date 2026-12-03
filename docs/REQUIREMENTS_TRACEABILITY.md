@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-03 P10.4 partial: opt-in trusted HTTPS proxy handling and a static
+private-LAN configuration preflight have four synthetic unit tests. Android
+Chrome physical acceptance steps are in `ANDROID_ACCEPTANCE.md`; synthetic
+responsive/property browser checks pass. No production deployment, certificate,
+backup/restore or physical-device sign-off is claimed.
+
 2026-12-02 GIS-002/P6.4/P7.2 clarification: property editor now supports
 known-coordinate entry and map preview, blocks save when edited inputs differ
 from the preview, and preserves manual versus browser collection method.

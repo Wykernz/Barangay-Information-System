@@ -1,5 +1,11 @@
 # Preliminary Architecture Proposal
 
+2026-12-03 deployment preflight: Django can opt into trusting an HTTPS header
+from a private ingress only when explicitly configured. The ingress must remove
+client-supplied forwarding headers. `scripts/check_lan_readiness.py` rejects
+obvious development settings before a LAN rollout, but does not provision TLS,
+PostGIS, private storage or backups. See `DEPLOYMENT_PREFLIGHT.md`.
+
 2026-12-02 geotagging clarification: property point edits support map selection
 or typed WGS84 coordinates. Both preview in the same unsaved map draft and use
 the protected housing-location revision write with an expected current revision.

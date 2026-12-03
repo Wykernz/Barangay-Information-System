@@ -1,5 +1,12 @@
 # Requirements and Architecture Decision Register
 
+2026-12-03 deployment continuation: user requested completion of the remaining
+work. Add a static private HTTPS LAN preflight and opt-in forwarded-HTTPS trust
+without selecting a host, certificate, backup policy or public ingress. The
+proxy must strip client-supplied `X-Forwarded-Proto` before setting it. Android
+Chrome is the available physical-device target; iOS Safari remains pending.
+The preflight is not production approval or a completed rollout.
+
 2026-12-02 user clarification: geotagging means staff locate the physical
 house and mark its chosen point, either by map click/drag or by entering known
 WGS84 latitude and longitude. The coordinates are stored on the housing unit's

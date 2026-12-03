@@ -1,12 +1,12 @@
 # Implementation completion tracker
 
-Updated: 2026-12-02 (Asia/Manila).
+Updated: 2026-12-03 (Asia/Manila).
 
 The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 60% (24/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 61% (24.5/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
@@ -15,6 +15,13 @@ remain unavailable; this wording correction adds no implementation credit.
 **Phase 5 models/APIs: 75% (3/4); native spatial acceptance pending.**
 **Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
 **Phase 7 GPS/geofencing: 25% (1/4); native and official GIS acceptance pending.**
+**Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
+
+2026-12-03 P10.4 gains 0.5/40 partial credit for an opt-in HTTPS proxy setting,
+static private-LAN preflight and Android acceptance procedure. The first
+parallel synthetic browser attempt timed out; sequential responsive and
+property checks passed. No HTTPS ingress, certificate, backup/restore or actual
+device test is accepted yet. Overall moves 60% -> 61% (24 -> 24.5/40).
 
 2026-12-02 geotagging clarification adds known-coordinate entry, required map
 preview and explicit collection-method provenance to the existing unverified
@@ -41,7 +48,7 @@ offline collection and synchronization contracts remain absent. The focused
 backend readiness suite passed through `scripts/python.cmd`; native deployment
 database behavior and broad database tests remain separate acceptance gates.
 It includes reusable existing functionality. It is not a claim that the whole
-BIMS is 58% production-ready, nor an estimate of time.
+BIMS is 61% production-ready, nor an estimate of time.
 Appointments, cases and other broader BIMS workflows are outside this denominator.
 
 Each of the ten master-prompt phases has four equally weighted checkpoints.
@@ -62,7 +69,7 @@ Tests, devices and production acceptance are reported separately below.
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 0.5; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 1/4 | Existing map selection and coordinate validation; one-time browser GPS can propose an unverified draft with reported accuracy, denial/timeout feedback and no autosave. Offline preview, official uncertainty validation and Polygon/MultiPolygon workflow remain absent |
 | 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; Phase 2 provides the offline shell; no downloaded record store or packaged map dataset |
 | 9 Synchronization | P9.1 durable operation queue 0; P9.2 idempotent upload/version transactions 0; P9.3 retries/reachability 0; P9.4 conflict review/center 0 | 0/4 | Existing location conflict checks are reusable, but do not constitute synchronization |
-| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0 | 1.5/4 | Server permissions and audit exist; automated baseline has environment/tool gaps; offline authorization and production/device acceptance remain pending |
+| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; offline authorization remains pending |
 
 ## Validation and change history
 
@@ -88,6 +95,9 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-11-30 | 54%; 21.5/40 | 55%; 22/40; Phase 6 63% | Authorized manual property capture/correction and separate verification added for linked and unlinked housing units. Direct API read/change permissions enforced; offline capture and native/physical-device acceptance remain pending. See `GIS_PHASE6_PROPERTY_CAPTURE.md`. |
 | 2026-11-30 | 55%; 22/40 | 56%; 22.5/40; Phase 6 75% | Selected property now shows protected paginated revision history and saved provenance/verification metadata, with current/superseded labels. P6.3 reaches implementation credit; native/device acceptance remains pending. See `GIS_PHASE6_HISTORY.md`. |
 | 2026-11-30 | 56%; 22.5/40 | 58%; 23/40; Phase 6 88% | Property family records deep-link to family registry and back to household maps; current database resident memberships link to maps while historical/sample records do not. P6.2 reaches implementation credit. See `GIS_PHASE6_NAVIGATION.md`. |
+| 2026-12-02 | 58%; 23/40 | 59%; 23.5/40; Phase 7 25% | One-time browser device position proposes an unsaved property draft with reported accuracy and permission/timeout feedback. Later accuracy-circle and typed-coordinate refinements add no new credit. |
+| 2026-12-02 | 59%; 23.5/40 | 60%; 24/40; Phase 5 75% | Authenticated primary-database readiness API and PWA connection check added; offline/sync APIs remain absent. |
+| 2026-12-03 | 60%; 24/40 | 61%; 24.5/40; Phase 10 50% | Opt-in trusted HTTPS proxy header, private-LAN preflight and Android acceptance procedure added. Four synthetic preflight/security tests and sequential browser checks pass. No live deployment or phone sign-off. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

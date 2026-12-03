@@ -7,6 +7,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
 GIS_ENABLED = os.environ.get("DJANGO_ENABLE_GIS", "false").lower() == "true"
+TRUST_PROXY_SSL_HEADER = os.environ.get("DJANGO_TRUST_PROXY_SSL_HEADER", "false").lower()
+if TRUST_PROXY_SSL_HEADER not in {"true", "false"}:
+    raise ValueError("DJANGO_TRUST_PROXY_SSL_HEADER must be true or false")
+if TRUST_PROXY_SSL_HEADER == "true":
+    # Only enable when the private ingress strips client-supplied forwarded headers.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
