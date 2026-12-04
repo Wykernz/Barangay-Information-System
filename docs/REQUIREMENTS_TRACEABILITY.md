@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P10.2/P8.2 synthetic browser verification: four Edge flows pass
+when the test process can use the local DevTools socket. The encrypted offline
+flow now verifies immediate foreground expiry and IndexedDB removal alongside
+revocation. Restricted sandbox runs previously timed out before page load;
+physical phones, trusted HTTPS LAN and native PostGIS acceptance remain open.
+
 2026-12-05 P8.2/NFR-SEC mobile expiry hardening: the offline view purges as
 soon as it returns from background, rejects a PIN unlock that crossed a
 background transition, and checks expiry again after slow cryptographic work.

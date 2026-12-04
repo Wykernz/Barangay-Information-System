@@ -2,6 +2,15 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 synthetic browser acceptance recovery: the restricted browser
+process could open Edge but could not complete the local DevTools `Page.enable`
+call. Running the existing test harness with permitted loopback DevTools access
+passes PWA shell, responsive routes, property GIS, and encrypted offline flows.
+The offline flow now also asserts immediate foreground expiry purge and erased
+IndexedDB storage. **68% (27/40), change 0 points**: synthetic desktop browser
+checks do not establish physical iPhone/Android, HTTPS LAN, or native GIS
+acceptance. Validation: four synthetic Edge modes passed; no production data.
+
 2026-12-05 offline phone expiry hardening: immediate foreground expiry purge,
 post-decryption expiry check, and backgrounded unlock rejection. This adds no
 new checkpoint: **68% (27/40), change 0 points**. Native iPhone/Android and
@@ -9,9 +18,9 @@ HTTPS LAN acceptance remain pending. Validation is in the handoff.
 Validation: 224 Vitest tests, frontend typecheck, runner-loader production
 build, targeted Prettier, Django check and migration consistency passed.
 Repository-wide `git diff --check` still reports only the two unrelated local
-GIS whitespace edits. The synthetic offline browser check timed out at
-`Page.enable` before loading the app. Physical mobile and offline browser
-acceptance remain pending.
+GIS whitespace edits. The restricted synthetic offline browser run timed out
+at `Page.enable`; a later run with permitted loopback DevTools access passed,
+including foreground expiry. Physical mobile acceptance remains pending.
 
 2026-12-05 mobile access continuation: browser-trusted HTTPS status, secure
 offline-copy preparation gating, and phone safe-area layout for login,

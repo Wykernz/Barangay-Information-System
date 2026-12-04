@@ -188,6 +188,14 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+Synthetic PWA browser checks can be run from `frontend` with
+`node ../scripts/check_pwa_browser.mjs --offline-records` and the other modes
+`--responsive`, `--properties`, or no flag. The test launches a temporary Edge
+profile and needs local loopback DevTools access. A `Page.enable` timeout in a
+restricted sandbox does not establish an application failure; rerun only in an
+approved local test environment. These checks do not replace physical phone
+acceptance.
+
 With the database running:
 
 ```powershell

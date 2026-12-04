@@ -33,6 +33,7 @@ deleted early by the user, device, or browser. This is not an offline operation
 queue or sync engine.
 
 The synthetic Edge browser check covers encrypted storage, offline PIN unlock,
-and purge on online revocation. Native iPhone/Android PIN, expiry, reconnect
+purge on online revocation, and immediate foreground expiry. Native
+iPhone/Android PIN, expiry, reconnect
 and device-loss acceptance remains pending. No real resident data should be
 used before those tests and deployment review.

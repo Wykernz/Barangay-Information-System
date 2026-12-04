@@ -624,7 +624,43 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "revocation must erase the local copy");
-    console.log("PASS: explicit synthetic encrypted copy, offline PIN unlock, no plaintext IndexedDB names, and erase after online revocation.");
+    sessionRevoked = false;
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Offline records\"]')"), "second offline preparation panel");
+    await evaluate(`(() => {
+      const form = document.querySelector('[aria-label="Offline records"] form');
+      form.querySelector('input[type=checkbox]').click();
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button[type=submit]').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Offline read-only copy saved: 1 residents and 1 households.')"), "second encrypted copy saved");
+    await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("document.body.textContent.includes('Offline staff records')"), "second offline PIN screen");
+    await evaluate(`(() => {
+      const form = Array.from(document.querySelectorAll('form')).find(el => el.textContent.includes('Offline app PIN'));
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Synthetic Resident')"), "second PIN unlock");
+    await evaluate(`(() => {
+      const realNow = Date.now.bind(Date);
+      Date.now = () => realNow() + 8 * 24 * 60 * 60 * 1000;
+      document.dispatchEvent(new Event('visibilitychange'));
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Offline copy expired and was removed.') && !document.body.textContent.includes('Synthetic Resident')"), "foreground expiry purge");
+    assert.equal(await evaluate(`new Promise((done) => {
+      const request = indexedDB.open('bims-offline-vault');
+      request.onsuccess = () => {
+        const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
+        get.onsuccess = () => done(get.result === undefined);
+      };
+    })`), true, "foreground expiry must erase the local copy");
+    console.log("PASS: explicit synthetic encrypted copy, offline PIN unlock, no plaintext IndexedDB names, erase after online revocation, and immediate foreground expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {
