@@ -65,6 +65,36 @@ def test_household_location_roundtrip_revision_conflict_and_shared_house():
     assert client.get("/api/v1/housing-locations/current/").status_code == 403
 
 
+def test_direct_location_operation_id_is_idempotent_and_rejects_changed_retry():
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-retry-editor")
+    client = APIClient()
+    client.force_authenticate(actor)
+    unit = HousingUnit.objects.create(label="Synthetic retry house")
+    operation_id = uuid.uuid4()
+    payload = {
+        "housing_unit": str(unit.pk),
+        "coordinates": [2.5, 1.25],
+        "expected_location": None,
+        "operation_id": str(operation_id),
+        "source": "Synthetic retry",
+        "collection_method": "Staff map selection",
+        "source_crs": "EPSG:4326",
+    }
+    url = "/api/v1/housing-locations/"
+    first = client.post(url, payload, format="json")
+    assert first.status_code == 201
+    assert first.data["id"] == str(operation_id)
+    retry = client.post(url, payload, format="json")
+    assert retry.status_code == 201
+    assert retry.data["id"] == first.data["id"]
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1
+    changed = client.post(url, {**payload, "coordinates": [2.6, 1.25]}, format="json")
+    assert changed.status_code == 409
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1
+
+
 def test_verification_rejects_superseded_revision_and_preserves_history():
     from gis.models import HousingLocation
 

@@ -12,6 +12,7 @@ class HousingLocationSerializer(serializers.ModelSerializer):
     )
     geometry = serializers.SerializerMethodField()
     expected_location = serializers.UUIDField(allow_null=True, write_only=True)
+    operation_id = serializers.UUIDField(required=False, write_only=True)
 
     class Meta:
         model = HousingLocation
@@ -21,6 +22,7 @@ class HousingLocationSerializer(serializers.ModelSerializer):
             "geometry",
             "coordinates",
             "expected_location",
+            "operation_id",
             "source",
             "collection_method",
             "source_crs",
@@ -62,8 +64,10 @@ class HousingLocationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         longitude, latitude = validated_data.pop("coordinates")
+        operation_id = validated_data.pop("operation_id", None)
         return record_housing_location(
             created_by=self.context["request"].user,
+            revision_id=operation_id,
             point=Point(longitude, latitude, srid=4326),
             **validated_data,
         )

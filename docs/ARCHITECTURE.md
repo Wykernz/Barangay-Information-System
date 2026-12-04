@@ -1,5 +1,11 @@
 # Preliminary Architecture Proposal
 
+2026-12-04 direct GIS idempotency: the location service locks its housing unit
+and checks a supplied operation UUID against an existing revision before
+evaluating current-version staleness. The UUID serves as the revision primary
+key, avoiding a second identifier or schema migration. A matching retry returns
+the stored revision; changed payloads return 409. See `GIS_OPERATION_ID.md`.
+
 2026-12-04 offline/mobile decision: when offline record storage is implemented,
 it must expire within seven days and purge on expiry. Revoked staff access must
 purge local records on the next successful connection; no offline revocation can

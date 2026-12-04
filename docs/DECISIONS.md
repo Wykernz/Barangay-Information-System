@@ -1,5 +1,12 @@
 # Requirements and Architecture Decision Register
 
+2026-12-04 synchronization prerequisite: use a client-generated UUID as the
+direct housing-location revision ID for a queued command. Identical retries by
+the original actor return that revision; changed content or ownership produces
+HTTP 409. Preserve the existing expected-revision check for new commands and
+the full location history. This adds no automatic upload or conflict winner.
+See `GIS_OPERATION_ID.md`.
+
 2026-12-04 device and offline-policy update: the user requires both iPhone and
 Android acceptance. Offline resident/household data may remain on an authorized
 staff phone for at most seven days; clear it on expiry and apply staff revocation

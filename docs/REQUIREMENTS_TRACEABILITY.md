@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-04 P9.2/GIS-004: protected direct housing-location creation accepts an
+optional operation UUID and returns the original revision on identical retry;
+changed payloads or actors receive 409. The frontend request helper can forward
+a stable ID for a future queue. No queue or automatic retry is enabled. Pure
+matching tests and a native PostGIS integration case cover the contract, though
+the latter cannot run locally. Overall moves 66% -> 68% (26.5 -> 27/40),
+Phase 9 13% -> 25%; P9.2 is partial.
+
 2026-12-04 P8.2/P10.3 decision: the user approved a seven-day maximum for
 offline resident/household data, expiry clearing, and revocation on the next
 connection; both iPhone and Android require physical acceptance. The unlock

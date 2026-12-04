@@ -129,6 +129,30 @@ test("manual property writes send source coordinates and expected revision", asy
   );
 });
 
+test("a queued property write forwards its stable operation ID", async () => {
+  vi.spyOn(api, "get").mockResolvedValue({ data: {} });
+  const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });
+  const property = buildProperties({
+    units,
+    households,
+    locations: revisions,
+  })[2];
+  await savePropertyLocation(
+    property,
+    { latitude: 1.25, longitude: 2.5 },
+    "Synthetic retry",
+    "",
+    "Staff map selection",
+    "00000000-0000-4000-8000-000000000006",
+  );
+  expect(post).toHaveBeenCalledWith(
+    "housing-locations/",
+    expect.objectContaining({
+      operation_id: "00000000-0000-4000-8000-000000000006",
+    }),
+  );
+});
+
 test("browser device proposals preserve their collection method", async () => {
   vi.spyOn(api, "get").mockResolvedValue({ data: {} });
   const post = vi.spyOn(api, "post").mockResolvedValue({ data: {} });
