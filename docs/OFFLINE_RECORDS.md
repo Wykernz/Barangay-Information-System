@@ -17,7 +17,9 @@ and attack a low-entropy PIN offline, so the system screen lock and managed
 device policy remain essential.
 
 The copy expires seven days after preparation and is erased when opened after
-expiry. While the offline view is open, it also checks expiry every 30 seconds.
+expiry. The decrypt path rechecks expiry after PIN work. While the offline view
+is open, it checks expiry every 30 seconds and immediately on return from the
+background. Unlocks crossing a background transition remain locked.
 It is cleared on sign-out and when an online session check reports no
 authorized staff session, a health-only role, or a different staff account.
 The app rechecks session access on reconnect, when visible, and every 60

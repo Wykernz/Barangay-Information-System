@@ -84,9 +84,9 @@ export async function sealSnapshot(
 export async function openSnapshot(
   envelope: Envelope,
   pin: string,
-  now = Date.now(),
+  now?: number,
 ): Promise<OfflineSnapshot> {
-  if (snapshotExpired(envelope.expiresAt, now))
+  if (snapshotExpired(envelope.expiresAt, now ?? Date.now()))
     throw new Error("Offline copy expired.");
   if (!validOfflinePin(pin)) throw new Error("Invalid PIN.");
   const key = await keyFromPin(pin, new Uint8Array(envelope.salt));
@@ -101,6 +101,9 @@ export async function openSnapshot(
     key,
     new Uint8Array(envelope.ciphertext),
   );
+  // Crypto work can outlast the remaining validity of a nearly expired copy.
+  if (snapshotExpired(envelope.expiresAt, now ?? Date.now()))
+    throw new Error("Offline copy expired.");
   const parsed: unknown = JSON.parse(new TextDecoder().decode(plaintext));
   if (
     !parsed ||
@@ -208,6 +211,10 @@ export async function unlockOfflineSnapshot(
       await writeEnvelope({ ...envelope, failedAttempts: 0 });
     return snapshot;
   } catch {
+    if (snapshotExpired(envelope.expiresAt)) {
+      await clearOfflineSnapshot();
+      throw new Error("Offline copy expired and was removed.");
+    }
     if ((envelope.failedAttempts ?? 0) >= 4) {
       await clearOfflineSnapshot();
       throw new Error(

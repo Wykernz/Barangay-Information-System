@@ -1,5 +1,11 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 offline expiry hardening: vault decryption checks expiry both before
+and after key derivation/decryption, and removes an expired envelope without
+charging a PIN failure. The view purges on foreground return and rejects an
+unlock that crossed a background transition. This preserves the approved
+seven-day limit through slow phones and long background intervals.
+
 2026-12-05 mobile access: the install/status panel identifies trusted HTTPS,
 localhost development, and untrusted origins using browser context. The
 encrypted offline registry preparation requires Web Crypto in a secure

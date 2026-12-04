@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 offline phone expiry hardening: keep the approved seven-day maximum
+and purge an expired copy immediately when the app becomes visible, including
+after a long background interval. An in-progress PIN unlock must recheck
+expiry after decryption and must not reveal data if the app was backgrounded.
+This changes no retention period or offline write policy.
+
 2026-12-05 mobile access: the PWA reports whether its current origin is
 browser-trusted HTTPS, development localhost, or untrusted. This is a client
 diagnostic only; it does not establish private-LAN isolation or certificate

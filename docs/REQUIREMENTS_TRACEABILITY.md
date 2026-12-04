@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P8.2/NFR-SEC mobile expiry hardening: the offline view purges as
+soon as it returns from background, rejects a PIN unlock that crossed a
+background transition, and checks expiry again after slow cryptographic work.
+Synthetic tests cover expiry during decrypt and backgrounded unlock. This
+strengthens existing partial credit without native device acceptance.
+
 2026-12-05 P8.1/P8.2/P10.3 mobile access continuation: secure-context and
 Web Crypto gating protects explicit offline-copy preparation; the PWA status
 distinguishes browser-trusted HTTPS from localhost development and untrusted

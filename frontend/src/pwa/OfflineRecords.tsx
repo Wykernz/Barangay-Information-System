@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSession } from "../api";
 import { offlinePreparationAvailable } from "./mobileAccess";
 import { loadResidents } from "../features/profiling/residentApi";
@@ -157,36 +157,50 @@ export function OfflineRecords() {
   );
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
   const [message, setMessage] = useState("");
+  const lockVersion = useRef(0);
   useEffect(() => {
     void offlineSnapshotInfo()
       .then(setInfo)
       .catch(() => setMessage("Offline storage is unavailable."));
   }, []);
   useEffect(() => {
-    const lock = () => {
-      if (document.hidden) {
-        setSnapshot(null);
-        setPin("");
-      }
-    };
-    const expiry = setInterval(() => {
+    const checkExpiry = () => {
       if (info && Date.now() >= info.expiresAt) {
         setSnapshot(null);
         setInfo(null);
         void clearOfflineSnapshot();
         setMessage("Offline copy expired and was removed.");
       }
-    }, 30000);
-    document.addEventListener("visibilitychange", lock);
+    };
+    const visibility = () => {
+      if (document.hidden) {
+        lockVersion.current += 1;
+        setSnapshot(null);
+        setPin("");
+      } else {
+        checkExpiry();
+      }
+    };
+    const expiry = setInterval(checkExpiry, 30000);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
-      document.removeEventListener("visibilitychange", lock);
+      document.removeEventListener("visibilitychange", visibility);
       clearInterval(expiry);
     };
   }, [info]);
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const version = lockVersion.current;
     try {
-      setSnapshot(await unlockOfflineSnapshot(pin));
+      const opened = await unlockOfflineSnapshot(pin);
+      if (document.hidden || version !== lockVersion.current)
+        throw new Error("Offline copy locked while the app was backgrounded.");
+      if (info && Date.now() >= info.expiresAt) {
+        await clearOfflineSnapshot();
+        setInfo(null);
+        throw new Error("Offline copy expired and was removed.");
+      }
+      setSnapshot(opened);
       setMessage("");
     } catch (error) {
       setMessage(

@@ -42,3 +42,21 @@ test("encrypted snapshot opens only with its PIN and unchanged owner/expiry", as
     openSnapshot(envelope, "12345678", envelope.expiresAt),
   ).rejects.toThrow(/expired/);
 });
+
+test("PIN work cannot reveal a copy that expires before decryption finishes", async () => {
+  const envelope = await sealSnapshot(
+    "synthetic-staff",
+    "12345678",
+    { residents: [], households: [] },
+    1000,
+  );
+  const now = vi
+    .spyOn(Date, "now")
+    .mockReturnValueOnce(1001)
+    .mockReturnValueOnce(envelope.expiresAt);
+  try {
+    await expect(openSnapshot(envelope, "12345678")).rejects.toThrow(/expired/);
+  } finally {
+    now.mockRestore();
+  }
+});
