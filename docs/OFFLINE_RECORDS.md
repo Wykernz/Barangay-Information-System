@@ -2,6 +2,7 @@
 
 Staff may explicitly prepare a limited resident and household list in the
 Field workspace while signed in and connected to the protected APIs. The app
+requires a browser secure context with Web Crypto before preparing the copy.
 asks staff to confirm that the phone has a system screen lock and set an 8–16
 digit app PIN. A PWA cannot inspect or enforce the operating-system screen
 lock, so device management must verify it before use.

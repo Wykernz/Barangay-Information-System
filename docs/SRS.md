@@ -13,7 +13,8 @@ frontend, one Django backend and one central PostgreSQL/PostGIS database, with
 trusted HTTPS local-network access (user master prompt 2026-11-29). This
 supersedes the 2026-11-20 online-only target. A resident/public portal is not
 approved. The user authorized Phase 6 registry integration after Phase 5;
-offline personal-data policies and production readiness remain unresolved.
+the seven-day offline copy and PIN policy is approved, while production
+readiness and physical-device acceptance remain unresolved.
 
 This draft separates confirmed needs from proposals and open decisions. It is
 not an assertion of legal compliance or production readiness.

@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P8.1/P8.2/P10.3 mobile access continuation: secure-context and
+Web Crypto gating protects explicit offline-copy preparation; the PWA status
+distinguishes browser-trusted HTTPS from localhost development and untrusted
+origins. The login, staff workspace and full-screen property map honor phone
+safe-area insets. Synthetic tests cover origin classification. Native iPhone
+and Android, certificate trust, private-LAN, offline expiry, and revocation
+acceptance remain open; no extra checkpoint credit is claimed.
+
 2026-12-04 P9.2/GIS-004: protected direct housing-location creation accepts an
 optional operation UUID and returns the original revision on identical retry;
 changed payloads or actors receive 409. The frontend request helper can forward

@@ -5,6 +5,7 @@
 .staff-shell > aside {
   background: #142c43;
   padding: 30px 18px;
+  padding-top: calc(30px + env(safe-area-inset-top));
   /* Keep navigation anchored while the document content scrolls. A short
      viewport can still scroll the navigation independently to reach every link. */
   position: sticky;
@@ -422,7 +423,7 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
   .staff-shell .content {
-    padding: 24px 16px;
+    padding: 24px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .staff-shell nav {
     display: none;

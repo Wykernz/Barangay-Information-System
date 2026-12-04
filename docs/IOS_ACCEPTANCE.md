@@ -7,6 +7,8 @@ model, iOS version, Safari version, date, and each result without credentials,
 private records, or screenshots of personal data.
 
 1. Open the HTTPS origin in Safari. Confirm certificate trust, sign-in, and
+   the app's trusted HTTPS status; an HTTP LAN URL must report untrusted and
+   must not prepare offline records.
    navigation. Use Share > Add to Home Screen, launch the icon, and confirm the
    app opens as a standalone staff workspace with the expected title and icon.
 2. Test portrait and landscape: dashboard, resident, household, family, and

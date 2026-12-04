@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getSession } from "../api";
+import { offlinePreparationAvailable } from "./mobileAccess";
 import { loadResidents } from "../features/profiling/residentApi";
 import { loadHouseholds } from "../features/profiling/householdApi";
 import type { RecordRow } from "../demo/catalog";
@@ -37,6 +38,17 @@ export function OfflinePreparation() {
   }, []);
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (
+      !offlinePreparationAvailable(
+        window.isSecureContext,
+        Boolean(globalThis.crypto?.subtle),
+      )
+    ) {
+      setMessage(
+        "Offline records require a browser-trusted HTTPS connection and encryption support.",
+      );
+      return;
+    }
     if (!deviceLocked || !validOfflinePin(pin)) {
       setMessage(
         "Confirm the phone screen lock and enter an 8 to 16 digit PIN.",

@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 mobile access: the PWA reports whether its current origin is
+browser-trusted HTTPS, development localhost, or untrusted. This is a client
+diagnostic only; it does not establish private-LAN isolation or certificate
+provisioning. Offline personal-record preparation requires a secure browser
+context and Web Crypto. Full-screen map, login, and staff workspace must honor
+phone safe-area insets. No HTTPS address or official network configuration is
+assumed while the user cannot provide one.
+
 2026-12-04 GIS dashboard continuation: property purok is an optional
 staff-recorded text field on the physical housing unit, separate from household
 and resident purok. Existing units remain unassigned until staff records it;

@@ -1,5 +1,11 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 mobile access: the install/status panel identifies trusted HTTPS,
+localhost development, and untrusted origins using browser context. The
+encrypted offline registry preparation requires Web Crypto in a secure
+context. Viewport safe-area padding protects phone controls around notches and
+home indicators. These checks cannot certify the LAN, proxy, or device policy.
+
 2026-12-04 direct GIS idempotency: the location service locks its housing unit
 and checks a supplied operation UUID against an existing revision before
 evaluating current-version staleness. The UUID serves as the revision primary

@@ -44,6 +44,7 @@
   height: 100dvh;
   overflow: auto;
   border-radius: 0;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 .property-map-workspace:fullscreen .geographic-map {
   height: 70dvh;

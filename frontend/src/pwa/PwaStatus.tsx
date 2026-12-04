@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { checkServer, type Connection } from "./connection";
 import { watchShell, type ShellState } from "./register";
+import { mobileAccess } from "./mobileAccess";
 import "./pwa.css";
 
 type InstallPrompt = Event & {
@@ -20,6 +21,11 @@ const shellLabels: Record<ShellState, string> = {
 };
 
 export default function PwaStatus() {
+  const phoneAccess = mobileAccess(
+    window.location.protocol,
+    window.location.hostname,
+    window.isSecureContext,
+  );
   const [connection, setConnection] = useState<Connection>("checking");
   const [shell, setShell] = useState<ShellState>("preparing");
   const [install, setInstall] = useState<InstallPrompt | null>(null);
@@ -134,6 +140,13 @@ export default function PwaStatus() {
       <details>
         <summary>Installation and offline availability</summary>
         <p role="status">{shellLabels[shell]}</p>
+        <p role="status">
+          {phoneAccess === "trusted-https"
+            ? "This browser trusts the HTTPS connection. Staff access still requires sign-in and a private barangay network."
+            : phoneAccess === "development"
+              ? "Localhost is for development. Open the trusted HTTPS LAN address on a phone."
+              : "Phone installation and offline personal records require a browser-trusted HTTPS LAN address. Ask the barangay administrator for that address."}
+        </p>
         {installed ? (
           <p>Opened as an installed app.</p>
         ) : (

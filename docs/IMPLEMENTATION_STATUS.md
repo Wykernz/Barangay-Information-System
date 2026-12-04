@@ -1,6 +1,22 @@
 # Implementation completion tracker
 
-Updated: 2026-12-04 (Asia/Manila).
+Updated: 2026-12-05 (Asia/Manila).
+
+2026-12-05 mobile access continuation: browser-trusted HTTPS status, secure
+offline-copy preparation gating, and phone safe-area layout for login,
+workspace, status, and full-screen property map. Overall **68% (27/40),
+change 0 points** because actual HTTPS LAN setup and physical iPhone/Android
+acceptance remain outstanding. Validation details are recorded in the handoff.
+Validation: 221 Vitest tests, frontend typecheck, five focused PWA test files
+(29 tests), Django check, migration consistency, four LAN-preflight tests,
+Ruff lint and OpenAPI validation passed. The runner-loader production
+build passed; the synthetic responsive browser check timed out at
+`Page.enable` before loading the app. Native iPhone/Android testing remains
+pending.
+Private-LAN preflight fails against development configuration: debug is on,
+PostGIS and trusted proxy headers are off, and no allowed LAN host or HTTPS
+origin is configured. `check --deploy` reports five development-setting
+warnings. These settings need the approved deployment address and certificate.
 
 2026-12-04 recorded GIS dashboard increment: optional housing-unit purok
 storage, protected property/household/family/resident category counts, and

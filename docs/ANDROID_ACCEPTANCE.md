@@ -38,3 +38,11 @@ Record device model, Android/Chrome versions, test date, the selected synthetic
 record reference, each step's pass/fail and any error text. No screenshots of
 private records. Production acceptance requires review of these results, a
 separate iOS run, and the official GIS/offline policy gates.
+
+## Mobile access check (2026-12-05)
+
+On the Android phone, confirm the app reports a browser-trusted HTTPS
+connection before preparing offline records. An HTTP LAN URL must report
+untrusted and refuse offline-copy preparation. Test portrait and landscape
+with display cutouts and gesture navigation so controls remain clear of the
+safe areas. Record the device and browser versions using synthetic data only.

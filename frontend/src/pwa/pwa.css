@@ -2,7 +2,7 @@
   background: #eaf4f0;
   border-bottom: 1px solid #cbded6;
   color: #173f38;
-  padding: 10px 20px;
+  padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left));
   font-size: 13px;
 }
 .pwa-status-line {
@@ -37,7 +37,7 @@
 }
 @media (max-width: 600px) {
   .pwa-status {
-    padding: 10px 12px;
+    padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
   }
 }
 @media print {

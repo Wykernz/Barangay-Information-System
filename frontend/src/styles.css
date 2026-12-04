@@ -71,6 +71,8 @@ p {
   background: #123e33;
   color: #fff;
   padding: clamp(35px, 7vw, 110px);
+  padding-top: max(clamp(35px, 7vw, 110px), env(safe-area-inset-top));
+  padding-bottom: max(clamp(35px, 7vw, 110px), env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: center;
