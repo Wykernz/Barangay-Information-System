@@ -270,6 +270,12 @@ controlled channel with appropriate authentication and logging.
 ## 9. GIS workflow
 
 The authorized Payahan map increment is documented in [GIS.md](GIS.md).
+The property dashboard also loads a permission-gated registry breakdown from
+recorded labels. HousingUnit stores an optional `purok_sitio` independently of
+Household and Resident labels. Families use their active household's label.
+These are separate live ORM counts, not a consistent snapshot or spatial
+classification. Empty labels appear as Not recorded; official geographic
+counts remain unavailable without reviewed boundary data.
 Leaflet renders licensed real tile layers and an unchanged, provenance-bearing
 HDX polygon labeled indicative. The user-supplied initial center is preserved
 even though it lies outside the published polygon extent. Household links use

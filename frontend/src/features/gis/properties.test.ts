@@ -283,6 +283,30 @@ test("search/filtering uses property and linked-household facts without changing
     "/gis/properties?property=synthetic%2Fid",
   );
 });
+test("recorded property purok filter keeps unrecorded units separate", () => {
+  const rows = buildProperties({
+    units: [{ ...units[0], purok_sitio: "Purok 1" }, units[1]],
+    households: [],
+    locations: [],
+  });
+  const filters = {
+    search: "",
+    status: "all",
+    type: "all",
+    location: "all",
+    linked: "all",
+  };
+  expect(
+    filterProperties(rows, { ...filters, purok: "Purok 1" }).map(
+      (row) => row.id,
+    ),
+  ).toEqual(["p1"]);
+  expect(
+    filterProperties(rows, { ...filters, purok: "Not recorded" }).map(
+      (row) => row.id,
+    ),
+  ).toEqual(["p2"]);
+});
 test("a denied location read is surfaced as incomplete coverage, not an empty location set", async () => {
   vi.spyOn(api, "get").mockImplementation(async (path) => {
     if (path === "gis/config/") return { data: { gis_enabled: true } };

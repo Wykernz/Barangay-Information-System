@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from common.permissions import ChangeModelPermissions, StrictModelPermissions
 
+from .dashboard import RegistryBreakdownSerializer, registry_breakdown
 from .models import HousingLocation
 from .serializers import HousingLocationSerializer
 from .services import verify_housing_location
@@ -45,6 +46,19 @@ class HousingLocationViewSet(
         if not request.user.has_perm("households.view_housingunit"):
             raise PermissionDenied("Housing-unit read permission required.")
         return Response(property_location_summary())
+
+    @action(detail=False, methods=("get",), url_path="registry-breakdown")
+    @extend_schema(responses=RegistryBreakdownSerializer)
+    def registry_breakdown(self, request):
+        required = (
+            "households.view_housingunit",
+            "households.view_household",
+            "households.view_family",
+            "profiling.view_resident",
+        )
+        if not request.user.has_perms(required):
+            raise PermissionDenied("All registry view permissions are required for this breakdown.")
+        return Response(registry_breakdown())
 
     @action(detail=False, methods=("get"), url_path="current")
     def current(self, request):

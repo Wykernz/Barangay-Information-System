@@ -2,6 +2,19 @@
 
 Updated: 2026-12-04 (Asia/Manila).
 
+2026-12-04 recorded GIS dashboard increment: optional housing-unit purok
+storage, protected property/household/family/resident category counts, and
+recorded property-purok filtering and editing. These counts are live recorded
+labels, not geofence or official boundary statistics. GIS-008 remains partial
+until approved geographic data and native GIS acceptance. **68% (27/40),
+change 0 points**. Django check, migration consistency and OpenAPI validation
+passed. Ruff lint and changed-file format checks passed; nine database-free
+backend tests passed. Frontend typecheck, runner-loader build and all 219
+Vitest tests passed. Full backend suite remains blocked by the configured role's
+`CREATE DATABASE test_bims_dev` denial (143 errors, eight GIS skips). Browser
+check timed out at `Page.enable` on an isolated retry; browser acceptance and
+native PostGIS integration remain pending.
+
 2026-12-04 direct GIS idempotency: optional operation UUIDs now identify
 protected housing-location writes. Identical retries return the original
 revision under the housing-unit lock; changed retries return 409 without

@@ -18,6 +18,7 @@ type HousingUnit = {
   label: string;
   house_number: string;
   address_text: string;
+  purok_sitio?: string;
   is_active: boolean;
 };
 type Page<T> = {
@@ -115,9 +116,13 @@ export function HousingUnitDirectory() {
     return rows.filter(
       (unit) =>
         (status === "all" || unit.is_active === (status === "active")) &&
-        [unit.reference, unit.label, unit.house_number, unit.address_text].some(
-          (value) => value.toLowerCase().includes(needle),
-        ),
+        [
+          unit.reference,
+          unit.label,
+          unit.house_number,
+          unit.address_text,
+          unit.purok_sitio || "",
+        ].some((value) => value.toLowerCase().includes(needle)),
     );
   }, [rows, search, status]);
 
@@ -252,6 +257,7 @@ export function HousingUnitDirectory() {
                   <th>Housing unit</th>
                   <th>House number</th>
                   <th>Address</th>
+                  <th>Recorded purok</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -265,6 +271,7 @@ export function HousingUnitDirectory() {
                     </td>
                     <td>{unit.house_number || "Not assigned"}</td>
                     <td>{unit.address_text || "Not recorded"}</td>
+                    <td>{unit.purok_sitio || "Not recorded"}</td>
                     <td>
                       <span
                         className={`household-status ${unit.is_active ? "is-active" : ""}`}
@@ -319,6 +326,7 @@ function CreateHousingUnit({
   const [label, setLabel] = useState("");
   const [houseNumber, setHouseNumber] = useState("");
   const [address, setAddress] = useState("");
+  const [purok, setPurok] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -331,6 +339,7 @@ function CreateHousingUnit({
         label: label.trim(),
         house_number: houseNumber.trim(),
         address_text: address.trim(),
+        purok_sitio: purok.trim(),
       });
       onCreated();
     } catch (failure) {
@@ -387,6 +396,15 @@ function CreateHousingUnit({
             placeholder="Street or sitio details"
           />
         </label>
+        <label>
+          Recorded purok{" "}
+          <input
+            maxLength={150}
+            value={purok}
+            onChange={(e) => setPurok(e.target.value)}
+            placeholder="Optional staff-recorded label"
+          />
+        </label>
       </div>
       {error && (
         <p role="alert" className="notice">
@@ -417,6 +435,9 @@ export function HousingUnitDetail() {
   const [households, setHouseholds] = useState<HouseholdLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [purok, setPurok] = useState("");
+  const [savingPurok, setSavingPurok] = useState(false);
+  const [purokError, setPurokError] = useState("");
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -430,6 +451,7 @@ export function HousingUnitDetail() {
       .then(([unitResponse, occupancyResponse, householdRows, mapRows]) => {
         if (!active) return;
         setUnit(unitResponse.data);
+        setPurok(unitResponse.data.purok_sitio || "");
         setOccupancies(occupancyResponse);
         const mapById = new Map(mapRows.map((row) => [row.id, row]));
         setHouseholds(
@@ -515,10 +537,49 @@ export function HousingUnitDetail() {
                 <dd>{unit.address_text || "Not recorded"}</dd>
               </div>
               <div>
+                <dt>Recorded purok</dt>
+                <dd>{unit.purok_sitio || "Not recorded"}</dd>
+              </div>
+              <div>
                 <dt>Record status</dt>
                 <dd>{unit.is_active ? "Active" : "Inactive"}</dd>
               </div>
             </dl>
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setSavingPurok(true);
+                setPurokError("");
+                try {
+                  await api.get("auth/csrf/");
+                  const { data } = await api.patch<HousingUnit>(
+                    `housing-units/${encodeURIComponent(id)}/`,
+                    { purok_sitio: purok.trim() },
+                  );
+                  setUnit(data);
+                  setPurok(data.purok_sitio || "");
+                } catch {
+                  setPurokError(
+                    "Recorded purok could not be saved. Check your permission and connection.",
+                  );
+                } finally {
+                  setSavingPurok(false);
+                }
+              }}
+            >
+              <label>
+                Update recorded purok{" "}
+                <input
+                  maxLength={150}
+                  value={purok}
+                  onChange={(event) => setPurok(event.target.value)}
+                />
+              </label>
+              <button type="submit" disabled={savingPurok}>
+                Save recorded purok
+              </button>
+              {purokError && <p role="alert">{purokError}</p>}
+            </form>
           </section>
           <section className="panel housing-detail-card housing-occupancy-card">
             <h2>

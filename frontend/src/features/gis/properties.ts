@@ -12,6 +12,7 @@ export type PropertyUnit = {
   label: string;
   house_number: string;
   address_text: string;
+  purok_sitio?: string;
   property_type: string;
   is_active: boolean;
 };
@@ -298,6 +299,7 @@ export function filterProperties(
     type: string;
     location: string;
     linked: string;
+    purok?: string;
   },
 ) {
   const search = filters.search.trim().toLowerCase();
@@ -311,11 +313,15 @@ export function filterProperties(
         row.location?.verification_status === filters.location) &&
       (filters.linked === "all" ||
         Boolean(row.households.length) === (filters.linked === "linked")) &&
+      (!filters.purok ||
+        filters.purok === "all" ||
+        (row.purok_sitio?.trim() || "Not recorded") === filters.purok) &&
       [
         row.reference,
         row.label,
         row.house_number,
         row.address_text,
+        row.purok_sitio,
         ...row.households.flatMap((h) => [h.label, h.reference]),
       ].some((value) => value?.toLowerCase().includes(search)),
   );

@@ -289,3 +289,25 @@ def test_direct_location_write_requires_change_permission_as_well_as_add():
     actor.user_permissions.add(Permission.objects.get(codename="change_housinglocation"))
     client.force_authenticate(actor)
     assert client.post(f"/api/v1/housing-locations/{uuid.uuid4()}/verify/").status_code == 403
+
+
+def test_registry_breakdown_uses_recorded_puroks_without_inferring_shared_property_location():
+    from households.models import Family
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-gis-summary")
+    client = APIClient()
+    client.force_authenticate(actor)
+    HousingUnit.objects.create(label="Synthetic unit A", purok_sitio="Purok 1")
+    HousingUnit.objects.create(label="Synthetic unit B", purok_sitio="")
+    household = Household.objects.create(label="Synthetic household", purok_sitio="Purok 2")
+    Family.objects.create(label="Synthetic family", household=household)
+    response = client.get("/api/v1/housing-locations/registry-breakdown/")
+    assert response.status_code == 200
+    assert response.data["property_puroks"] == {"Purok 1": 1, "Not recorded": 1}
+    assert response.data["household_puroks"] == {"Purok 2": 1}
+    assert response.data["family_puroks"] == {"Purok 2": 1}
+    assert response.data["resident_puroks"] == {}
+    assert response.data["snapshot_consistent"] is False
+    reader = get_user_model().objects.create_user(username="synthetic-partial-gis-reader")
+    client.force_authenticate(reader)
+    assert client.get("/api/v1/housing-locations/registry-breakdown/").status_code == 403

@@ -1,5 +1,15 @@
 # Requirements and Architecture Decision Register
 
+2026-12-04 GIS dashboard continuation: property purok is an optional
+staff-recorded text field on the physical housing unit, separate from household
+and resident purok. Existing units remain unassigned until staff records it;
+do not infer a property purok from household links or coordinates. Dashboard
+breakdowns count raw recorded labels under explicit registry read permissions,
+with blank values shown as Not recorded. These are administrative record counts,
+not official polygon-based jurisdiction or a cross-query database snapshot.
+Official area, perimeter and geofence counts stay unavailable without reviewed
+boundary data and the spatial validation workflow.
+
 2026-12-04 synchronization prerequisite: use a client-generated UUID as the
 direct housing-location revision ID for a queued command. Identical retries by
 the original actor return that revision; changed content or ownership produces

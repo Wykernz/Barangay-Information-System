@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import L from "leaflet";
 import axios from "axios";
 import GeographicMap from "./GeographicMap";
+import { loadRegistryBreakdown, type RegistryBreakdown } from "./dashboard";
 import { boundaryLabel, parseBoundary, type Boundary } from "./boundary";
 import {
   buildProperties,
@@ -27,6 +28,31 @@ import "./properties.css";
 
 const ignore = () => {};
 const emptyHouseholds: never[] = [];
+function CountBreakdown({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: Record<string, number>;
+}) {
+  return (
+    <div>
+      <h3>{title}</h3>
+      {Object.keys(rows).length ? (
+        <dl>
+          {Object.entries(rows).map(([label, count]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>No records in this category.</p>
+      )}
+    </div>
+  );
+}
 export default function PropertyExplorer() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("property");
@@ -45,6 +71,7 @@ export default function PropertyExplorer() {
     search: "",
     status: "all",
     type: "all",
+    purok: "all",
     location: "all",
     linked: "all",
   });
@@ -79,6 +106,9 @@ export default function PropertyExplorer() {
   const [serverSummary, setServerSummary] =
     useState<ServerPropertySummary | null>(null);
   const [serverSummaryError, setServerSummaryError] = useState(false);
+  const [registryBreakdown, setRegistryBreakdown] =
+    useState<RegistryBreakdown | null>(null);
+  const [registryBreakdownError, setRegistryBreakdownError] = useState(false);
   useEffect(() => {
     setPositionStatus("");
     return () => {
@@ -156,6 +186,8 @@ export default function PropertyExplorer() {
     setClusterIds([]);
     setServerSummary(null);
     setServerSummaryError(false);
+    setRegistryBreakdown(null);
+    setRegistryBreakdownError(false);
     void loadPropertyData(controller.signal)
       .then((value) => {
         if (controller.signal.aborted) return;
@@ -171,6 +203,13 @@ export default function PropertyExplorer() {
             })
             .catch(() => {
               if (!controller.signal.aborted) setServerSummaryError(true);
+            });
+          void loadRegistryBreakdown(controller.signal)
+            .then((breakdown) => {
+              if (!controller.signal.aborted) setRegistryBreakdown(breakdown);
+            })
+            .catch(() => {
+              if (!controller.signal.aborted) setRegistryBreakdownError(true);
             });
         }
         return fetch(value.configuration.boundary_url, {
@@ -551,6 +590,52 @@ export default function PropertyExplorer() {
               )}
             </section>
           )}
+          {data.configuration.gis_enabled && (
+            <section
+              className="panel"
+              aria-label="Recorded GIS registry breakdown"
+            >
+              <h2>Recorded registry breakdown</h2>
+              <p className="muted">
+                Counts use each record's stored classification or purok label,
+                including Not recorded. They do not classify boundaries or share
+                one database snapshot. Property counts include all housing
+                units; household and family counts use active records, and
+                resident counts exclude archived profiles.
+              </p>
+              {registryBreakdown ? (
+                <>
+                  <CountBreakdown
+                    title="Property classifications"
+                    rows={registryBreakdown.property_types}
+                  />
+                  <CountBreakdown
+                    title="Properties by recorded purok"
+                    rows={registryBreakdown.property_puroks}
+                  />
+                  <CountBreakdown
+                    title="Households by recorded purok"
+                    rows={registryBreakdown.household_puroks}
+                  />
+                  <CountBreakdown
+                    title="Families by recorded household purok"
+                    rows={registryBreakdown.family_puroks}
+                  />
+                  <CountBreakdown
+                    title="Resident profiles by recorded purok"
+                    rows={registryBreakdown.resident_puroks}
+                  />
+                </>
+              ) : registryBreakdownError ? (
+                <p role="status">
+                  Registry breakdown unavailable. Check permissions or
+                  connection; no counts were inferred.
+                </p>
+              ) : (
+                <p role="status">Loading recorded registry breakdown...</p>
+              )}
+            </section>
+          )}
           {data.locationError && (
             <p role="alert">
               Location revisions could not be read. Coverage is unknown; no
@@ -581,10 +666,11 @@ export default function PropertyExplorer() {
           <details className="panel">
             <summary>Unavailable geographic datasets and metrics</summary>
             <p>
-              Purok boundaries and classifications, building footprints, road
-              layers, outside/near-boundary counts and purok-level
-              household/family/resident statistics are unavailable until
-              reviewed data and authoritative GIS contracts exist.
+              Official purok boundaries, building footprints, road layers,
+              outside/near-boundary counts and geofence-derived statistics are
+              unavailable until reviewed data and authoritative spatial
+              validation exist. The recorded-purok counts above are labels in
+              staff records, not polygon classifications.
             </p>
             <p>
               Official area:{" "}
@@ -708,6 +794,30 @@ export default function PropertyExplorer() {
                   ))}
                 </select>
               </label>
+              <label>
+                Recorded property purok
+                <select
+                  value={filters.purok}
+                  onChange={(e) =>
+                    setFilters({ ...filters, purok: e.target.value })
+                  }
+                >
+                  <option value="all">All recorded puroks</option>
+                  {[
+                    ...new Set(
+                      properties.map(
+                        (row) => row.purok_sitio?.trim() || "Not recorded",
+                      ),
+                    ),
+                  ]
+                    .sort((a, b) => a.localeCompare(b))
+                    .map((label) => (
+                      <option key={label} value={label}>
+                        {label}
+                      </option>
+                    ))}
+                </select>
+              </label>
               <button
                 onClick={() => {
                   if (map && boundary)
@@ -827,6 +937,9 @@ export default function PropertyExplorer() {
                   </p>
                   <p>House number: {selected.house_number || "Not recorded"}</p>
                   <p>Address: {selected.address_text || "Not recorded"}</p>
+                  <p>
+                    Recorded purok: {selected.purok_sitio || "Not recorded"}
+                  </p>
                   <p>Location: {selected.locationState}</p>
                   {selected.location && (
                     <p>

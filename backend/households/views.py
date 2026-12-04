@@ -147,7 +147,14 @@ class HousingUnitViewSet(RecordedByViewSet):
     serializer_class = HousingUnitSerializer
     queryset = HousingUnit.objects.all()
     filterset_fields = ("is_active",)
-    search_fields = ("reference", "label", "house_number", "address_text", "property_type")
+    search_fields = (
+        "reference",
+        "label",
+        "house_number",
+        "address_text",
+        "purok_sitio",
+        "property_type",
+    )
     ordering_fields = ("label", "created_at", "updated_at")
     ordering = ("label",)
 

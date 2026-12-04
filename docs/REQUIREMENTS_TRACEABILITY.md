@@ -245,8 +245,9 @@ unavailable until their source workflows and permissions are approved.
 
 2026-11-22 GIS UI increment (GIS-001..008): linked housing-unit map coverage,
 directory search and active-status filtering are derived from the existing
-database map response; a purok filter remains blocked by absent authoritative
-purok data. Existing household-to-map and marker-to-household navigation is
+database map response. A recorded housing-unit purok filter and protected
+registry breakdown were added 2026-12-04; geographic purok classification
+still requires an approved boundary layer. Existing household-to-map and marker-to-household navigation is
 covered by `navigation.test.tsx`.
 
 2026-11-22 Household registry increment (PRO-004..009): database-only household
@@ -266,7 +267,16 @@ attributes remain unavailable; occupancy history remains preserved.
 aggregate and exports aggregate-only CSV. A read-only audit endpoint and
 filterable Activity Log expose action/record identifiers to staff with explicit
 audit-view permission, without returning event metadata. Family and 4Ps counts
-and purok summaries still require source APIs and approved definitions.
+and geographic purok summaries still require approved source data and definitions.
+
+2026-12-04 GIS dashboard increment (GIS-005..008, PRO-006..009): housing units
+have an optional staff-recorded purok label with an additive migration. A
+protected API counts all properties by classification and their own recorded
+purok, active households and families by household purok, and non-archived
+resident profiles by their own purok. The property map filters its loaded units
+by recorded property purok. Blank labels remain Not recorded. These live
+queries do not form an atomic snapshot or infer geographic membership. Native
+PostGIS integration and official geofence metrics remain pending.
 
 2026-11-22 community-record continuation: the staff Residents route excludes
 session-only samples while retaining existing database create/edit support.

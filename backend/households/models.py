@@ -91,6 +91,7 @@ class HousingUnit(RecordedByModel):
     label = models.CharField(max_length=150)
     house_number = models.CharField(max_length=50, blank=True, default="")
     address_text = models.CharField(max_length=500, blank=True)
+    purok_sitio = models.CharField(max_length=150, blank=True, default="")
     property_type = models.CharField(
         max_length=30,
         choices=(

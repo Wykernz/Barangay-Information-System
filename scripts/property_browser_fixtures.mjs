@@ -106,6 +106,16 @@ export function propertyFixture(path, query) {
       review: 0,
       mapping_percent: 67,
     };
+  if (path === "/api/v1/housing-locations/registry-breakdown/")
+    return {
+      generated_at: "2026-12-04T00:00:00Z",
+      snapshot_consistent: false,
+      property_types: { "Private home": 3 },
+      property_puroks: { "Not recorded": 3 },
+      household_puroks: { "Not recorded": 2 },
+      family_puroks: {},
+      resident_puroks: {},
+    };
   let results = [];
   if (path === "/api/v1/housing-units/") results = units;
   if (path === "/api/v1/gis/households/" || path === "/api/v1/households/")

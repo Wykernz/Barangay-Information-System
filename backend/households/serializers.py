@@ -75,6 +75,7 @@ class HousingUnitSerializer(serializers.ModelSerializer):
             "label",
             "house_number",
             "address_text",
+            "purok_sitio",
             "property_type",
             "is_active",
             "created_at",
