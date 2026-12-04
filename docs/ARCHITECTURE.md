@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-04 offline/mobile decision: when offline record storage is implemented,
+it must expire within seven days and purge on expiry. Revoked staff access must
+purge local records on the next successful connection; no offline revocation can
+be guaranteed before reconnection. An app PIN guards an encrypted IndexedDB
+read-only registry copy; the system screen lock is a managed-device condition.
+The worker still caches public assets only and never caches protected API
+responses. iPhone standalone metadata is present; native Safari acceptance is
+pending. See `OFFLINE_RECORDS.md`.
+
 2026-12-04 GIS loading: the workspace uses React lazy routes for the map and
 property explorer with a visible loading status. Vite emits separate map chunks;
 the service worker still precaches public application assets for offline shell

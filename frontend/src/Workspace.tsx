@@ -45,7 +45,9 @@ const PropertyExplorer = lazy(() => import("./features/gis/PropertyExplorer"));
 
 function GisRoute({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<p role="status">Loading map...</p>}>{children}</Suspense>
+    <Suspense fallback={<p role="status">Loading map...</p>}>
+      {children}
+    </Suspense>
   );
 }
 

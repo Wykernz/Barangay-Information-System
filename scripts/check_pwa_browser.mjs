@@ -17,8 +17,10 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsOnly = process.argv.includes("--icons-only");
 const responsive = process.argv.includes("--responsive");
+const offlineRecords = process.argv.includes("--offline-records");
 const propertyMode = process.argv.includes("--properties");
 let propertyWrites = 0;
+let sessionRevoked = false;
 const syntheticHousehold = "00000000-0000-4000-8000-000000000001";
 const syntheticOverview = {
   as_of: "2026-11-30",
@@ -87,7 +89,12 @@ const server = createServer(async (request, response) => {
         );
         return;
       }
-      if (responsive) {
+      if (responsive || offlineRecords) {
+        if (sessionRevoked && path === "/api/v1/session/") {
+          response.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+          response.end(JSON.stringify({ detail: "Synthetic revoked staff session" }));
+          return;
+        }
         const results =
           path === "/api/v1/households/"
             ? [
@@ -105,6 +112,8 @@ const server = createServer(async (request, response) => {
                   purok_sitio: "",
                 },
               ]
+            : path === "/api/v1/residents/"
+              ? [{ id: "00000000-0000-4000-8000-000000000003", reference: "RS-SYNTHETIC", given_name: "Synthetic", family_name: "Resident", purok: "Synthetic Purok", verification_status: "verified", created_at: "2026-12-04" }]
             : path === "/api/v1/families/"
               ? [
                   {
@@ -555,6 +564,67 @@ try {
     console.log(
       "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
     );
+  } else if (offlineRecords) {
+    await command("Network.enable");
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(
+      () => evaluate("!!document.querySelector('[aria-label=\"Offline records\"]')"),
+      "offline preparation panel",
+    );
+    await evaluate(`(() => {
+      const form = document.querySelector('[aria-label="Offline records"] form');
+      form.querySelector('input[type=checkbox]').click();
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button[type=submit]').click();
+    })()`);
+    await eventually(
+      () => evaluate("document.body.textContent.includes('Offline read-only copy saved: 1 residents and 1 households.')"),
+      "encrypted offline copy saved",
+    );
+    assert.equal(await evaluate(`new Promise((done) => {
+      const request = indexedDB.open('bims-offline-vault');
+      request.onsuccess = () => {
+        const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
+        get.onsuccess = () => done(JSON.stringify(get.result).includes('Synthetic Resident'));
+      };
+    })`), false, "IndexedDB must not contain plaintext registry names");
+    await evaluate("navigator.serviceWorker.ready.then(() => true)");
+    await eventually(() => evaluate("!!navigator.serviceWorker.controller"), "offline shell controller");
+    await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("document.body.textContent.includes('Offline staff records')"), "offline PIN screen");
+    assert.equal(await evaluate("document.body.textContent.includes('Synthetic Resident')"), false);
+    await evaluate(`(() => {
+      const form = Array.from(document.querySelectorAll('form')).find(el => el.textContent.includes('Offline app PIN'));
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '87654321');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('PIN is incorrect')"), "wrong PIN denied");
+    assert.equal(await evaluate("document.body.textContent.includes('Synthetic Resident')"), false);
+    await evaluate(`(() => {
+      const form = Array.from(document.querySelectorAll('form')).find(el => el.textContent.includes('Offline app PIN'));
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Synthetic Resident')"), "PIN-unlocked resident list");
+    assert.ok(await evaluate("document.body.textContent.includes('Synthetic household with a longer label')"));
+    sessionRevoked = true;
+    await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await eventually(() => evaluate("!!document.querySelector('#username')"), "revoked session login");
+    assert.equal(await evaluate(`new Promise((done) => {
+      const request = indexedDB.open('bims-offline-vault');
+      request.onsuccess = () => {
+        const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
+        get.onsuccess = () => done(get.result === undefined);
+      };
+    })`), true, "revocation must erase the local copy");
+    console.log("PASS: explicit synthetic encrypted copy, offline PIN unlock, no plaintext IndexedDB names, and erase after online revocation.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {
@@ -802,7 +872,7 @@ try {
     );
     assert.equal(
       await evaluate(
-        "document.body.textContent.includes('Offline record collection and synchronization are not enabled yet.')",
+        "document.body.textContent.includes('Offline edits and synchronization are not enabled.')",
       ),
       true,
     );

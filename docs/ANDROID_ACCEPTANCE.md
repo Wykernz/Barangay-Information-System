@@ -2,8 +2,9 @@
 
 2026-12-03. Target: Android Chrome on a physical phone. Status: **pending**.
 The responsive browser checks at 320/390/768/1280px passed; they do not replace
-physical-phone testing. iOS Safari acceptance is also pending because an iPhone
-is not currently available.
+physical-phone testing. The user confirmed on 2026-12-04 that both Android and
+iPhone are required acceptance targets; the iPhone procedure is in
+`IOS_ACCEPTANCE.md`.
 
 Prerequisites: a trusted HTTPS LAN origin that opens on the phone, a synthetic
 staff test account with the necessary permissions, GIS/PostGIS enabled, and
@@ -26,9 +27,12 @@ in the test report.
 6. Save one synthetic unverified revision, reload, and confirm its location and
    provenance remain visible. Correct it once, then check the old revision is
    still in history. Verify only through an authorized account.
-7. Disconnect the network. Confirm the app shell can open but staff records and
-   unsent field changes are not represented as available offline. Reconnect and
-   confirm the readiness indicator recovers.
+7. With a screen lock enabled, explicitly prepare a synthetic resident and
+   household list using an app PIN. Disconnect and reopen the app. Confirm the
+   list is hidden until PIN unlock, is read-only, and locks when backgrounded.
+   Confirm offline edits and unsent field changes are unavailable. Reconnect
+   and confirm the readiness indicator recovers. Repeat with a revoked
+   synthetic session and confirm the copy is erased on reconnect.
 
 Record device model, Android/Chrome versions, test date, the selected synthetic
 record reference, each step's pass/fail and any error text. No screenshots of

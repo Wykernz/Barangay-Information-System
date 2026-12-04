@@ -1,5 +1,16 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-04 P8.2/P10.3 decision: the user approved a seven-day maximum for
+offline resident/household data, expiry clearing, and revocation on the next
+connection; both iPhone and Android require physical acceptance. The unlock
+method is an app PIN plus a managed phone screen lock. Staff can explicitly
+prepare an AES-GCM encrypted, seven-day, read-only resident/household list;
+offline collection and sync remain absent. `IOS_ACCEPTANCE.md` documents the
+iPhone run; Apple standalone metadata supports installation. Official boundary
+data and HTTPS LAN target remain unavailable. Overall moves 64% -> 66%
+(25.5 -> 26.5/40): P8.1 0 -> 0.5 and P8.2 0 -> 0.5. P3.4 remains partial
+because the sync center is absent.
+
 2026-12-04 P3.3/GIS UI performance: the two GIS workspace routes now load on
 navigation, with a loading status while their code arrives. The production
 entry JavaScript falls from about 738 kB to 536 kB minified in the local build.

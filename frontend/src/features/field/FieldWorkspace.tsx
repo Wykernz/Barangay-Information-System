@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
+import { OfflinePreparation } from "../../pwa/OfflineRecords";
 
 type FieldOverview = {
   as_of: string;
@@ -36,18 +37,20 @@ export default function FieldWorkspace() {
         className="panel field-availability"
         aria-label="Field availability"
       >
-        <summary>Current availability · Online records only</summary>
+        <summary>Current availability · Limited offline records</summary>
         <p>
-          <strong>Online records only.</strong> A reachable barangay server and
-          staff session are required to view or save records.
+          A reachable barangay server and staff session are required to edit
+          records. A PIN-protected resident and household list can be prepared
+          for read-only offline viewing.
         </p>
         <p>
           The housing map can propose a one-time device position for an online
           property draft. Staff must review and explicitly save it. Offline
           survey collection and synchronization are not enabled yet. No
-          downloaded records or pending-operation queue are available.
+          pending-operation queue is available.
         </p>
       </details>
+      <OfflinePreparation />
       {query.isPending && <p role="status">Loading database summary…</p>}
       {query.isError && (
         <section className="panel" role="alert">

@@ -5,13 +5,16 @@ HTTPS LAN deployment. Phase 2 now provides an installable shell with offline
 fallback and safe updates; see [PWA_FOUNDATION.md](PWA_FOUNDATION.md) for build,
 preview and installation commands. Current development commands below do not
 enable offline collection/sync or establish production LAN access. See
-[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (64% estimated upgrade
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (66% estimated upgrade
 implementation coverage; Phase 5 75%, Phase 6 88%, Phase 7 38%, Phase 10 50%; official boundary/spatial acceptance and
 field/sync completion pending). [RESPONSIVE_PHASE3.md](RESPONSIVE_PHASE3.md)
 describes the online Field workspace and responsive browser checks.
 For a future private HTTPS LAN rollout, use
 [DEPLOYMENT_PREFLIGHT.md](DEPLOYMENT_PREFLIGHT.md). Android phone testing steps
-are in [ANDROID_ACCEPTANCE.md](ANDROID_ACCEPTANCE.md); iOS remains pending.
+are in [ANDROID_ACCEPTANCE.md](ANDROID_ACCEPTANCE.md); iPhone testing steps are
+in [IOS_ACCEPTANCE.md](IOS_ACCEPTANCE.md). Limited read-only offline registry
+copy behavior and its device-policy limits are in
+[OFFLINE_RECORDS.md](OFFLINE_RECORDS.md).
 The authenticated `/api/v1/readiness/` route checks the primary database and
 returns only `ready` or `unavailable`; the PWA connection indicator uses it.
 Run focused backend tests with `.\scripts\python.cmd scripts/test_backend.py

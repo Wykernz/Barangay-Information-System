@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Workspace from "./Workspace";
 import HealthWorkspace from "./HealthWorkspace";
 import { api, getSession, signIn } from "./api";
+import { clearOfflineSnapshot } from "./pwa/offlineVault";
+import { OfflineRecords } from "./pwa/OfflineRecords";
 
 function Login() {
   const queryClient = useQueryClient();
@@ -85,45 +87,75 @@ export default function App() {
     refetchOnWindowFocus: false,
   });
   const [logoutError, setLogoutError] = useState("");
+  const [browserOnline, setBrowserOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const revalidate = () => {
+      if (navigator.onLine && !document.hidden) void session.refetch();
+    };
+    const offline = () => setBrowserOnline(false);
+    const online = () => {
+      setBrowserOnline(true);
+      revalidate();
+    };
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    document.addEventListener("visibilitychange", revalidate);
+    const interval = window.setInterval(revalidate, 60000);
+    return () => {
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+      document.removeEventListener("visibilitychange", revalidate);
+      window.clearInterval(interval);
+    };
+  }, [session.refetch]);
   if (session.isPending)
     return (
       <main className="status" role="status">
         Connecting to your barangay workspace…
       </main>
     );
-  if (session.isError)
+  if (session.isError || session.isRefetchError || !browserOnline)
     return (
-      <main className="status">
-        <h1>Cannot reach the staff service</h1>
-        <p>
-          The interface is running, but the API could not complete the request.
-        </p>
-        {import.meta.env.DEV && (
-          <section>
-            <h2>Start the backend</h2>
-            <p>In another terminal at the repository root, run:</p>
-            <pre>
-              <code>
-                {
-                  ".\\scripts\\python.cmd scripts/dev.py runserver 127.0.0.1:8000"
-                }
-              </code>
-            </pre>
-            <p>
-              If setup reports a PostgreSQL or missing environment error, follow
-              docs/RUNNING.md. The database must be available before signing in.
-            </p>
-          </section>
-        )}
-        <button disabled={session.isFetching} onClick={() => session.refetch()}>
-          {session.isFetching ? "Connecting…" : "Try again"}
-        </button>
-      </main>
+      <>
+        <section className="status">
+          <h1>Cannot reach the staff service</h1>
+          <p>
+            The interface is running, but the API could not complete the
+            request.
+          </p>
+          {import.meta.env.DEV && (
+            <section>
+              <h2>Start the backend</h2>
+              <p>In another terminal at the repository root, run:</p>
+              <pre>
+                <code>
+                  {
+                    ".\\scripts\\python.cmd scripts/dev.py runserver 127.0.0.1:8000"
+                  }
+                </code>
+              </pre>
+              <p>
+                If setup reports a PostgreSQL or missing environment error,
+                follow docs/RUNNING.md. The database must be available before
+                signing in.
+              </p>
+            </section>
+          )}
+          <button
+            disabled={session.isFetching}
+            onClick={() => session.refetch()}
+          >
+            {session.isFetching ? "Connecting…" : "Try again"}
+          </button>
+        </section>
+        <OfflineRecords />
+      </>
     );
   if (!session.data) return <Login />;
   async function logout() {
     setLogoutError("");
     try {
+      await clearOfflineSnapshot();
       await api.get("auth/csrf/");
       await api.post("auth/logout/");
       client.clear();

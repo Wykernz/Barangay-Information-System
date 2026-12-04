@@ -1,5 +1,14 @@
 # Requirements and Architecture Decision Register
 
+2026-12-04 device and offline-policy update: the user requires both iPhone and
+Android acceptance. Offline resident/household data may remain on an authorized
+staff phone for at most seven days; clear it on expiry and apply staff revocation
+at the next connection. Staff must use a phone screen lock and an app PIN. The
+PWA enforces the PIN but cannot verify the operating-system screen lock, which
+requires device management. Staff explicitly prepare a limited encrypted,
+read-only list. The approved boundary file and HTTPS LAN host are not available
+yet. See `OFFLINE_RECORDS.md`.
+
 2026-12-04 GIS loading continuation: load the two GIS routes on demand so the
 initial staff workspace does not parse their map modules before navigation.
 Keep the PWA's existing public-shell precache behavior and its prohibition on

@@ -12,7 +12,8 @@ const shellLabels: Record<ShellState, string> = {
   unsupported:
     "Installation needs a supported browser and a trusted HTTPS connection.",
   preparing: "Preparing BIMS for offline opening…",
-  ready: "BIMS can open offline. Staff records require the server.",
+  ready:
+    "BIMS can open offline. Prepared resident and household lists require your app PIN.",
   update:
     "An update is ready. Finish your work, then close all BIMS tabs and reopen the app.",
   failed: "The application shell could not update. Reconnect and check again.",
@@ -143,8 +144,9 @@ export default function PwaStatus() {
           </p>
         )}
         <p>
-          Offline record collection and synchronization are not enabled yet. No
-          staff records are downloaded for offline use.
+          Staff can explicitly prepare a seven-day, PIN-protected read-only
+          resident and household list in Field workspace. Offline edits and
+          synchronization are not enabled.
         </p>
         {installError && <p role="alert">{installError}</p>}
         <button type="button" onClick={() => void worker.current?.check()}>

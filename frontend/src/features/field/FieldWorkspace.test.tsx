@@ -41,7 +41,7 @@ test("field summary uses the protected database aggregate without invented sync 
   ).toBeTruthy();
   expect(
     screen.getByText(
-      /Offline survey collection and synchronization are not enabled yet/,
+      /survey collection and synchronization are not enabled yet/,
     ),
   ).toBeTruthy();
   expect(api.get).toHaveBeenCalledWith("overview/");

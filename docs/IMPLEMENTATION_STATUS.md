@@ -2,6 +2,30 @@
 
 Updated: 2026-12-04 (Asia/Manila).
 
+2026-12-04 mobile target and offline policy: both iPhone and Android now require
+physical acceptance. Staff offline resident/household data has a user-approved
+seven-day maximum, expiry purge and revocation at next connection. The offline
+unlock method is an app PIN plus a managed phone screen lock. Staff can
+explicitly prepare a minimal encrypted, read-only copy. Expiry, sign-out and
+online session revalidation remove it. Apple standalone metadata and an iPhone
+acceptance checklist were added. This raises P8.1 0 -> 0.5 and P8.2 0 -> 0.5:
+**66% (26.5/40), change +1 point**. P3.4 remains partial without a sync
+center. Offline writes/sync,
+physical-device acceptance, approved boundary data and trusted HTTPS LAN
+deployment remain pending.
+Validation for this increment: `npm.cmd run typecheck`, 217 Vitest tests,
+`npx.cmd vite build --configLoader runner`, synthetic Edge PWA shell,
+responsive, property and encrypted-offline/revocation flows, Django check,
+migration consistency, Ruff, OpenAPI validation, and 14 pure backend tests
+passed. The full backend suite stops at PostgreSQL `CREATE DATABASE
+test_bims_dev` permission denial. `check --deploy` reports five warnings from
+development settings. Repository-wide Prettier fails only on the unrelated
+local whitespace edit in `PropertyExplorer.test.tsx`; all files in this
+increment pass targeted Prettier. `npm.cmd run build` cannot load Vite's default
+config bundle under this sandbox; `npx.cmd vite build --configLoader runner`
+passes. The frontend has no lint script. Native
+iPhone/Android acceptance, offline writes/sync and LAN rollout remain open.
+
 2026-12-04 GIS routes now load on navigation. The local minified entry chunk
 decreased from about 738 kB to 536 kB, with separate map and property chunks.
 The public PWA shell still precaches application assets. This is a performance
@@ -20,10 +44,10 @@ The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 64% (25.5/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 66% (26.5/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
-**Phase 3 responsive interface: 88% (3.5/4); field/sync screens remain partial.**
+**Phase 3 responsive interface: 88% (3.5/4); sync center remains absent.**
 **Phase 4 GIS interface/dashboard: 75% (3/4); official data and dedicated spatial contracts remain pending.**
 
 **Phase 5 models/APIs: 75% (3/4); native spatial acceptance pending.**
@@ -35,6 +59,7 @@ timeout, numeric accuracy and stale/exception handling in the property editor.
 Synthetic tests cover failure and manual fallback; physical Android/iOS and
 survey-accuracy acceptance remain pending. Overall moves 61% -> 63%
 (24.5 -> 25/40). The same browser exception guard covers view-only positioning.
+**Phase 8 offline data/maps: 38% (1.5/4); read-only encrypted list and local layers, with collection/sync pending.**
 **Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
 **Phase 9 synchronization: 13% (0.5/4); online conflict review only.**
 
@@ -97,14 +122,14 @@ Tests, devices and production acceptance are reported separately below.
 |---|---|---:|---|
 | 1 Inspection/planning | P1.1 repository/tool inventory 1; P1.2 domain/API map 1; P1.3 phased file plan 1; P1.4 risks/acceptance gates 1 | 4/4 | `OFFLINE_GIS_PHASE1.md`; source inspection and validation inventory |
 | 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
-| 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 0.5 | 3.5/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`; synthetic authenticated browser checks at 320/390/768/1280px and navigation/form tests. Field workspace/status available; sync center and actual-device acceptance remain pending |
+| 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 0.5 | 3.5/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`, `OfflineRecords.tsx`; synthetic authenticated browser checks at 320/390/768/1280px and encrypted read-only offline list test. Sync center and actual-device acceptance remain pending |
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
 | 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 1.5/4 | Existing map selection and coordinate validation; one-time browser GPS proposes an unverified draft with reported accuracy, permission/timeout/invalid/stale/exception handling and no autosave. Offline preview, official uncertainty validation and Polygon/MultiPolygon workflow remain absent |
-| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0; P8.2 offline authorization/device handling 0; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 0.5/4 | Static boundary and configured licensed local XYZ serving; Phase 2 provides the offline shell; no downloaded record store or packaged map dataset |
+| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 1.5/4 | Explicit encrypted read-only resident/household list with seven-day expiry, PIN, session revocation purge, and limited fields; static boundary and configured licensed local XYZ serving. Device screen-lock enforcement, native acceptance, offline writes and packaged map dataset remain pending |
 | 9 Synchronization | P9.1 durable operation queue 0; P9.2 idempotent upload/version transactions 0; P9.3 retries/reachability 0; P9.4 conflict review/center 0.5 | 0.5/4 | Protected online 409 property-location comparison shows current versus proposed points and requires explicit discard/refresh. There is no offline queue, upload protocol, merge or sync center |
-| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; offline authorization remains pending |
+| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; native offline authorization acceptance remains pending |
 
 ## Validation and change history
 
@@ -135,6 +160,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-03 | 60%; 24/40 | 61%; 24.5/40; Phase 10 50% | Opt-in trusted HTTPS proxy header, private-LAN preflight and Android acceptance procedure added. Four synthetic preflight/security tests and sequential browser checks pass. No live deployment or phone sign-off. |
 | 2026-12-03 | 61%; 24.5/40 | 63%; 25/40; Phase 7 38% | Property GPS request path now handles denial, timeout, invalid data, stale callbacks and immediate browser exceptions with manual fallback. Physical-device and official GIS acceptance remain pending. |
 | 2026-12-04 | 63%; 25/40 | 64%; 25.5/40; Phase 9 13% | Protected current housing-location comparison after 409 shows server versus proposed point, preserves unavailable/duplicate states and requires explicit discard/refresh; offline sync remains absent. See `GIS_CONFLICT_REVIEW.md`. |
+| 2026-12-04 | 64%; 25.5/40 | 66%; 26.5/40; Phase 8 38% | Explicit encrypted read-only resident/household list with seven-day expiry, PIN, lock-on-background and purge after sign-out or revoked session at reconnection. Synthetic browser and cryptographic tests pass; native device, offline writes and sync remain pending. See `OFFLINE_RECORDS.md`. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation
