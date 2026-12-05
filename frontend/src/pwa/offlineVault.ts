@@ -1,4 +1,8 @@
 import type { RecordRow } from "../demo/catalog";
+import {
+  prepareLocationCommand,
+  type PendingLocationCommand,
+} from "./locationCommand";
 
 const DATABASE = "bims-offline-vault";
 const STORE = "snapshots";
@@ -8,6 +12,8 @@ export const MAX_OFFLINE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export type OfflineSnapshot = {
   residents: RecordRow[];
   households: RecordRow[];
+  housingUnits?: RecordRow[];
+  queuedLocations?: PendingLocationCommand[];
 };
 type Envelope = {
   key: string;
@@ -55,12 +61,15 @@ export async function sealSnapshot(
   pin: string,
   snapshot: OfflineSnapshot,
   now = Date.now(),
+  expiry = now + MAX_OFFLINE_AGE_MS,
 ): Promise<Envelope> {
   if (!owner || !validOfflinePin(pin))
     throw new Error("An eight-digit PIN is required.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const expiresAt = now + MAX_OFFLINE_AGE_MS;
+  const expiresAt = expiry;
+  if (snapshotExpired(expiresAt, now) || expiresAt > now + MAX_OFFLINE_AGE_MS)
+    throw new Error("Offline expiry is invalid.");
   const key = await keyFromPin(pin, salt);
   const payload = new TextEncoder().encode(JSON.stringify(snapshot));
   const aad = new TextEncoder().encode(`${owner}:${expiresAt}`);
@@ -173,6 +182,7 @@ function sameEnvelope(left: Envelope | undefined, right: Envelope): boolean {
 async function updateIfCurrent(
   expected: Envelope,
   failedAttempts: number | null,
+  replacement?: Envelope,
 ): Promise<boolean> {
   const db = await database();
   try {
@@ -190,7 +200,7 @@ async function updateIfCurrent(
         }
         if (!matched) return;
         if (failedAttempts === null) store.delete(KEY);
-        else store.put({ ...current, failedAttempts });
+        else store.put(replacement ?? { ...current, failedAttempts });
       };
       tx.oncomplete = () => resolve(matched);
       tx.onerror = () => reject(tx.error);
@@ -199,6 +209,83 @@ async function updateIfCurrent(
   } finally {
     db.close();
   }
+}
+
+function validateLocationCommand(
+  command: PendingLocationCommand,
+): PendingLocationCommand {
+  const validated = prepareLocationCommand({
+    operationId: command.operation_id,
+    housingUnit: command.housing_unit,
+    expectedLocation: command.expected_location,
+    longitude: command.coordinates[0],
+    latitude: command.coordinates[1],
+    source: command.source,
+    collectionMethod: command.collection_method,
+    accuracy: command.accuracy_m ?? "",
+    queuedAt: command.queued_at,
+  });
+  if (command.source_crs !== "EPSG:4326")
+    throw new Error("Only WGS84 location commands may be queued.");
+  return validated;
+}
+
+async function replaceSnapshot(
+  original: Envelope,
+  pin: string,
+  snapshot: OfflineSnapshot,
+): Promise<void> {
+  const now = Date.now();
+  const replacement = await sealSnapshot(
+    original.owner,
+    pin,
+    snapshot,
+    now,
+    original.expiresAt,
+  );
+  replacement.createdAt = original.createdAt;
+  if (!(await updateIfCurrent(original, 0, replacement)))
+    throw new Error("Offline copy changed. Unlock it again.");
+}
+
+export async function queueLocationCommand(
+  pin: string,
+  command: PendingLocationCommand,
+): Promise<void> {
+  const original = await readEnvelope();
+  if (!original)
+    throw new Error("Prepare an offline copy before collecting locations.");
+  const snapshot = await unlockOfflineSnapshot(pin);
+  const validated = validateLocationCommand(command);
+  if (
+    snapshot.queuedLocations?.some(
+      (item) => item.operation_id === validated.operation_id,
+    )
+  )
+    throw new Error("Location operation is already queued.");
+  await replaceSnapshot(original, pin, {
+    ...snapshot,
+    queuedLocations: [...(snapshot.queuedLocations ?? []), validated],
+  });
+}
+
+export async function removeQueuedLocation(
+  pin: string,
+  operationId: string,
+): Promise<void> {
+  const original = await readEnvelope();
+  if (!original) throw new Error("Offline copy is unavailable.");
+  const snapshot = await unlockOfflineSnapshot(pin);
+  if (
+    !snapshot.queuedLocations?.some((item) => item.operation_id === operationId)
+  )
+    throw new Error("Queued location is unavailable.");
+  await replaceSnapshot(original, pin, {
+    ...snapshot,
+    queuedLocations: snapshot.queuedLocations.filter(
+      (item) => item.operation_id !== operationId,
+    ),
+  });
 }
 
 export async function clearOfflineSnapshot(): Promise<void> {
@@ -235,6 +322,20 @@ export async function saveOfflineSnapshot(
   pin: string,
   snapshot: OfflineSnapshot,
 ): Promise<void> {
+  const current = await readEnvelope();
+  if (current && !snapshotExpired(current.expiresAt)) {
+    if (current.owner !== owner)
+      throw new Error("Remove the other staff account's offline copy first.");
+    const existing = await unlockOfflineSnapshot(pin);
+    if (existing.queuedLocations?.length)
+      throw new Error(
+        "Review queued locations before replacing this offline copy.",
+      );
+    const replacement = await sealSnapshot(owner, pin, snapshot);
+    if (!(await updateIfCurrent(current, 0, replacement)))
+      throw new Error("Offline copy changed during preparation. Try again.");
+    return;
+  }
   await writeEnvelope(await sealSnapshot(owner, pin, snapshot));
 }
 

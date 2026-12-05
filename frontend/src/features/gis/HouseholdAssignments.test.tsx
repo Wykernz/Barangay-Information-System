@@ -131,6 +131,9 @@ test("shows persisted assignments and posts member and housing workflow actions"
     }),
   );
 
+  await screen.findByText(/Member assignment saved/);
+  await screen.findByRole("button", { name: "Move household" });
+
   fireEvent.change(screen.getByLabelText("Housing unit"), {
     target: { value: "unit-2" },
   });

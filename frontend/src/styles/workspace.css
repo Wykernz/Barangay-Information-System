@@ -413,7 +413,7 @@ tbody tr:hover {
     flex-direction: column;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .staff-shell > aside {
     height: auto;
     max-height: 60dvh;
@@ -423,7 +423,9 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
   .staff-shell .content {
-    padding: 24px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: 24px max(16px, env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
   }
   .staff-shell nav {
     display: none;

@@ -1,17 +1,30 @@
-# Read-only offline registry copy
+# Encrypted offline registry copy and house-location queue
+
+2026-12-05 update: the user approved storing queued housing-unit IDs and
+coordinates under the same seven-day app-PIN policy. The prepared copy now
+includes minimal housing-unit references when accessible. Staff can collect
+an unverified known WGS84 point while offline, or queue a reviewed property
+pin while the property editor is open. The command keeps its operation UUID,
+expected revision, source and collection time inside the encrypted envelope.
+The original expiry is retained when a command is added or removed. A pending
+command prevents replacement of the copy. After reconnection, Field workspace
+revalidates staff access and supports one-at-a-time manual upload. A confirmed
+success removes the item; a 409 or network failure keeps it. There is no
+automatic retry, background sync, offline map preview or merge policy.
 
 Staff may explicitly prepare a limited resident and household list in the
 Field workspace while signed in and connected to the protected APIs. The app
 requires a browser secure context with Web Crypto before preparing the copy.
-asks staff to confirm that the phone has a system screen lock and set an 8–16
+It asks staff to confirm that the phone has a system screen lock and set an 8–16
 digit app PIN. A PWA cannot inspect or enforce the operating-system screen
 lock, so device management must verify it before use.
 
 The browser stores one AES-GCM encrypted IndexedDB copy per origin, with a
 random salt and IV. PBKDF2-SHA-256 derives the key from the PIN with 600,000
 iterations. The key is not persisted. Only reference, name, purok and status
-fields from the authorized resident and household list APIs are saved. No
-photos, health/complaint records, map points or edits are stored. Five failed
+fields from the authorized resident and household list APIs are saved. The
+approved location queue may also hold minimal housing-unit references and
+unverified coordinates. No photos or health/complaint records are stored. Five failed
 unlock attempts erase the copy. A compromised device can copy browser storage
 and attack a low-entropy PIN offline, so the system screen lock and managed
 device policy remain essential.
@@ -27,13 +40,13 @@ seconds while online. Revocation cannot reach a disconnected phone before it
 reconnects. Offline expiry depends on the phone's clock and cannot defend
 against deliberate clock rollback on a compromised device.
 
-Offline viewing requires the PIN and locks when the page is hidden. It is
-read-only; all writes still require the server. Browser storage may also be
-deleted early by the user, device, or browser. This is not an offline operation
-queue or sync engine.
+Offline viewing requires the PIN and locks when the page is hidden. Resident
+and household lists remain read-only; location writes still require the server.
+Browser storage may also be deleted early by the user, device, or browser.
 
 The synthetic Edge browser check covers encrypted storage, offline PIN unlock,
-purge on online revocation, and immediate foreground expiry. Native
+manual location upload, purge on online revocation, and immediate foreground
+expiry. Native
 iPhone/Android PIN, expiry, reconnect
 and device-loss acceptance remains pending. No real resident data should be
 used before those tests and deployment review.

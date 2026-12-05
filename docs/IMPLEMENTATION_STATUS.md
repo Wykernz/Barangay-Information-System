@@ -2,6 +2,22 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 encrypted house-location collection and manual upload: staff can
+prepare minimal housing-unit references, queue an unverified WGS84 point with
+the app PIN while offline, and review/upload it from Field workspace after
+session revalidation. Commands keep their operation UUID and expected revision;
+failed/409 uploads stay queued, successful uploads are removed, and pending
+commands prevent copy replacement. P8.4 and P9.1 each move 0 -> 0.5:
+**70% (28/40), up 2 points from 68% (27/40)**. Typed offline coordinates
+lack map preview; automatic retry, background sync, native PostGIS and physical
+iPhone/Android acceptance remain pending. Validation: frontend typecheck,
+228 Vitest tests, runner-loader production build and synthetic Edge offline
+collection/upload/expiry/revocation flow passed. A reproducible 768px housing
+overflow was fixed by using the compact shell through 900px; the synthetic
+320/390/768/1280px responsive route check now passes. The full 228-test
+frontend suite passed after a household-assignment test was made to wait for
+its post-save refresh.
+
 2026-12-05 offline policy and vault race hardening: the user approved applying
 the same seven-day encrypted app-PIN policy to queued house coordinates and
 housing-unit IDs. The location queue remains to be built. A delayed PIN unlock
@@ -146,7 +162,7 @@ The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 68% (27/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 70% (28/40 credits).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 88% (3.5/4); sync center remains absent.**
@@ -161,9 +177,9 @@ timeout, numeric accuracy and stale/exception handling in the property editor.
 Synthetic tests cover failure and manual fallback; physical Android/iOS and
 survey-accuracy acceptance remain pending. Overall moves 61% -> 63%
 (24.5 -> 25/40). The same browser exception guard covers view-only positioning.
-**Phase 8 offline data/maps: 38% (1.5/4); read-only encrypted list and local layers, with collection/sync pending.**
+**Phase 8 offline data/maps: 50% (2/4); encrypted registry list and typed house-coordinate collection; map preview/native acceptance pending.**
 **Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
-**Phase 9 synchronization: 25% (1/4); online conflict review and direct-write idempotency only.**
+**Phase 9 synchronization: 38% (1.5/4); encrypted manual queue, direct-write idempotency and online conflict review; automatic retries/merge pending.**
 
 2026-12-04 verification 409 conflicts now compare attempted and current
 revisions with explicit refresh and no automatic re-verification. This extends
@@ -229,8 +245,8 @@ Tests, devices and production acceptance are reported separately below.
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
 | 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 1.5/4 | Existing map selection and coordinate validation; one-time browser GPS proposes an unverified draft with reported accuracy, permission/timeout/invalid/stale/exception handling and no autosave. Offline preview, official uncertainty validation and Polygon/MultiPolygon workflow remain absent |
-| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0 | 1.5/4 | Explicit encrypted read-only resident/household list with seven-day expiry, PIN, session revocation purge, and limited fields; static boundary and configured licensed local XYZ serving. Device screen-lock enforcement, native acceptance, offline writes and packaged map dataset remain pending |
-| 9 Synchronization | P9.1 durable operation queue 0; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0; P9.4 conflict review/center 0.5 | 1/4 | Direct housing-location API uses optional client operation UUID for identical retry and rejects changed/other-user reuse. Protected online 409 comparison requires explicit discard/refresh. There is no offline queue, automatic upload, merge or sync center; native PostGIS acceptance pending |
+| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0.5 | 2/4 | Encrypted resident/household list plus queued housing coordinates and minimal unit references under seven-day PIN/expiry/revocation policy. Offline typed coordinate form survives restart; no offline map preview, packaged map dataset, device enforcement or native acceptance |
+| 9 Synchronization | P9.1 durable operation queue 0.5; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0; P9.4 conflict review/center 0.5 | 1.5/4 | Encrypted queue retains operation UUID/expected revision, manual upload removes only confirmed success, 409 stays queued. No automatic retries, background sync, detailed queued-conflict comparison or native PostGIS acceptance |
 | 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; native offline authorization acceptance remains pending |
 
 ## Validation and change history
@@ -264,6 +280,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-04 | 63%; 25/40 | 64%; 25.5/40; Phase 9 13% | Protected current housing-location comparison after 409 shows server versus proposed point, preserves unavailable/duplicate states and requires explicit discard/refresh; offline sync remains absent. See `GIS_CONFLICT_REVIEW.md`. |
 | 2026-12-04 | 64%; 25.5/40 | 66%; 26.5/40; Phase 8 38% | Explicit encrypted read-only resident/household list with seven-day expiry, PIN, lock-on-background and purge after sign-out or revoked session at reconnection. Synthetic browser and cryptographic tests pass; native device, offline writes and sync remain pending. See `OFFLINE_RECORDS.md`. |
 | 2026-12-04 | 66%; 26.5/40 | 68%; 27/40; Phase 9 25% | Optional operation UUID makes direct location retries idempotent for the original actor and unchanged payload. Changed reuse returns 409. Queue, automatic upload and native integration remain pending. See `GIS_OPERATION_ID.md`. |
+| 2026-12-05 | 68%; 27/40 | 70%; 28/40; Phase 8 50%, Phase 9 38% | Approved encrypted seven-day offline housing-coordinate collection and manual queue/upload. P8.4 and P9.1 become partial; automatic sync, offline map preview, native/mobile acceptance remain pending. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

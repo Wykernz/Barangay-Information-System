@@ -1,5 +1,16 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P8.4/P9.1 manual encrypted queue: `offlineVault.ts` stores optional
+housing-unit references and location commands in the PIN-protected seven-day
+snapshot. `OfflineRecords.tsx` collects typed WGS84 coordinates while offline;
+`PropertyExplorer.tsx` can queue its reviewed pin; `FieldWorkspace.tsx`
+revalidates staff session/owner and uploads one command at a time. The existing
+operation UUID and expected revision survive retries. Confirmed success removes
+the command; 409 or failure leaves it for review. Synthetic Edge collection,
+upload, expiry and revocation passed. P8.4/P9.1 each gain 0.5; overall 70%
+(28/40). Offline map preview, automatic retry, detailed queued-conflict UI,
+native PostGIS and physical-device acceptance remain open.
+
 2026-12-05 P8.2/P9.1 decision and hardening: the user approved the existing
 seven-day encrypted app-PIN policy for queued housing coordinates and
 housing-unit IDs. The durable queue is still absent (P9.1 0). The offline

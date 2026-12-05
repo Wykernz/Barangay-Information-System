@@ -21,6 +21,7 @@ const offlineRecords = process.argv.includes("--offline-records");
 const propertyMode = process.argv.includes("--properties");
 let propertyWrites = 0;
 let sessionRevoked = false;
+let offlineUploadConflicts = 0;
 const syntheticHousehold = "00000000-0000-4000-8000-000000000001";
 const syntheticOverview = {
   as_of: "2026-11-30",
@@ -90,6 +91,12 @@ const server = createServer(async (request, response) => {
         return;
       }
       if (responsive || offlineRecords) {
+        if (offlineRecords && path === "/api/v1/housing-locations/" && request.method === "POST") {
+          offlineUploadConflicts++;
+          response.writeHead(offlineUploadConflicts === 1 ? 409 : 201, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+          response.end(JSON.stringify(offlineUploadConflicts === 1 ? { detail: "Synthetic revision conflict" } : { id: "00000000-0000-4000-8000-000000000005" }));
+          return;
+        }
         if (sessionRevoked && path === "/api/v1/session/") {
           response.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
           response.end(JSON.stringify({ detail: "Synthetic revoked staff session" }));
@@ -114,6 +121,8 @@ const server = createServer(async (request, response) => {
               ]
             : path === "/api/v1/residents/"
               ? [{ id: "00000000-0000-4000-8000-000000000003", reference: "RS-SYNTHETIC", given_name: "Synthetic", family_name: "Resident", purok: "Synthetic Purok", verification_status: "verified", created_at: "2026-12-04" }]
+            : path === "/api/v1/housing-units/"
+              ? [{ id: "00000000-0000-4000-8000-000000000004", reference: "HU-SYNTHETIC", label: "Synthetic house", is_active: true }]
             : path === "/api/v1/families/"
               ? [
                   {
@@ -580,7 +589,7 @@ try {
       form.querySelector('button[type=submit]').click();
     })()`);
     await eventually(
-      () => evaluate("document.body.textContent.includes('Offline read-only copy saved: 1 residents and 1 households.')"),
+      () => evaluate("document.body.textContent.includes('Offline copy saved: 1 residents, 1 households and 1 housing units')"),
       "encrypted offline copy saved",
     );
     assert.equal(await evaluate(`new Promise((done) => {
@@ -614,8 +623,52 @@ try {
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('Synthetic Resident')"), "PIN-unlocked resident list");
     assert.ok(await evaluate("document.body.textContent.includes('Synthetic household with a longer label')"));
+    await evaluate(`(() => {
+      const form = document.querySelector('[aria-label="Offline house location"] form');
+      const set = (selector, value) => { const el = form.querySelector(selector); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); };
+      const unit = form.querySelector('select'); unit.value = '00000000-0000-4000-8000-000000000004'; unit.dispatchEvent(new Event('change', { bubbles: true }));
+      set('input[type=number][min="-90"]', '12.345678');
+      set('input[type=number][min="-180"]', '124.123456');
+      set('input[maxlength="200"]', 'Synthetic field capture');
+      set('input[type=password]', '12345678');
+      form.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Encrypted house location queued')"), "encrypted offline location queued");
+    assert.equal(await evaluate(`new Promise((done) => {
+      const request = indexedDB.open('bims-offline-vault');
+      request.onsuccess = () => {
+        const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
+        get.onsuccess = () => done(JSON.stringify(get.result).includes('124.123456'));
+      };
+    })`), false, "queued coordinates must stay encrypted");
+    await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"]')"), "location sync panel");
+    await evaluate(`(() => {
+      const form = document.querySelector('[aria-label="Offline records"] form');
+      form.querySelector('input[type=checkbox]').click();
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button[type=submit]').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Review queued locations before replacing this offline copy.')"), "pending command prevents copy replacement");
+    await evaluate(`(() => {
+      const panel = document.querySelector('[aria-label="Location sync"]');
+      const pin = panel.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      panel.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Synthetic field capture')"), "queued location reviewed");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict.') && document.body.textContent.includes('Synthetic field capture')"), "conflict leaves location queued");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded.') && document.body.textContent.includes('No queued locations.')"), "queued location uploaded and removed");
+    assert.equal(offlineUploadConflicts, 2, "one conflict and one explicit retry upload");
     sessionRevoked = true;
     await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await command("Page.navigate", { url: `${origin}/field` });
     await eventually(() => evaluate("!!document.querySelector('#username')"), "revoked session login");
     assert.equal(await evaluate(`new Promise((done) => {
       const request = indexedDB.open('bims-offline-vault');
@@ -635,7 +688,7 @@ try {
       pin.dispatchEvent(new Event('input', { bubbles: true }));
       form.querySelector('button[type=submit]').click();
     })()`);
-    await eventually(() => evaluate("document.body.textContent.includes('Offline read-only copy saved: 1 residents and 1 households.')"), "second encrypted copy saved");
+    await eventually(() => evaluate("document.body.textContent.includes('Offline copy saved: 1 residents, 1 households and 1 housing units')"), "second encrypted copy saved");
     await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await command("Page.navigate", { url: `${origin}/field` });
     await eventually(() => evaluate("document.body.textContent.includes('Offline staff records')"), "second offline PIN screen");
@@ -660,7 +713,7 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "foreground expiry must erase the local copy");
-    console.log("PASS: explicit synthetic encrypted copy, offline PIN unlock, no plaintext IndexedDB names, erase after online revocation, and immediate foreground expiry purge.");
+    console.log("PASS: encrypted offline registry and house coordinates, PIN unlock, 409 keeps queued location, explicit retry uploads once, revocation and foreground expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {
@@ -707,7 +760,7 @@ try {
             "loaded household table",
           );
         const size = await evaluate(
-          "({ width: innerWidth, page: document.documentElement.scrollWidth })",
+          "({ width: innerWidth, page: document.documentElement.scrollWidth, overflow: [...document.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map(el => ({ tag: el.tagName, className: typeof el.className === 'string' ? el.className : '', width: Math.round(el.getBoundingClientRect().width) })) })",
         );
         assert.ok(
           size.page <= width + 1 && size.width <= width + 1,
@@ -908,7 +961,7 @@ try {
     );
     assert.equal(
       await evaluate(
-        "document.body.textContent.includes('Offline edits and synchronization are not enabled.')",
+        "document.body.textContent.includes('require manual review')",
       ),
       true,
     );

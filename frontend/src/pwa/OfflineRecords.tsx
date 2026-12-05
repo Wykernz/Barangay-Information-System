@@ -3,6 +3,8 @@ import { getSession } from "../api";
 import { offlinePreparationAvailable } from "./mobileAccess";
 import { loadResidents } from "../features/profiling/residentApi";
 import { loadHouseholds } from "../features/profiling/householdApi";
+import { loadHousingUnits } from "../features/profiling/householdApi";
+import { prepareLocationCommand } from "./locationCommand";
 import type { RecordRow } from "../demo/catalog";
 import {
   clearOfflineSnapshot,
@@ -10,6 +12,7 @@ import {
   saveOfflineSnapshot,
   unlockOfflineSnapshot,
   validOfflinePin,
+  queueLocationCommand,
   type OfflineSnapshot,
 } from "./offlineVault";
 
@@ -62,9 +65,10 @@ export function OfflinePreparation() {
       const session = await getSession();
       if (!session || session.health_only)
         throw new Error("Staff registry access is required.");
-      const [residents, households] = await Promise.all([
+      const [residents, households, housingUnits] = await Promise.all([
         loadResidents(controller.signal),
         loadHouseholds(controller.signal),
+        loadHousingUnits(controller.signal).catch(() => [] as RecordRow[]),
       ]);
       // Revalidate after the read; a revoked session must not create a new copy.
       const current = await getSession();
@@ -77,10 +81,13 @@ export function OfflinePreparation() {
       await saveOfflineSnapshot(session.username, pin, {
         residents: residents.map((row) => selectFields(row, residentFields)),
         households: households.map((row) => selectFields(row, householdFields)),
+        housingUnits: housingUnits.map((row) =>
+          selectFields(row, ["id", "personId"]),
+        ),
       });
       setInfo(await offlineSnapshotInfo());
       setMessage(
-        `Offline read-only copy saved: ${residents.length} residents and ${households.length} households.`,
+        `Offline copy saved: ${residents.length} residents, ${households.length} households and ${housingUnits.length} housing units for location collection.`,
       );
     } catch (error) {
       setMessage(
@@ -106,7 +113,8 @@ export function OfflinePreparation() {
         Save a limited resident and household list for this staff account. A
         device screen lock is required. The copy expires within seven days and
         is removed when access is revoked at the next connection. No photos,
-        health records, map points, or edits are stored.
+        health records or photos are stored. Queued housing coordinates, if
+        collected, stay encrypted under the same seven-day limit.
       </p>
       <form onSubmit={(event) => void prepare(event)}>
         <label>
@@ -214,8 +222,9 @@ export function OfflineRecords() {
     <main className="status">
       <h1>Offline staff records</h1>
       <p>
-        The barangay server is unavailable. This copy is read-only and may be
-        out of date. Reconnect to check your staff access before any changes.
+        The barangay server is unavailable. Resident and household lists are
+        read-only and may be out of date. House coordinates can be queued for
+        review and upload after reconnection.
       </p>
       {!info && <p>No current offline copy is available.</p>}
       {info && !snapshot && (
@@ -247,10 +256,155 @@ export function OfflineRecords() {
           </button>
           <OfflineTable title="Residents" rows={snapshot.residents} />
           <OfflineTable title="Households" rows={snapshot.households} />
+          <OfflineLocationCapture snapshot={snapshot} onQueued={setSnapshot} />
         </>
       )}
       {message && <p role="alert">{message}</p>}
     </main>
+  );
+}
+
+function OfflineLocationCapture({
+  snapshot,
+  onQueued,
+}: {
+  snapshot: OfflineSnapshot;
+  onQueued: (value: OfflineSnapshot) => void;
+}) {
+  const [unit, setUnit] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [source, setSource] = useState("");
+  const [accuracy, setAccuracy] = useState("");
+  const [pin, setPin] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function collect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const command = prepareLocationCommand({
+        operationId: crypto.randomUUID(),
+        housingUnit: unit,
+        expectedLocation: null,
+        longitude: Number(longitude),
+        latitude: Number(latitude),
+        source,
+        collectionMethod: "Offline staff coordinate entry",
+        accuracy,
+        queuedAt: new Date().toISOString(),
+      });
+      await queueLocationCommand(pin, command);
+      onQueued({
+        ...snapshot,
+        queuedLocations: [...(snapshot.queuedLocations ?? []), command],
+      });
+      setPin("");
+      setMessage(
+        "Encrypted house location queued. Reconnect for review and upload; this is not in the database.",
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Location was not queued.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section aria-label="Offline house location">
+      <h2>Collect house coordinates</h2>
+      <p>
+        Select a prepared physical housing unit and enter its known WGS84
+        coordinates. The point is unverified. Existing mapped units may need
+        conflict review during upload.
+      </p>
+      {!snapshot.housingUnits?.length && (
+        <p>No housing units were prepared for offline collection.</p>
+      )}
+      <form onSubmit={(event) => void collect(event)}>
+        <label>
+          Housing unit{" "}
+          <select
+            required
+            value={unit}
+            onChange={(event) => setUnit(event.target.value)}
+          >
+            <option value="">Select a house</option>
+            {snapshot.housingUnits?.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.personId}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Latitude{" "}
+          <input
+            required
+            type="number"
+            min="-90"
+            max="90"
+            step="any"
+            value={latitude}
+            onChange={(event) => setLatitude(event.target.value)}
+          />
+        </label>
+        <label>
+          Longitude{" "}
+          <input
+            required
+            type="number"
+            min="-180"
+            max="180"
+            step="any"
+            value={longitude}
+            onChange={(event) => setLongitude(event.target.value)}
+          />
+        </label>
+        <label>
+          Location source{" "}
+          <input
+            required
+            maxLength={200}
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+          />
+        </label>
+        <label>
+          Accuracy in metres, if known{" "}
+          <input
+            type="number"
+            min="0"
+            max="999999.99"
+            step="0.01"
+            value={accuracy}
+            onChange={(event) => setAccuracy(event.target.value)}
+          />
+        </label>
+        <label>
+          Offline app PIN{" "}
+          <input
+            required
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            minLength={8}
+            maxLength={16}
+            value={pin}
+            onChange={(event) => setPin(event.target.value)}
+          />
+        </label>
+        <button disabled={busy || !snapshot.housingUnits?.length}>
+          Queue encrypted location
+        </button>
+      </form>
+      {snapshot.queuedLocations?.length ? (
+        <p>{snapshot.queuedLocations.length} location(s) awaiting upload.</p>
+      ) : null}
+      {message && <p role="status">{message}</p>}
+    </section>
   );
 }
 

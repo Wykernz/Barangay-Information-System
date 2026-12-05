@@ -158,8 +158,9 @@ export default function PwaStatus() {
         )}
         <p>
           Staff can explicitly prepare a seven-day, PIN-protected read-only
-          resident and household list in Field workspace. Offline edits and
-          synchronization are not enabled.
+          resident and household list in Field workspace. Queued house
+          coordinates use the same encrypted copy and require manual review and
+          upload after reconnection.
         </p>
         {installError && <p role="alert">{installError}</p>}
         <button type="button" onClick={() => void worker.current?.check()}>

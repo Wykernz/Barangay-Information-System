@@ -24,6 +24,8 @@ import { outsideMask, renderPropertyLayer } from "./propertyLayer";
 import PropertyRelations from "./PropertyRelations";
 import PropertyLocationHistory from "./PropertyLocationHistory";
 import type { Position } from "./api";
+import { prepareLocationCommand } from "../../pwa/locationCommand";
+import { queueLocationCommand } from "../../pwa/offlineVault";
 import "./properties.css";
 
 const ignore = () => {};
@@ -93,6 +95,7 @@ export default function PropertyExplorer() {
   const [coordinateError, setCoordinateError] = useState("");
   const [gpsStatus, setGpsStatus] = useState("");
   const [saving, setSaving] = useState(false);
+  const [queuePin, setQueuePin] = useState("");
   const [saveError, setSaveError] = useState("");
   const [conflictReview, setConflictReview] = useState<
     | { state: "loaded"; snapshot: CurrentPropertyLocation }
@@ -403,6 +406,41 @@ export default function PropertyExplorer() {
           "Location was not saved. Check permissions, source, accuracy and connection.",
         );
       }
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function saveForUpload() {
+    if (!selected || !draft || !draftMatchesInput || saving || conflictReview)
+      return;
+    setSaving(true);
+    setSaveError("");
+    setSaveMessage("");
+    try {
+      const command = prepareLocationCommand({
+        operationId: crypto.randomUUID(),
+        housingUnit: selected.id,
+        expectedLocation: selected.currentRevisionId,
+        longitude: draft.longitude,
+        latitude: draft.latitude,
+        source,
+        collectionMethod,
+        accuracy,
+        queuedAt: new Date().toISOString(),
+      });
+      await queueLocationCommand(queuePin, command);
+      setQueuePin("");
+      setSaveMessage(
+        "Encrypted location queued. Reconnect and upload it from Field workspace; it is not yet in the database.",
+      );
+      setEditing(false);
+      setDraft(null);
+    } catch (failure) {
+      setSaveError(
+        failure instanceof Error
+          ? failure.message
+          : "Location could not be queued.",
+      );
     } finally {
       setSaving(false);
     }
@@ -1155,6 +1193,34 @@ export default function PropertyExplorer() {
                                 onClick={() => void saveLocation()}
                               >
                                 Save unverified location
+                              </button>
+                              <label>
+                                Offline app PIN
+                                <input
+                                  type="password"
+                                  inputMode="numeric"
+                                  autoComplete="off"
+                                  value={queuePin}
+                                  onChange={(event) =>
+                                    setQueuePin(event.target.value)
+                                  }
+                                  minLength={8}
+                                  maxLength={16}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                className="secondary"
+                                disabled={
+                                  !draftMatchesInput ||
+                                  !source.trim() ||
+                                  queuePin.length < 8 ||
+                                  saving ||
+                                  Boolean(conflictReview)
+                                }
+                                onClick={() => void saveForUpload()}
+                              >
+                                Queue encrypted location
                               </button>
                               <button
                                 className="secondary"

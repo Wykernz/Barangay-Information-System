@@ -39,11 +39,7 @@ test("field summary uses the protected database aggregate without invented sync 
   expect(
     screen.getByText(/one-time device position for an online property draft/),
   ).toBeTruthy();
-  expect(
-    screen.getByText(
-      /survey collection and synchronization are not enabled yet/,
-    ),
-  ).toBeTruthy();
+  expect(screen.getByText(/encrypted house pin can be collected/)).toBeTruthy();
   expect(api.get).toHaveBeenCalledWith("overview/");
 });
 test("a denied summary is visible and is never replaced with sample totals", async () => {

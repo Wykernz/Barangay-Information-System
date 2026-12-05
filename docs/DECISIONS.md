@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 offline location queue implementation: keep queued coordinates in
+the same encrypted seven-day staff snapshot, with minimal housing-unit
+references, operation UUID and expected revision. Require the app PIN to
+collect and review, revalidate staff access before manual upload, remove only
+confirmed uploads, and keep conflicts queued. Do not overwrite a copy with
+pending operations. Offline typed coordinates are unverified and lack a map
+preview; no automatic retry or merge decision is assumed.
+
 2026-12-05 offline location queue policy approved by the user: queued housing
 coordinates and housing-unit IDs may use the same encrypted, app-PIN-protected
 seven-day offline storage policy as resident and household copies. Expiry must
@@ -23,10 +31,9 @@ introduced by default. This is not deployment approval: the actual LAN host,
 interface, certificate, service account, WSGI process and firewall remain
 operator decisions. Never commit certificates or keys.
 
-2026-12-05 offline location queue implementation baseline: the validated
-command builder and protected upload helper exist; there is no local coordinate
-store, automatic upload or offline collection UI yet. The policy decision above
-now permits implementation of these features.
+2026-12-05 offline location queue baseline at approval: only the validated
+command builder and protected upload helper existed. The implementation entry
+above records the subsequent manual queue and collection work.
 The helper preserves one operation UUID and expected revision so 409 conflicts
 can be reviewed without silent overwrite.
 

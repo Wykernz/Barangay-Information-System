@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 offline location queue: the existing seven-day encrypted staff
+snapshot now contains optional housing-unit references and pending location
+commands. Each command retains one operation UUID and expected revision.
+Staff can collect known WGS84 coordinates while offline, then unlock and
+manually upload one command after session/owner revalidation. A successful
+upload removes its queue item; 409 and other failures keep it. Re-preparation
+refuses to overwrite pending commands. This is a manual queue, not background
+sync or a merge policy; typed offline coordinates have no map preview.
+
 2026-12-05 isolated backend validation: `scripts/test_backend_isolated.py`
 starts a fresh ignored PostgreSQL cluster bound to loopback with a random
 SCRAM password. The suite creates only synthetic test data, stops the server

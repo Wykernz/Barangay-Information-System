@@ -188,6 +188,15 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+To try synthetic offline house collection on a trusted HTTPS PWA: sign in,
+open Field workspace, confirm the device screen lock and prepare an encrypted
+copy with an app PIN. Disconnect, reopen the app, unlock Offline staff records,
+select a prepared housing-unit reference and enter known WGS84 coordinates.
+Queue the unverified point with the PIN. Reconnect and use Field workspace >
+Location sync to review and upload it. A 409 stays queued for explicit GIS
+review; do not prepare a replacement copy while commands remain. Offline typed
+coordinates have no map preview and require independent field verification.
+
 When the configured development PostgreSQL role cannot create pytest's test
 database, run the full synthetic backend suite in a new isolated cluster:
 

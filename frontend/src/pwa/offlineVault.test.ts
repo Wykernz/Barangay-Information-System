@@ -7,6 +7,7 @@ import {
   snapshotExpired,
   validOfflinePin,
 } from "./offlineVault";
+import { prepareLocationCommand } from "./locationCommand";
 
 beforeAll(() => vi.stubGlobal("crypto", webcrypto));
 
@@ -59,4 +60,45 @@ test("PIN work cannot reveal a copy that expires before decryption finishes", as
   } finally {
     now.mockRestore();
   }
+});
+
+test("queued coordinates stay encrypted and keep the original seven-day expiry", async () => {
+  const command = prepareLocationCommand({
+    operationId: "00000000-0000-4000-8000-000000000001",
+    housingUnit: "00000000-0000-4000-8000-000000000002",
+    expectedLocation: null,
+    longitude: 124.1,
+    latitude: 12.3,
+    source: "Synthetic capture",
+    collectionMethod: "Manual coordinate entry",
+    accuracy: "2.5",
+    queuedAt: "2026-12-05T00:00:00Z",
+  });
+  const initial = await sealSnapshot(
+    "synthetic-staff",
+    "12345678",
+    { residents: [], households: [] },
+    1000,
+  );
+  const queued = await sealSnapshot(
+    "synthetic-staff",
+    "12345678",
+    { residents: [], households: [], queuedLocations: [command] },
+    2000,
+    initial.expiresAt,
+  );
+  expect(queued.expiresAt).toBe(initial.expiresAt);
+  expect(JSON.stringify(queued)).not.toContain("Synthetic capture");
+  expect(
+    (await openSnapshot(queued, "12345678", 2001)).queuedLocations,
+  ).toEqual([command]);
+  await expect(
+    sealSnapshot(
+      "synthetic-staff",
+      "12345678",
+      { residents: [], households: [] },
+      2000,
+      1999,
+    ),
+  ).rejects.toThrow(/expiry/);
 });
