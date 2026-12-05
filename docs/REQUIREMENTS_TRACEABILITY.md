@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-06 P8.2/NFR-SEC offline PIN hardening: `offlineVault.ts` now reserves
+each unlock attempt atomically before key derivation and erases the envelope
+on the fifth failed PIN; successful unlock only resets the same envelope.
+`OfflineRecords.tsx` removes stale unlock UI immediately. Focused tests and
+the synthetic Chromium five-attempt/IndexedDB-erasure flow passed. P8.2
+remains 0.5 until managed device-screen-lock and physical iPhone/Android
+acceptance; overall remains 75% (30/40).
+
 2026-12-06 P8.4/P9.2 offline correction revision: `offlineRevisions.ts` reads
 the protected current-location pages, scopes valid unique revision UUIDs to
 prepared housing units, and stores no current coordinates. The offline form

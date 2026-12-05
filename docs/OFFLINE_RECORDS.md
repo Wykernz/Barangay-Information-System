@@ -1,5 +1,12 @@
 # Encrypted offline registry copy and house-location queue
 
+The five-attempt local PIN limit now reserves attempts in an IndexedDB
+transaction before key derivation. The fifth failed PIN erases the envelope;
+the offline screen removes its unlock form immediately. This prevents
+simultaneous browser attempts from overwriting one another's counter, but
+cannot prevent offline guessing if a compromised device exposes encrypted
+browser storage. Managed screen lock and device acceptance remain required.
+
 Preparation now also requests current location revision UUIDs for the
 housing-unit references already being copied. Only unique valid revision IDs
 are kept, under the same encryption and expiry. The offline form attaches the

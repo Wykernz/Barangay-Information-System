@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-06 offline PIN concurrency decision: reserve each unlock attempt in
+the encrypted copy's IndexedDB read/write transaction before PBKDF2 work.
+The fifth failed attempt erases the copy; a sixth simultaneous reservation
+cannot start decryption. A correct PIN resets the counter only if the same
+encrypted copy still exists. Expiry, sign-out and owner reconciliation remain
+terminal for an in-progress unlock. This is a local misuse limit, not a claim
+that an eight-digit PIN resists offline extraction attacks on a lost device.
+
 2026-12-06 offline correction revision decision: an authorized staff offline
 copy may include only current location revision UUIDs for prepared housing
 units, under the same seven-day encrypted app-PIN policy. No current database

@@ -222,6 +222,8 @@ export function OfflineRecords() {
       setSnapshot(opened);
       setMessage("");
     } catch (error) {
+      setInfo(await offlineSnapshotInfo().catch(() => null));
+      setSnapshot(null);
       setMessage(
         error instanceof Error ? error.message : "Offline copy unavailable.",
       );

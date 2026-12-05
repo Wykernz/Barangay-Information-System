@@ -750,6 +750,40 @@ try {
     await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await command("Page.navigate", { url: `${origin}/field` });
     await eventually(() => evaluate("document.body.textContent.includes('Offline staff records')"), "second offline PIN screen");
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      await evaluate(`(() => {
+        const form = Array.from(document.querySelectorAll('form')).find(el => el.textContent.includes('Offline app PIN'));
+        const pin = form.querySelector('input[type=password]');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '87654321');
+        pin.dispatchEvent(new Event('input', { bubbles: true }));
+        form.querySelector('button').click();
+      })()`);
+      if (attempt < 5)
+        await eventually(() => evaluate("document.body.textContent.includes('PIN is incorrect') && !!document.querySelector('form input[type=password]') && document.querySelector('form input[type=password]').value === ''"), `wrong PIN attempt ${attempt} completed`);
+    }
+    await eventually(() => evaluate("document.body.textContent.includes('Offline copy removed after five failed unlock attempts.') && document.body.textContent.includes('No current offline copy is available.')"), "five failed PIN attempts erase the copy immediately");
+    assert.equal(await evaluate(`new Promise((done) => {
+      const request = indexedDB.open('bims-offline-vault');
+      request.onsuccess = () => {
+        const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
+        get.onsuccess = () => done(get.result === undefined);
+      };
+    })`), true, "five failed PIN attempts must erase IndexedDB copy");
+    await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Offline records\"]')"), "third offline preparation panel");
+    await evaluate(`(() => {
+      const form = document.querySelector('[aria-label="Offline records"] form');
+      form.querySelector('input[type=checkbox]').click();
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button[type=submit]').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Offline copy saved: 1 residents, 1 households and 1 housing units')"), "third encrypted copy saved");
+    await command("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("document.body.textContent.includes('Offline staff records')"), "third offline PIN screen");
     await evaluate(`(() => {
       const form = Array.from(document.querySelectorAll('form')).find(el => el.textContent.includes('Offline app PIN'));
       const pin = form.querySelector('input[type=password]');
@@ -757,7 +791,7 @@ try {
       pin.dispatchEvent(new Event('input', { bubbles: true }));
       form.querySelector('button').click();
     })()`);
-    await eventually(() => evaluate("document.body.textContent.includes('Synthetic Resident')"), "second PIN unlock");
+    await eventually(() => evaluate("document.body.textContent.includes('Synthetic Resident')"), "third PIN unlock");
     await evaluate(`(() => {
       const realNow = Date.now.bind(Date);
       Date.now = () => realNow() + 8 * 24 * 60 * 60 * 1000;
@@ -771,7 +805,7 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "foreground expiry must erase the local copy");
-    console.log("PASS: offline GPS draft and prepared current revision enter the encrypted queue only on explicit save; restart, readiness, 409 review, bounded 503 retry, discard, revocation and expiry purge.");
+    console.log("PASS: encrypted offline queue and correction revision, bounded retry/conflict review, five-attempt PIN erasure, revocation and expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {

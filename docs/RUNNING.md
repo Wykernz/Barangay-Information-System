@@ -188,6 +188,12 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+The offline copy allows five failed app-PIN unlock attempts. The fifth wrong
+PIN erases the encrypted IndexedDB copy and removes the unlock form. Staff
+must reconnect, sign in and prepare a new copy; pending local commands in
+the erased copy cannot be recovered. Do not use real personal data for this
+lockout check before physical-device and deployment acceptance.
+
 When preparing an offline copy for mapped houses, the app also tries to read
 current location revision IDs through the protected GIS API. The unlocked
 house form shows the prepared revision for a selected unit. A queued

@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-06 offline PIN reservation: each unlock now reserves an attempt in an
+IndexedDB read/write transaction before expensive PBKDF2 work. Parallel
+attempts serialize at the store, so a stale failed-attempt write cannot
+reduce the counter. The fifth failed attempt deletes the encrypted copy;
+success resets the counter only if that same copy still exists. The offline
+view refreshes copy metadata after an unlock failure so removal appears at
+once. This remains a browser-local misuse limit, not protection from offline
+PIN guessing after a compromised device's storage is extracted.
+
 2026-12-06 offline correction revisions: preparation may read the protected
 paginated current housing-location endpoint and retain only revision UUIDs
 for housing-unit IDs already in the encrypted seven-day copy. Duplicate or

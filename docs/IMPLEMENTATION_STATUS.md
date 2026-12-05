@@ -2,6 +2,17 @@
 
 Updated: 2026-12-06 (Asia/Manila).
 
+2026-12-06 offline PIN concurrency hardening: unlock attempts reserve one
+count atomically before PBKDF2, and the fifth failed attempt erases the
+encrypted copy. A successful PIN only resets an unchanged copy; the offline
+screen immediately removes stale unlock controls after erasure. **75%
+(30/40), change 0 points**: P8.2 remains partial pending managed screen-lock
+verification and real iPhone/Android acceptance. Validation: frontend
+typecheck, changed-file Prettier, 239/239 Vitest tests, runner-loader
+production build and all four synthetic Chromium modes passed. The offline
+mode covers five-attempt IndexedDB erasure, queue/retry, revocation and expiry;
+the build retains its advisory 500 kB entry-chunk warning.
+
 2026-12-06 offline correction revisions: protected current-location pages
 provide only revision UUIDs for housing units already in the seven-day
 encrypted copy. Offline commands retain that expected revision; invalid or
@@ -342,6 +353,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-05 | 75%; 30/40 | 75%; 30/40; change 0 | Explicit bounded foreground retry keeps the same operation UUID/revision, checks readiness and ownership, and aborts on screen lock. P9.3 remains partial without unattended/background sync. |
 | 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | One-time offline device GPS proposal and accuracy feedback, with explicit PIN queueing and no autosave. Physical phone and offline map preview remain pending. |
 | 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Cache only protected current revision UUIDs for prepared units so offline corrections carry their expected revision. Native GIS/mobile acceptance and offline map preview remain pending. |
+| 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Atomically reserve offline PIN attempts before decryption; five wrong PINs erase the copy and unlock UI. Managed device and physical acceptance remain pending. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

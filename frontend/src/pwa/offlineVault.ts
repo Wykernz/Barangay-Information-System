@@ -341,6 +341,50 @@ export async function saveOfflineSnapshot(
   await writeEnvelope(await sealSnapshot(owner, pin, snapshot));
 }
 
+async function reservePinAttempt(expected: Envelope): Promise<number> {
+  const db = await database();
+  try {
+    const result = await new Promise<number | "removed" | "expired" | "limit">(
+      (resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        const store = tx.objectStore(STORE);
+        const request = store.get(KEY);
+        let outcome: number | "removed" | "expired" | "limit" = "removed";
+        request.onsuccess = () => {
+          const current = request.result as Envelope | undefined;
+          if (!sameEnvelope(current, expected)) return;
+          if (snapshotExpired(current!.expiresAt)) {
+            store.delete(KEY);
+            outcome = "expired";
+            return;
+          }
+          if ((current!.failedAttempts ?? 0) >= 5) {
+            store.delete(KEY);
+            outcome = "limit";
+            return;
+          }
+          outcome = (current!.failedAttempts ?? 0) + 1;
+          store.put({ ...current, failedAttempts: outcome });
+        };
+        tx.oncomplete = () => resolve(outcome);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      },
+    );
+    if (result === "removed")
+      throw new Error("Offline copy was removed during unlock.");
+    if (result === "expired")
+      throw new Error("Offline copy expired and was removed.");
+    if (result === "limit")
+      throw new Error(
+        "Offline copy removed after five failed unlock attempts.",
+      );
+    return result;
+  } finally {
+    db.close();
+  }
+}
+
 export async function unlockOfflineSnapshot(
   pin: string,
 ): Promise<OfflineSnapshot> {
@@ -350,6 +394,7 @@ export async function unlockOfflineSnapshot(
     await clearOfflineSnapshot();
     throw new Error("Offline copy expired and was removed.");
   }
+  const reservedAttempt = await reservePinAttempt(envelope);
   try {
     const snapshot = await openSnapshot(envelope, pin);
     // Sign-out or owner reconciliation can remove the copy during slow PIN work.
@@ -367,13 +412,13 @@ export async function unlockOfflineSnapshot(
       await updateIfCurrent(envelope, null);
       throw new Error("Offline copy expired and was removed.");
     }
-    if ((envelope.failedAttempts ?? 0) >= 4) {
+    if (reservedAttempt >= 5) {
       await updateIfCurrent(envelope, null);
       throw new Error(
         "Offline copy removed after five failed unlock attempts.",
       );
     }
-    if (!(await updateIfCurrent(envelope, (envelope.failedAttempts ?? 0) + 1)))
+    if (!sameEnvelope(await readEnvelope(), envelope))
       throw new Error("Offline copy was removed during unlock.");
     throw new Error("PIN is incorrect or the offline copy is damaged.");
   }

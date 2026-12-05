@@ -237,6 +237,30 @@ test("returning to an expired copy removes it immediately", async () => {
   ).toBeTruthy();
 });
 
+test("a removed copy disappears from the PIN screen immediately", async () => {
+  vi.mocked(offlineSnapshotInfo)
+    .mockResolvedValueOnce({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 100000,
+    })
+    .mockResolvedValueOnce(null);
+  vi.mocked(unlockOfflineSnapshot).mockRejectedValue(
+    new Error("Offline copy removed after five failed unlock attempts."),
+  );
+  render(<OfflineRecords />);
+  await screen.findByText(/Copy for synthetic-staff/);
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "87654321" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Unlock read-only copy" }),
+  );
+  await screen.findByText("No current offline copy is available.");
+  expect(
+    screen.queryByRole("button", { name: "Unlock read-only copy" }),
+  ).toBeNull();
+});
+
 test("backgrounding during PIN work prevents a later reveal", async () => {
   vi.mocked(offlineSnapshotInfo).mockResolvedValue({
     owner: "synthetic-staff",
