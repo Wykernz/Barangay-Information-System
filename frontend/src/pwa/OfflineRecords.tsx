@@ -279,6 +279,89 @@ function OfflineLocationCapture({
   const [pin, setPin] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState("");
+  const [collectionMethod, setCollectionMethod] = useState(
+    "Offline staff coordinate entry",
+  );
+  const positionRequest = useRef(0);
+  useEffect(() => {
+    const visibility = () => {
+      if (document.hidden) positionRequest.current++;
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      positionRequest.current++;
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, []);
+  function editCoordinate(value: string, change: (value: string) => void) {
+    positionRequest.current++;
+    change(value);
+    if (collectionMethod === "Offline browser device position") {
+      setCollectionMethod("Offline staff coordinate entry");
+      setAccuracy("");
+      if (source === "Browser device position") setSource("");
+      setGpsStatus(
+        "Coordinates changed manually. Enter their source before queuing.",
+      );
+    }
+  }
+  function proposeDevicePosition() {
+    if (!window.isSecureContext || !navigator.geolocation) {
+      setGpsStatus(
+        "Device location needs a trusted HTTPS connection and browser geolocation support.",
+      );
+      return;
+    }
+    const request = ++positionRequest.current;
+    setGpsStatus("Requesting one device position...");
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (value) => {
+          if (request !== positionRequest.current || document.hidden) return;
+          const {
+            latitude: lat,
+            longitude: lon,
+            accuracy: metres,
+          } = value.coords;
+          if (
+            ![lat, lon, metres].every(Number.isFinite) ||
+            Math.abs(lat) > 90 ||
+            Math.abs(lon) > 180 ||
+            metres < 0 ||
+            metres > 999999.99
+          ) {
+            setGpsStatus(
+              "Device position was invalid. No coordinates were changed.",
+            );
+            return;
+          }
+          setLatitude(lat.toFixed(6));
+          setLongitude(lon.toFixed(6));
+          setAccuracy(metres.toFixed(2));
+          setSource("Browser device position");
+          setCollectionMethod("Offline browser device position");
+          setGpsStatus(
+            `Device estimate proposed with browser-reported accuracy ±${Math.round(metres)} m. Review the exact house and queue explicitly.`,
+          );
+        },
+        (failure) => {
+          if (request !== positionRequest.current || document.hidden) return;
+          setGpsStatus(
+            failure.code === 1
+              ? "Location permission was denied. Enter known coordinates manually."
+              : "Device position timed out or failed. Retry or enter known coordinates manually.",
+          );
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      );
+    } catch {
+      if (request === positionRequest.current)
+        setGpsStatus(
+          "Device location could not start. Enter known coordinates manually.",
+        );
+    }
+  }
   async function collect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -291,7 +374,7 @@ function OfflineLocationCapture({
         longitude: Number(longitude),
         latitude: Number(latitude),
         source,
-        collectionMethod: "Offline staff coordinate entry",
+        collectionMethod,
         accuracy,
         queuedAt: new Date().toISOString(),
       });
@@ -324,6 +407,10 @@ function OfflineLocationCapture({
         <p>No housing units were prepared for offline collection.</p>
       )}
       <form onSubmit={(event) => void collect(event)}>
+        <button type="button" disabled={busy} onClick={proposeDevicePosition}>
+          Propose one device position
+        </button>
+        {gpsStatus && <p role="status">{gpsStatus}</p>}
         <label>
           Housing unit{" "}
           <select
@@ -348,7 +435,9 @@ function OfflineLocationCapture({
             max="90"
             step="any"
             value={latitude}
-            onChange={(event) => setLatitude(event.target.value)}
+            onChange={(event) =>
+              editCoordinate(event.target.value, setLatitude)
+            }
           />
         </label>
         <label>
@@ -360,7 +449,9 @@ function OfflineLocationCapture({
             max="180"
             step="any"
             value={longitude}
-            onChange={(event) => setLongitude(event.target.value)}
+            onChange={(event) =>
+              editCoordinate(event.target.value, setLongitude)
+            }
           />
         </label>
         <label>

@@ -641,6 +641,13 @@ try {
     await eventually(() => evaluate("document.body.textContent.includes('Synthetic Resident')"), "PIN-unlocked resident list");
     assert.ok(await evaluate("document.body.textContent.includes('Synthetic household with a longer label')"));
     await evaluate(`(() => {
+      Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+        getCurrentPosition: success => success({ coords: { latitude: 12.345679, longitude: 124.123457, accuracy: 8.5 } })
+      } });
+      Array.from(document.querySelectorAll('[aria-label="Offline house location"] button')).find(el => el.textContent.includes('Propose one device position')).click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Device estimate proposed') && Array.from(document.querySelectorAll('[aria-label=\"Offline house location\"] input')).some(el => el.value === '8.50')"), "offline GPS draft with reported accuracy");
+    await evaluate(`(() => {
       const form = document.querySelector('[aria-label="Offline house location"] form');
       const set = (selector, value) => { const el = form.querySelector(selector); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); };
       const unit = form.querySelector('select'); unit.value = '00000000-0000-4000-8000-000000000004'; unit.dispatchEvent(new Event('change', { bubbles: true }));
@@ -648,7 +655,7 @@ try {
       set('input[type=number][min="-180"]', '124.123456');
       set('input[maxlength="200"]', 'Synthetic field capture');
       set('input[type=password]', '12345678');
-      form.querySelector('button').click();
+      Array.from(form.querySelectorAll('button')).find(el => el.textContent.includes('Queue encrypted location')).click();
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('Encrypted house location queued')"), "encrypted offline location queued");
     assert.equal(await evaluate(`new Promise((done) => {
@@ -663,7 +670,7 @@ try {
       const pin = form.querySelector('input[type=password]');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
       pin.dispatchEvent(new Event('input', { bubbles: true }));
-      form.querySelector('button').click();
+      Array.from(form.querySelectorAll('button')).find(el => el.textContent.includes('Queue encrypted location')).click();
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('2 location(s) awaiting upload.')"), "second encrypted command queued");
     await command("Page.navigate", { url: `${origin}/field` });
@@ -763,7 +770,7 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "foreground expiry must erase the local copy");
-    console.log("PASS: encrypted queue survives restart; readiness blocks upload; 409 compares protected point; bounded foreground 503 retry retains operation ID; discard, revocation and expiry purge.");
+    console.log("PASS: offline GPS draft remains unsaved until explicit encrypted queue; restart, readiness, 409 review, bounded 503 retry, discard, revocation and expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {

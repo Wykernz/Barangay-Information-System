@@ -188,6 +188,14 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+In an unlocked offline copy, select `Propose one device position` while at
+the physical house. The browser may request location permission. Review the
+coordinates and reported accuracy, select the prepared housing-unit
+reference, confirm the source, and enter the app PIN before selecting `Queue
+encrypted location`. A denied or timed-out reading leaves the form available
+for known-coordinate entry. A device reading is an unverified proposal and
+does not establish survey accuracy or boundary jurisdiction.
+
 For a temporary network or server failure, select `Retry up to 3 times while
 open` for one queued location. Keep the sync screen visible and unlocked. The
 same operation UUID and expected revision are reused; the app stops on a 409

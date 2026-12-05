@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 offline device-position draft: the unlocked offline location form
+may request one high-accuracy browser reading (10-second timeout, no cached
+reading). Valid WGS84 latitude/longitude and browser-reported accuracy only
+populate an unverified draft. Queueing still needs a selected prepared
+housing-unit reference, source review and app PIN. Manual coordinate edits
+clear GPS provenance and accuracy; denial, invalid data, stale callbacks and
+background transitions leave the existing draft unchanged. No survey accuracy
+threshold or official boundary decision is inferred.
+
 2026-12-05 bounded foreground retry: the manual sync screen offers an
 explicit per-command retry (at most three attempts, with one- and two-second
 pauses). Each attempt probes primary-database readiness and revalidates the

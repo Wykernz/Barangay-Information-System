@@ -1,6 +1,22 @@
 # Implementation completion tracker
 
-Updated: 2026-12-05 (Asia/Manila).
+Updated: 2026-12-06 (Asia/Manila).
+
+2026-12-06 offline device-position validation handoff: frontend typecheck,
+changed-file Prettier, 236/236 Vitest tests, runner-loader production build,
+and all four synthetic Chromium modes passed (offline GPS/queue, responsive,
+property GIS and PWA shell). The build retains its advisory 500 kB entry-chunk
+warning. **75% (30/40), change 0 points**; physical iPhone/Android, native
+PostGIS, official boundary and live HTTPS LAN acceptance remain outstanding.
+
+2026-12-05 offline device-position draft: one-time browser GPS can propose
+coordinates and reported accuracy in the unlocked offline house form. It
+never queues automatically; staff selects a prepared housing unit, reviews
+the source and enters the app PIN. Invalid/late/background readings leave the
+draft unchanged, and manual coordinate edits clear device provenance and
+accuracy. **75% (30/40), change 0 points**: P8.4/P7.2 remain partial without
+an offline house-map preview, native spatial/phone acceptance and official
+boundary review. Full validation is recorded above.
 
 2026-12-05 bounded foreground retry: staff can explicitly retry one encrypted
 house-location command up to three times while the sync screen stays open and
@@ -314,6 +330,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-05 | 68%; 27/40 | 70%; 28/40; Phase 8 50%, Phase 9 38% | Approved encrypted seven-day offline housing-coordinate collection and manual queue/upload. P8.4 and P9.1 become partial; automatic sync, offline map preview, native/mobile acceptance remain pending. |
 | 2026-12-05 | 70%; 28/40 | 75%; 30/40; Phase 3 100%, Phase 9 75% | Dedicated manual sync screen, restart-safe encrypted queue, database readiness gate, ordered batch stop, protected queued conflict comparison and explicit discard. Automatic background retry and native/mobile acceptance remain pending. |
 | 2026-12-05 | 75%; 30/40 | 75%; 30/40; change 0 | Explicit bounded foreground retry keeps the same operation UUID/revision, checks readiness and ownership, and aborts on screen lock. P9.3 remains partial without unattended/background sync. |
+| 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | One-time offline device GPS proposal and accuracy feedback, with explicit PIN queueing and no autosave. Physical phone and offline map preview remain pending. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

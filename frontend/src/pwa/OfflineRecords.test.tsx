@@ -11,6 +11,7 @@ import { OfflineRecords } from "./OfflineRecords";
 import {
   clearOfflineSnapshot,
   offlineSnapshotInfo,
+  queueLocationCommand,
   unlockOfflineSnapshot,
 } from "./offlineVault";
 
@@ -18,6 +19,7 @@ vi.mock("./offlineVault", () => ({
   offlineSnapshotInfo: vi.fn(),
   unlockOfflineSnapshot: vi.fn(),
   clearOfflineSnapshot: vi.fn(),
+  queueLocationCommand: vi.fn(),
 }));
 
 afterEach(() => {
@@ -25,6 +27,192 @@ afterEach(() => {
   vi.clearAllMocks();
   Reflect.deleteProperty(document, "hidden");
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(window, "isSecureContext");
+  Reflect.deleteProperty(navigator, "geolocation");
+});
+
+test("one offline device reading is only an unsaved draft until staff queues it", async () => {
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt: Date.now() + 100000,
+  });
+  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+    residents: [],
+    households: [],
+    housingUnits: [
+      { id: "00000000-0000-4000-8000-000000000002", personId: "HU-SYNTHETIC" },
+    ],
+  });
+  vi.mocked(queueLocationCommand).mockResolvedValue(undefined);
+  Object.defineProperty(window, "isSecureContext", {
+    configurable: true,
+    value: true,
+  });
+  let deliver!: PositionCallback;
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      getCurrentPosition: (success: PositionCallback) => {
+        deliver = success;
+      },
+    },
+  });
+  vi.stubGlobal("crypto", {
+    randomUUID: () => "00000000-0000-4000-8000-000000000001",
+  });
+  render(<OfflineRecords />);
+  await screen.findByText(/Copy for synthetic-staff/);
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Unlock read-only copy" }),
+  );
+  await screen.findByRole("button", { name: "Propose one device position" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Propose one device position" }),
+  );
+  deliver({
+    coords: { latitude: 12.345678, longitude: 124.123456, accuracy: 8.5 },
+  } as GeolocationPosition);
+  expect(await screen.findByDisplayValue("12.345678")).toBeTruthy();
+  expect(screen.getByDisplayValue("124.123456")).toBeTruthy();
+  expect(screen.getByDisplayValue("8.50")).toBeTruthy();
+  expect(queueLocationCommand).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Housing unit"), {
+    target: { value: "00000000-0000-4000-8000-000000000002" },
+  });
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Queue encrypted location" }),
+  );
+  await waitFor(() =>
+    expect(queueLocationCommand).toHaveBeenCalledWith(
+      "12345678",
+      expect.objectContaining({
+        housing_unit: "00000000-0000-4000-8000-000000000002",
+        coordinates: [124.123456, 12.345678],
+        collection_method: "Offline browser device position",
+        accuracy_m: "8.50",
+      }),
+    ),
+  );
+  fireEvent.change(screen.getByLabelText("Latitude"), {
+    target: { value: "12.345679" },
+  });
+  expect(
+    (screen.getByLabelText("Accuracy in metres, if known") as HTMLInputElement)
+      .value,
+  ).toBe("");
+  expect(
+    (screen.getByLabelText("Location source") as HTMLInputElement).value,
+  ).toBe("");
+  expect(screen.getByText(/Coordinates changed manually/)).toBeTruthy();
+});
+
+test("a late device callback after backgrounding cannot change the offline draft", async () => {
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt: Date.now() + 100000,
+  });
+  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+    residents: [],
+    households: [],
+    housingUnits: [],
+  });
+  Object.defineProperty(window, "isSecureContext", {
+    configurable: true,
+    value: true,
+  });
+  let deliver!: PositionCallback;
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      getCurrentPosition: (success: PositionCallback) => {
+        deliver = success;
+      },
+    },
+  });
+  render(<OfflineRecords />);
+  await screen.findByText(/Copy for synthetic-staff/);
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Unlock read-only copy" }),
+  );
+  await screen.findByRole("button", { name: "Propose one device position" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Propose one device position" }),
+  );
+  Object.defineProperty(document, "hidden", {
+    configurable: true,
+    value: true,
+  });
+  fireEvent(document, new Event("visibilitychange"));
+  deliver({
+    coords: { latitude: 12.345678, longitude: 124.123456, accuracy: 8.5 },
+  } as GeolocationPosition);
+  expect(screen.queryByDisplayValue("12.345678")).toBeNull();
+  expect(queueLocationCommand).not.toHaveBeenCalled();
+});
+
+test("invalid and denied offline GPS readings do not fill coordinates", async () => {
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt: Date.now() + 100000,
+  });
+  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+    residents: [],
+    households: [],
+    housingUnits: [],
+  });
+  Object.defineProperty(window, "isSecureContext", {
+    configurable: true,
+    value: true,
+  });
+  let deliver!: PositionCallback;
+  let fail!: PositionErrorCallback;
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      getCurrentPosition: (
+        success: PositionCallback,
+        error: PositionErrorCallback,
+      ) => {
+        deliver = success;
+        fail = error;
+      },
+    },
+  });
+  render(<OfflineRecords />);
+  await screen.findByText(/Copy for synthetic-staff/);
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Unlock read-only copy" }),
+  );
+  const button = await screen.findByRole("button", {
+    name: "Propose one device position",
+  });
+  fireEvent.click(button);
+  deliver({
+    coords: { latitude: 91, longitude: 124.1, accuracy: -1 },
+  } as GeolocationPosition);
+  expect(await screen.findByText(/Device position was invalid/)).toBeTruthy();
+  expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe(
+    "",
+  );
+  fireEvent.click(button);
+  fail({ code: 1 } as GeolocationPositionError);
+  expect(
+    await screen.findByText(/Location permission was denied/),
+  ).toBeTruthy();
+  expect(queueLocationCommand).not.toHaveBeenCalled();
 });
 
 test("returning to an expired copy removes it immediately", async () => {

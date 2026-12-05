@@ -1,5 +1,14 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 offline device-position decision: staff may request one high-accuracy
+browser geolocation reading while an encrypted offline copy is unlocked.
+Treat it only as an unverified draft, show the browser-reported accuracy and
+require the staff member to select the physical housing unit, review the
+coordinates/source and explicitly queue with the app PIN. Denial, timeout,
+invalid values, backgrounding and stale callbacks must not create a command.
+If staff change either coordinate, label the collection method as manual and
+clear GPS accuracy; do not invent an acceptable survey threshold.
+
 2026-12-05 bounded foreground retry decision: an explicit staff action may
 start at most three attempts for one queued house-location operation while
 the sync screen stays visible and PIN-unlocked. Retry only transport failures

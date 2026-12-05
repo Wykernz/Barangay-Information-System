@@ -1,5 +1,13 @@
 # Encrypted offline registry copy and house-location queue
 
+The offline house form can propose a single current browser device position
+with reported accuracy. A proposal is not saved or queued until staff review
+the point, choose the prepared housing-unit reference and confirm with the app
+PIN. Manual coordinate changes clear the GPS provenance and accuracy. Device
+permission denial, timeout, invalid values and late callbacks after the app
+is hidden cannot create a queued command. Real phone and field accuracy
+acceptance remain pending.
+
 Staff may request a bounded foreground retry for one queued point from the
 sync screen. It checks readiness and staff access before each attempt, waits
 briefly for transient failures, and stops after three attempts, a conflict,

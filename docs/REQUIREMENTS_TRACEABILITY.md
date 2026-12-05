@@ -1,5 +1,14 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P8.4/P7.2 offline capture continuation: the unlocked offline
+housing-unit form can propose a one-time device position with reported
+accuracy, denial/timeout/invalid feedback, and stale/background callback
+guards. Staff must review and explicitly queue with app PIN. A manual edit
+clears device provenance and accuracy. Synthetic component tests cover the
+unsaved draft, explicit queue, manual edit and late callback. P8.4 stays 0.5
+without an offline house-map preview and physical-device acceptance; P7.2
+also remains 0.5. Overall stays 75% (30/40).
+
 2026-12-05 P9.3 bounded retry continuation: an explicit sync-screen action
 retries one queued operation up to three times in the foreground after
 readiness and same-owner checks, preserving UUID and expected revision.
