@@ -5,6 +5,13 @@ import { Link } from "react-router-dom";
 import { api, getSession } from "../../api";
 import { OfflinePreparation } from "../../pwa/OfflineRecords";
 import { uploadLocationCommand } from "../../pwa/locationCommand";
+import { checkServer, type Connection } from "../../pwa/connection";
+import {
+  loadCurrentPropertyLocation,
+  propertyMapUrl,
+  revisionCoordinates,
+  type CurrentPropertyLocation,
+} from "../gis/properties";
 import {
   offlineSnapshotInfo,
   removeQueuedLocation,
@@ -12,34 +19,62 @@ import {
   type OfflineSnapshot,
 } from "../../pwa/offlineVault";
 
-function LocationSync() {
+export function LocationSync() {
   const [pin, setPin] = useState("");
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [connection, setConnection] = useState<Connection>("checking");
+  const [conflicts, setConflicts] = useState<
+    Record<string, CurrentPropertyLocation | "unavailable">
+  >({});
+  async function probe(): Promise<boolean> {
+    setConnection("checking");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 6000);
+    try {
+      const result = await checkServer(controller.signal);
+      setConnection(result);
+      return result === "reachable";
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
   useEffect(() => {
     const lock = () => {
       if (document.hidden) {
         setSnapshot(null);
         setPin("");
+        setConflicts({});
+      } else {
+        void probe();
       }
     };
+    const online = () => void probe();
+    const offline = () => setConnection("unavailable");
     document.addEventListener("visibilitychange", lock);
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    void probe();
     const expiry = window.setInterval(() => {
       void offlineSnapshotInfo()
         .then((info) => {
           if (!info) {
             setSnapshot(null);
             setPin("");
+            setConflicts({});
           }
         })
         .catch(() => {
           setSnapshot(null);
           setPin("");
+          setConflicts({});
         });
     }, 30000);
     return () => {
       document.removeEventListener("visibilitychange", lock);
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
       window.clearInterval(expiry);
     };
   }, []);
@@ -59,6 +94,7 @@ function LocationSync() {
           "Sign in with the staff account that prepared this copy.",
         );
       setSnapshot(await unlockOfflineSnapshot(pin));
+      setConflicts({});
     } catch (error) {
       setSnapshot(null);
       setMessage(error instanceof Error ? error.message : "Queue unavailable.");
@@ -66,14 +102,24 @@ function LocationSync() {
       setBusy(false);
     }
   }
-  async function upload(operationId: string) {
-    const item = snapshot?.queuedLocations?.find(
-      (entry) => entry.operation_id === operationId,
-    );
-    if (!item) return;
+  async function readConflict(operationId: string, housingUnit: string) {
+    try {
+      setConflicts((current) => ({ ...current, [operationId]: "unavailable" }));
+      const result = await loadCurrentPropertyLocation(housingUnit);
+      setConflicts((current) => ({ ...current, [operationId]: result }));
+    } catch {
+      setConflicts((current) => ({ ...current, [operationId]: "unavailable" }));
+    }
+  }
+  async function upload(operationIds: string[]) {
+    if (!snapshot || busy) return;
     setBusy(true);
     setMessage("");
     try {
+      if (!(await probe()))
+        throw new Error(
+          "Barangay database is unavailable. The encrypted queue was not changed.",
+        );
       const session = await getSession();
       const info = await offlineSnapshotInfo();
       if (
@@ -84,28 +130,77 @@ function LocationSync() {
       )
         throw new Error("Staff access changed. Queue upload stopped.");
       const current = await unlockOfflineSnapshot(pin);
-      const stored = current.queuedLocations?.find(
-        (entry) => entry.operation_id === operationId,
-      );
-      if (!stored) throw new Error("Queued location changed. Review again.");
-      await uploadLocationCommand(stored);
-      await removeQueuedLocation(pin, operationId);
-      setSnapshot({
-        ...current,
-        queuedLocations: current.queuedLocations?.filter(
-          (entry) => entry.operation_id !== operationId,
-        ),
-      });
+      let completed = 0;
+      for (const operationId of operationIds) {
+        const stored = current.queuedLocations?.find(
+          (entry) => entry.operation_id === operationId,
+        );
+        if (!stored) throw new Error("Queued location changed. Review again.");
+        try {
+          await uploadLocationCommand(stored);
+          await removeQueuedLocation(pin, operationId);
+          current.queuedLocations = current.queuedLocations?.filter(
+            (entry) => entry.operation_id !== operationId,
+          );
+          setSnapshot({ ...current });
+          setConflicts((value) => {
+            const next = { ...value };
+            delete next[operationId];
+            return next;
+          });
+          completed++;
+        } catch (error) {
+          if (axios.isAxiosError(error) && error.response?.status === 409) {
+            await readConflict(operationId, stored.housing_unit);
+            setMessage(
+              `Revision conflict after ${completed} upload(s). The remaining locations stay queued for staff review.`,
+            );
+            return;
+          }
+          throw error;
+        }
+      }
       setMessage(
-        "Location uploaded. It remains unverified until reviewed in GIS.",
+        `${completed} location(s) uploaded. Each remains unverified until reviewed in GIS.`,
       );
     } catch (error) {
       setMessage(
-        axios.isAxiosError(error) && error.response?.status === 409
-          ? "Revision conflict. This location remains queued; review the current property in GIS before deciding what to do."
-          : error instanceof Error
-            ? error.message
-            : "Upload failed. The location remains queued.",
+        error instanceof Error
+          ? error.message
+          : "Upload failed. The location remains queued.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function discard(operationId: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await removeQueuedLocation(pin, operationId);
+      setSnapshot((current) =>
+        current
+          ? {
+              ...current,
+              queuedLocations: current.queuedLocations?.filter(
+                (item) => item.operation_id !== operationId,
+              ),
+            }
+          : null,
+      );
+      setConflicts((value) => {
+        const next = { ...value };
+        delete next[operationId];
+        return next;
+      });
+      setMessage(
+        "Queued location discarded. The database location was not changed.",
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not discard queued location.",
       );
     } finally {
       setBusy(false);
@@ -118,6 +213,17 @@ function LocationSync() {
         Unlock the encrypted copy to review queued house pins. Upload one at a
         time after reconnecting; conflicts stay queued.
       </p>
+      <p role="status">
+        Database connection:{" "}
+        {connection === "reachable"
+          ? "reachable"
+          : connection === "checking"
+            ? "checking"
+            : "unavailable"}
+      </p>
+      <button type="button" disabled={busy} onClick={() => void probe()}>
+        Check database
+      </button>
       <label>
         Offline app PIN{" "}
         <input
@@ -137,22 +243,70 @@ function LocationSync() {
       >
         Review queued locations
       </button>
-      {snapshot?.queuedLocations?.map((item) => (
-        <div key={item.operation_id}>
-          <p>
-            House {item.housing_unit}: {item.coordinates[1]},{" "}
-            {item.coordinates[0]} · {item.source} · collected{" "}
-            {new Date(item.queued_at).toLocaleString()}
-          </p>
-          <button
-            type="button"
-            disabled={busy || !pin}
-            onClick={() => void upload(item.operation_id)}
-          >
-            Upload location
-          </button>
-        </div>
-      ))}
+      {snapshot?.queuedLocations?.length ? (
+        <button
+          type="button"
+          disabled={busy || connection !== "reachable" || !pin}
+          onClick={() =>
+            void upload(
+              snapshot.queuedLocations!.map((item) => item.operation_id),
+            )
+          }
+        >
+          Upload all queued locations
+        </button>
+      ) : null}
+      {snapshot?.queuedLocations?.map((item) => {
+        const conflict = conflicts[item.operation_id];
+        return (
+          <div key={item.operation_id}>
+            <p>
+              House {item.housing_unit}: {item.coordinates[1]},{" "}
+              {item.coordinates[0]} · {item.source} · collected{" "}
+              {new Date(item.queued_at).toLocaleString()}
+            </p>
+            <button
+              type="button"
+              disabled={busy || !pin || connection !== "reachable"}
+              onClick={() => void upload([item.operation_id])}
+            >
+              Upload location
+            </button>
+            {conflict && (
+              <div role="alert">
+                <p>
+                  Queued point: {item.coordinates[1]}, {item.coordinates[0]} ·
+                  expected revision {item.expected_location ?? "none"}.
+                </p>
+                {conflict === "unavailable" ? (
+                  <p>
+                    Current database point unavailable. Keep this command queued
+                    until access is restored.
+                  </p>
+                ) : (
+                  <p>
+                    Current database point:{" "}
+                    {revisionCoordinates(conflict.revision)} · revision{" "}
+                    {conflict.revision?.id ?? "none"} ·{" "}
+                    {conflict.revision?.verification_status ?? "not recorded"}.
+                    Current count: {conflict.count}.
+                  </p>
+                )}
+                <Link to={propertyMapUrl(item.housing_unit)}>
+                  Review property in GIS
+                </Link>
+                <button
+                  type="button"
+                  disabled={busy || !pin}
+                  onClick={() => void discard(item.operation_id)}
+                >
+                  Discard queued location
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
       {snapshot && !snapshot.queuedLocations?.length && (
         <p>No queued locations.</p>
       )}
@@ -210,6 +364,9 @@ export default function FieldWorkspace() {
         </p>
       </details>
       <OfflinePreparation />
+      <p>
+        <Link to="/field/sync">Open the full location sync screen</Link>
+      </p>
       <LocationSync />
       {query.isPending && <p role="status">Loading database summary…</p>}
       {query.isError && (

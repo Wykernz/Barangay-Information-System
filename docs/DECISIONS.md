@@ -1,5 +1,14 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 sync-center decision: queued house locations upload only after an
+explicit staff action, a successful primary-database readiness check, and
+same-owner session revalidation. Process commands in stored order; stop on the
+first network, permission or revision error. A 409 retains the original
+operation UUID and encrypted point, reads the protected current revision for
+comparison, and permits staff to discard the queued point or return to GIS
+for a new capture. No automatic rebase, overwrite or background upload is
+assumed. A failed readiness probe leaves the encrypted queue untouched.
+
 2026-12-05 offline location queue implementation: keep queued coordinates in
 the same encrypted seven-day staff snapshot, with minimal housing-unit
 references, operation UUID and expected revision. Require the app PIN to

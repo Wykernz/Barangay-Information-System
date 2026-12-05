@@ -188,6 +188,15 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+Open `/field/sync` after reconnecting to review the encrypted queue. The
+database check must show reachable before upload. `Upload all queued
+locations` processes the listed commands in order and stops at the first
+failure. A 409 compares the queued point with the current protected database
+revision. Staff may retry the same operation or discard that queued point;
+neither action silently changes the current database location. A failed
+readiness probe leaves the queue intact. This is manual sync; no background
+upload is active.
+
 To try synthetic offline house collection on a trusted HTTPS PWA: sign in,
 open Field workspace, confirm the device screen lock and prepare an encrypted
 copy with an app PIN. Disconnect, reopen the app, unlock Offline staff records,

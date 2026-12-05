@@ -33,7 +33,7 @@ import Dashboard from "./pages/Dashboard";
 import Reports from "./pages/Reports";
 import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
-import FieldWorkspace from "./features/field/FieldWorkspace";
+import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
 import "./styles/workspace.css";
 import {
   ProfilingProvider,
@@ -125,6 +125,7 @@ export default function Workspace({
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard, "WORKSPACE"],
     ["/field", "Field workspace", ClipboardList],
+    ["/field/sync", "Location sync", ClipboardList],
     ["/health", "Health", HeartPulse],
     ["/residents", "Residents", Users, "COMMUNITY RECORDS"],
     ["/households", "Households", UsersRound],
@@ -191,6 +192,15 @@ export default function Workspace({
                 {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/field" element={<FieldWorkspace />} />
+                <Route
+                  path="/field/sync"
+                  element={
+                    <main className="field-workspace">
+                      <h1>Location sync</h1>
+                      <LocationSync />
+                    </main>
+                  }
+                />
                 {["residents", "households", "housing"].map((key) => (
                   <Route
                     key={key}

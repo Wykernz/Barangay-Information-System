@@ -1,5 +1,15 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P3.4/P9.1/P9.3/P9.4 sync center: `/field/sync` exposes protected
+queue review, database reachability and ordered manual batch upload. The
+encrypted queue survives an offline app restart. A 503/no readiness response
+blocks upload without removing commands. A 409 stops the batch, preserves
+later commands and compares the queued point/revision with the protected
+current server point; staff can explicitly retry or discard. Synthetic Edge
+coverage exercises these paths. Credits: P3.4 1, P9.1 1, P9.3 0.5, P9.4 1;
+overall 75% (30/40). Background retry, native PostGIS and physical phones
+remain unaccepted.
+
 2026-12-05 P8.4/P9.1 manual encrypted queue: `offlineVault.ts` stores optional
 housing-unit references and location commands in the PIN-protected seven-day
 snapshot. `OfflineRecords.tsx` collects typed WGS84 coordinates while offline;

@@ -22,6 +22,7 @@ const propertyMode = process.argv.includes("--properties");
 let propertyWrites = 0;
 let sessionRevoked = false;
 let offlineUploadConflicts = 0;
+let readinessUnavailable = false;
 const syntheticHousehold = "00000000-0000-4000-8000-000000000001";
 const syntheticOverview = {
   as_of: "2026-11-30",
@@ -91,10 +92,20 @@ const server = createServer(async (request, response) => {
         return;
       }
       if (responsive || offlineRecords) {
+        if (offlineRecords && path === "/api/v1/readiness/") {
+          response.writeHead(readinessUnavailable ? 503 : 200, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+          response.end(JSON.stringify({ status: readinessUnavailable ? "unavailable" : "ready" }));
+          return;
+        }
         if (offlineRecords && path === "/api/v1/housing-locations/" && request.method === "POST") {
           offlineUploadConflicts++;
-          response.writeHead(offlineUploadConflicts === 1 ? 409 : 201, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
-          response.end(JSON.stringify(offlineUploadConflicts === 1 ? { detail: "Synthetic revision conflict" } : { id: "00000000-0000-4000-8000-000000000005" }));
+          response.writeHead(offlineUploadConflicts === 1 || offlineUploadConflicts === 3 ? 409 : 201, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+          response.end(JSON.stringify(offlineUploadConflicts === 1 || offlineUploadConflicts === 3 ? { detail: "Synthetic revision conflict" } : { id: "00000000-0000-4000-8000-000000000005" }));
+          return;
+        }
+        if (offlineRecords && path === "/api/v1/housing-locations/current/") {
+          response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+          response.end(JSON.stringify({ count: 1, results: [{ id: "00000000-0000-4000-8000-000000000006", housing_unit: "00000000-0000-4000-8000-000000000004", geometry: { type: "Point", coordinates: [124.5, 12.5] }, source: "Synthetic current point", verification_status: "unverified" }] }));
           return;
         }
         if (sessionRevoked && path === "/api/v1/session/") {
@@ -641,6 +652,24 @@ try {
         get.onsuccess = () => done(JSON.stringify(get.result).includes('124.123456'));
       };
     })`), false, "queued coordinates must stay encrypted");
+    await evaluate(`(() => {
+      const form = document.querySelector('[aria-label="Offline house location"] form');
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('2 location(s) awaiting upload.')"), "second encrypted command queued");
+    await command("Page.navigate", { url: `${origin}/field` });
+    await eventually(() => evaluate("document.body.textContent.includes('Offline staff records')"), "offline queue survives app restart");
+    await evaluate(`(() => {
+      const form = Array.from(document.querySelectorAll('form')).find(el => el.textContent.includes('Offline app PIN'));
+      const pin = form.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      form.querySelector('button').click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('2 location(s) awaiting upload.')"), "durable encrypted queue restored after restart");
     await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await command("Page.navigate", { url: `${origin}/field` });
     await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"]')"), "location sync panel");
@@ -658,14 +687,28 @@ try {
       const pin = panel.querySelector('input[type=password]');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
       pin.dispatchEvent(new Event('input', { bubbles: true }));
-      panel.querySelector('button').click();
+      Array.from(panel.querySelectorAll('button')).find(el => el.textContent.includes('Review queued locations')).click();
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('Synthetic field capture')"), "queued location reviewed");
+    readinessUnavailable = true;
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Check database')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Database connection: unavailable') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).disabled"), "unavailable database disables upload");
+    assert.equal(offlineUploadConflicts, 0, "unavailable database must not receive a queued upload");
+    readinessUnavailable = false;
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Check database')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Database connection: reachable')"), "database reachability restored");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload all queued locations')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
+    assert.equal(offlineUploadConflicts, 1, "batch stops at first conflict without uploading the second command");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict.') && document.body.textContent.includes('Synthetic field capture')"), "conflict leaves location queued");
+    await eventually(() => evaluate("document.body.textContent.includes('1 location(s) uploaded.') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).length === 1"), "first queued location uploaded and removed");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded.') && document.body.textContent.includes('No queued locations.')"), "queued location uploaded and removed");
-    assert.equal(offlineUploadConflicts, 2, "one conflict and one explicit retry upload");
+    await eventually(() => offlineUploadConflicts === 3 && evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Discard queued location')"), "second conflict offers explicit discard");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Discard queued location')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Queued location discarded.') && document.body.textContent.includes('No queued locations.')"), "staff discard removes only queued point");
+    assert.equal(offlineUploadConflicts, 3, "two conflicts and one explicit retry upload");
+    await command("Page.navigate", { url: `${origin}/field/sync` });
+    await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"]') && document.body.textContent.includes('Location sync')"), "dedicated sync center route");
     sessionRevoked = true;
     await command("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await command("Page.navigate", { url: `${origin}/field` });
@@ -713,7 +756,7 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "foreground expiry must erase the local copy");
-    console.log("PASS: encrypted offline registry and house coordinates, PIN unlock, 409 keeps queued location, explicit retry uploads once, revocation and foreground expiry purge.");
+    console.log("PASS: encrypted queue survives restart; unavailable database blocks upload; 409 compares protected current point; explicit retry and discard; revocation and expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {

@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 manual sync center: an authenticated `/field/sync` route probes
+the protected primary-database readiness API before upload, revalidates the
+staff account against the encrypted copy owner, and uploads queued operations
+in stored order. The first failure stops the batch. A 409 reads the protected
+current housing-location revision and shows it beside the queued point and
+expected revision. Staff can retry the same idempotent operation or discard
+the queued point. Browser online and visibility events refresh reachability;
+there is no background upload, automatic rebase or authoritative GIS inference.
+
 2026-12-05 offline location queue: the existing seven-day encrypted staff
 snapshot now contains optional housing-unit references and pending location
 commands. Each command retains one operation UUID and expected revision.

@@ -1,5 +1,12 @@
 # Encrypted offline registry copy and house-location queue
 
+The `/field/sync` screen checks primary-database reachability and can upload
+the encrypted queue in order after the staff owner reauthenticates. A failed
+readiness probe does not consume commands. A 409 stops the batch and compares
+the queued point with the protected current revision, then leaves the command
+for staff retry or discard. The browser check confirms that the queue survives
+an offline app restart.
+
 2026-12-05 update: the user approved storing queued housing-unit IDs and
 coordinates under the same seven-day app-PIN policy. The prepared copy now
 includes minimal housing-unit references when accessible. Staff can collect
