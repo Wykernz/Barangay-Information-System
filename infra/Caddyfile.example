@@ -1,0 +1,30 @@
+{
+    # The operator supplies a trusted certificate and runs only this HTTPS site.
+    auto_https off
+}
+
+https://{$BIMS_LAN_HOST} {
+    bind {$BIMS_LAN_BIND}
+    tls {$BIMS_TLS_CERT} {$BIMS_TLS_KEY}
+
+    @api path /api /api/*
+    handle @api {
+        reverse_proxy 127.0.0.1:8000 {
+            # Override any client-supplied forwarded protocol before Django.
+            header_up X-Forwarded-Proto https
+        }
+    }
+
+    handle_path /static/* {
+        root * {$BIMS_STATIC_ROOT}
+        file_server
+    }
+
+    # frontend/dist contains only the public PWA shell. Never place private
+    # media, database files, environment files or keys under this directory.
+    handle {
+        root * {$BIMS_FRONTEND_DIST}
+        try_files {path} /index.html
+        file_server
+    }
+}

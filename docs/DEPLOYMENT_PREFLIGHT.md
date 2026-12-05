@@ -16,6 +16,30 @@ the intended deployment, run:
 The first command checks that production debug is off, GIS is enabled, allowed
 hosts are explicit, `BIMS_HTTPS_ORIGIN` is one matching HTTPS LAN origin, secrets
 are not placeholders, and the trusted HTTPS proxy header is opted into. It
+also checks a matching `BIMS_LAN_HOST`, a private `BIMS_LAN_BIND` interface,
+existing absolute certificate/key paths, and existing frontend build and
+collected-static directories. It does not inspect certificate trust or key
+contents. The parameterized `infra/Caddyfile.example` routes the SPA, static
+assets and unchanged `/api` paths through one HTTPS site. The Django upstream
+must bind only to `127.0.0.1:8000` under a managed production WSGI server;
+`runserver` is for development only. Caddy is not bundled in this repository.
+The template deliberately disables Caddy's automatic HTTP redirect listener.
+Validate it with an installed Caddy 2 binary after setting the environment:
+
+```powershell
+caddy validate --config .\infra\Caddyfile.example --adapter caddyfile
+```
+
+Do not start this template until the chosen LAN host, interface, certificate,
+firewall and WSGI process have been reviewed. Build `frontend/dist` and run
+`collectstatic --noinput` before validating the file paths. Verify the
+certificate and staff sign-in on both iPhone and Android using synthetic data.
+See the [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy),
+[bind](https://caddyserver.com/docs/caddyfile/directives/bind), and
+[TLS](https://caddyserver.com/docs/caddyfile/directives/tls) documentation for
+the template directives.
+
+The preflight still
 prints only issue names, never configuration values. The opt-in setting trusts
 `X-Forwarded-Proto` **only after** the private HTTPS ingress strips any
 client-supplied copy and sets its own value. Keep the Django upstream private.

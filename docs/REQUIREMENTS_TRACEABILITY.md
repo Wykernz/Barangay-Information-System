@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P10.4 private LAN scaffold: `infra/Caddyfile.example` binds one
+operator-selected private interface, serves the built PWA/static assets and
+proxies unchanged `/api` requests to loopback Django. The preflight requires
+a matching HTTPS host, private bind and existing absolute cert/key/build paths;
+synthetic tests reject public or loopback binds and missing files. Caddy and a
+production WSGI server are not installed; no host, certificate, firewall,
+backup or live deployment is approved. P10.4 remains partial.
+
 2026-12-05 P9.1/P9.2 prerequisite: `locationCommand.ts` validates a queued
 housing-point command against the existing WGS84/field limits and sends its
 stable operation UUID plus expected revision to the protected direct API. It

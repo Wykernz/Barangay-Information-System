@@ -1,5 +1,14 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 private LAN ingress scaffold: use a parameterized Caddy 2 example
+for one browser-trusted HTTPS origin, explicit private-interface binding,
+manual certificate/key paths, a loopback-only Django upstream, and a built
+frontend/staticfiles root. Disable automatic certificate management and HTTP
+redirect listener in this template so no public or wildcard listener is
+introduced by default. This is not deployment approval: the actual LAN host,
+interface, certificate, service account, WSGI process and firewall remain
+operator decisions. Never commit certificates or keys.
+
 2026-12-05 offline location queue policy pending: before persisting housing
 coordinates and housing-unit IDs on a phone, confirm whether the approved
 seven-day PIN-protected offline policy covers these field operations. Until

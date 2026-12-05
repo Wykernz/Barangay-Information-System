@@ -1,5 +1,12 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 private LAN ingress scaffold: a parameterized Caddy 2 template
+binds the HTTPS site to a private interface, serves only built public PWA and
+collected static files, and forwards unchanged `/api` requests to a loopback
+Django WSGI upstream. The template uses supplied certificate/key paths and
+disables automatic HTTP listener creation. Actual WSGI service management,
+firewall, certificate trust and device acceptance remain deployment gates.
+
 2026-12-05 location sync prerequisite: a pure client command builder validates
 housing-unit/revision UUIDs, WGS84 coordinates, source, collection method and
 accuracy before a protected direct upload. The command retains the same

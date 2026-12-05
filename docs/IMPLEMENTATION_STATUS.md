@@ -2,6 +2,17 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 HTTPS LAN ingress scaffold: parameterized private-interface Caddy
+template and stricter deployment preflight for matching host, interface,
+certificate/key and build paths. No live host, certificate, Caddy binary or
+production WSGI process is supplied. **68% (27/40), change 0 points**;
+P10.4 remains partial until a real rollout and backup/restore rehearsal.
+Validation: 11 synthetic LAN-preflight tests, Ruff lint/format and Django
+check passed. `makemigrations --check --dry-run` reported no changes but
+warned that the development PostgreSQL connection timed out while checking
+migration history. Caddy is not installed locally, so the template could not
+be parsed by `caddy validate`; real certificate and phone trust remain open.
+
 2026-12-05 sync command prerequisite: validated housing-location command
 construction and direct protected upload preserve a stable operation UUID and
 expected revision. No offline coordinates are persisted while the policy for
