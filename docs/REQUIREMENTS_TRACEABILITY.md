@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P9.1/P9.2 prerequisite: `locationCommand.ts` validates a queued
+housing-point command against the existing WGS84/field limits and sends its
+stable operation UUID plus expected revision to the protected direct API. It
+never stores coordinates or retries a 409. Synthetic tests cover payload,
+invalid values and conflict propagation. The offline coordinate policy is
+pending, so P9.1 remains absent and P9.2 partial; no score change.
+
 2026-12-05 P10.2/P8.2 synthetic browser verification: four Edge flows pass
 when the test process can use the local DevTools socket. The encrypted offline
 flow now verifies immediate foreground expiry and IndexedDB removal alongside

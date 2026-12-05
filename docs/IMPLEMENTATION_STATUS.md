@@ -2,6 +2,17 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 sync command prerequisite: validated housing-location command
+construction and direct protected upload preserve a stable operation UUID and
+expected revision. No offline coordinates are persisted while the policy for
+queued house locations is pending. **68% (27/40), change 0 points**; P9.1 is
+still absent. Validation details are in the handoff.
+Validation: 227 Vitest tests, frontend typecheck, runner-loader production
+build, targeted Prettier, Django check and migration consistency passed. The
+command is not yet reachable from the UI; no mobile or offline acceptance is
+claimed. Repository-wide `git diff --check` still flags only two unrelated
+local GIS whitespace edits.
+
 2026-12-05 synthetic browser acceptance recovery: the restricted browser
 process could open Edge but could not complete the local DevTools `Page.enable`
 call. Running the existing test harness with permitted loopback DevTools access

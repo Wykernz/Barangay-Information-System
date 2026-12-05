@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 offline location queue policy pending: before persisting housing
+coordinates and housing-unit IDs on a phone, confirm whether the approved
+seven-day PIN-protected offline policy covers these field operations. Until
+then, only the validated command builder and protected upload helper exist;
+there is no local coordinate store, automatic upload or offline collection UI.
+The helper preserves one operation UUID and expected revision so 409 conflicts
+can be reviewed without silent overwrite.
+
 2026-12-05 offline phone expiry hardening: keep the approved seven-day maximum
 and purge an expired copy immediately when the app becomes visible, including
 after a long background interval. An in-progress PIN unlock must recheck

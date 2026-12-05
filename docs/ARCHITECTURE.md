@@ -1,5 +1,12 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 location sync prerequisite: a pure client command builder validates
+housing-unit/revision UUIDs, WGS84 coordinates, source, collection method and
+accuracy before a protected direct upload. The command retains the same
+operation UUID across a retry and omits its local capture timestamp from the
+server payload. No persistent queue or offline coordinate capture is enabled
+until the offline location-data policy is resolved.
+
 2026-12-05 offline expiry hardening: vault decryption checks expiry both before
 and after key derivation/decryption, and removes an expired envelope without
 charging a PIN failure. The view purges on foreground return and rejects an
