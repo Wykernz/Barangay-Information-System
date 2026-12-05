@@ -1,4 +1,5 @@
 import axios from "axios";
+import { reconcileOfflineOwner } from "./pwa/offlineVault";
 
 // Same-origin requests let Django enforce session cookies and CSRF protection.
 export const api = axios.create({
@@ -16,12 +17,15 @@ export type StaffSession = {
 
 export async function getSession(): Promise<StaffSession | null> {
   try {
-    return (await api.get<StaffSession>("session/")).data;
+    const session = (await api.get<StaffSession>("session/")).data;
+    await reconcileOfflineOwner(session.health_only ? null : session.username);
+    return session;
   } catch (error) {
     if (
       axios.isAxiosError(error) &&
       [401, 403].includes(error.response?.status ?? 0)
     ) {
+      await reconcileOfflineOwner(null);
       // Only authentication failures should send the user to the login screen.
       return null;
     }

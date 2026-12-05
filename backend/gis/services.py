@@ -1,7 +1,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
@@ -10,21 +10,65 @@ from accounts.models import User
 from households.models import Household, HouseholdOccupancy, HousingUnit
 
 from .models import HousingLocation
+from .operation import same_location_operation
 
 
 @transaction.atomic
-def record_housing_location(*, housing_unit, created_by=None, **attributes) -> HousingLocation:
+def record_housing_location(
+    *,
+    housing_unit,
+    expected_location: UUID | None,
+    created_by=None,
+    revision_id: UUID | None = None,
+    **attributes,
+) -> HousingLocation:
     """Append a corrected location and supersede only the previous current revision."""
     # Lock the parent even for the very first revision, when there is no point to lock.
-    HousingUnit.objects.select_for_update().get(pk=housing_unit.pk)
-    current = (
-        HousingLocation.objects.select_for_update()
-        .filter(housing_unit=housing_unit, superseded_by__isnull=True)
-        .first()
+    unit = HousingUnit.objects.select_for_update().get(pk=housing_unit.pk)
+    if revision_id is not None:
+        existing = HousingLocation.objects.filter(pk=revision_id).first()
+        if existing is not None:
+            previous_id = (
+                HousingLocation.objects.filter(superseded_by=existing)
+                .values_list("pk", flat=True)
+                .first()
+            )
+            if same_location_operation(
+                existing=existing,
+                previous_id=previous_id,
+                housing_unit_id=unit.pk,
+                actor_id=created_by.pk if created_by is not None else None,
+                expected_location=expected_location,
+                attributes=attributes,
+            ):
+                return existing
+            raise LocationConflict("Operation ID was already used for a different location write.")
+    if not unit.is_active:
+        raise ValidationError("Inactive housing units cannot receive a new location.")
+    current_revisions = list(
+        HousingLocation.objects.select_for_update().filter(
+            housing_unit=unit, superseded_by__isnull=True
+        )[:2]
     )
-    revision = HousingLocation.objects.create(
-        housing_unit=housing_unit, created_by=created_by, **attributes
-    )
+    if len(current_revisions) > 1:
+        raise LocationConflict("Multiple current locations require review before correction.")
+    current = current_revisions[0] if current_revisions else None
+    if (current.pk if current else None) != expected_location:
+        raise LocationConflict()
+    try:
+        # The savepoint converts a concurrent reuse of the client UUID into a
+        # conflict without leaving the surrounding transaction broken.
+        with transaction.atomic():
+            revision = HousingLocation.objects.create(
+                housing_unit=unit,
+                created_by=created_by,
+                **({"id": revision_id} if revision_id is not None else {}),
+                **attributes,
+            )
+    except IntegrityError as error:
+        if revision_id is None or getattr(error.__cause__, "sqlstate", None) != "23505":
+            raise
+        raise LocationConflict("Operation ID was already used for a location write.") from error
     if current is not None:
         current.superseded_by = revision
         current.save(update_fields=("superseded_by", "updated_at"))
@@ -34,6 +78,23 @@ def record_housing_location(*, housing_unit, created_by=None, **attributes) -> H
 class LocationConflict(APIException):
     status_code = 409
     default_detail = "The location or occupancy changed. Reload before saving."
+
+
+@transaction.atomic
+def verify_housing_location(*, location: HousingLocation, actor: User) -> HousingLocation:
+    """Serialize verification with correction through the same housing-unit lock."""
+    HousingUnit.objects.select_for_update().get(pk=location.housing_unit_id)
+    current = HousingLocation.objects.select_for_update().get(pk=location.pk)
+    if (
+        current.superseded_by_id is not None
+        or current.verification_status != HousingLocation.VerificationStatus.UNVERIFIED
+    ):
+        raise LocationConflict("Only a current unverified location can be verified.")
+    current.verification_status = HousingLocation.VerificationStatus.VERIFIED
+    current.verified_at = timezone.now()
+    current.verified_by = actor
+    current.save(update_fields=("verification_status", "verified_at", "verified_by", "updated_at"))
+    return current
 
 
 @transaction.atomic
@@ -73,6 +134,7 @@ def locate_household(
         raise LocationConflict()
     return record_housing_location(
         housing_unit=unit,
+        expected_location=expected_location,
         created_by=actor,
         point=Point(longitude, latitude, srid=4326),
         source=source,

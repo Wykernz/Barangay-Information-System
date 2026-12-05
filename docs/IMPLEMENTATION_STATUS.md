@@ -1,0 +1,360 @@
+# Implementation completion tracker
+
+Updated: 2026-12-06 (Asia/Manila).
+
+2026-12-06 offline PIN concurrency hardening: unlock attempts reserve one
+count atomically before PBKDF2, and the fifth failed attempt erases the
+encrypted copy. A successful PIN only resets an unchanged copy; the offline
+screen immediately removes stale unlock controls after erasure. **75%
+(30/40), change 0 points**: P8.2 remains partial pending managed screen-lock
+verification and real iPhone/Android acceptance. Validation: frontend
+typecheck, changed-file Prettier, 239/239 Vitest tests, runner-loader
+production build and all four synthetic Chromium modes passed. The offline
+mode covers five-attempt IndexedDB erasure, queue/retry, revocation and expiry;
+the build retains its advisory 500 kB entry-chunk warning.
+
+2026-12-06 offline correction revisions: protected current-location pages
+provide only revision UUIDs for housing units already in the seven-day
+encrypted copy. Offline commands retain that expected revision; invalid or
+duplicate current rows are omitted and unavailable reads are labeled rather
+than guessed. **75% (30/40), change 0 points**: P8.4/P9.2 remain partial
+until native GIS/mobile acceptance and offline map preview. Validation:
+frontend typecheck, changed-file Prettier, 238/238 Vitest tests, runner-loader
+production build and all four synthetic Chromium modes passed. The build
+retains its advisory 500 kB entry-chunk warning.
+
+2026-12-06 offline device-position validation handoff: frontend typecheck,
+changed-file Prettier, 236/236 Vitest tests, runner-loader production build,
+and all four synthetic Chromium modes passed (offline GPS/queue, responsive,
+property GIS and PWA shell). The build retains its advisory 500 kB entry-chunk
+warning. **75% (30/40), change 0 points**; physical iPhone/Android, native
+PostGIS, official boundary and live HTTPS LAN acceptance remain outstanding.
+
+2026-12-05 offline device-position draft: one-time browser GPS can propose
+coordinates and reported accuracy in the unlocked offline house form. It
+never queues automatically; staff selects a prepared housing unit, reviews
+the source and enters the app PIN. Invalid/late/background readings leave the
+draft unchanged, and manual coordinate edits clear device provenance and
+accuracy. **75% (30/40), change 0 points**: P8.4/P7.2 remain partial without
+an offline house-map preview, native spatial/phone acceptance and official
+boundary review. Full validation is recorded above.
+
+2026-12-05 bounded foreground retry: staff can explicitly retry one encrypted
+house-location command up to three times while the sync screen stays open and
+PIN-unlocked. Each attempt checks database readiness and staff ownership;
+transient transport/502/503/504 may retry with the same operation UUID and
+expected revision. Conflict, denial, expiry, page hide and route change stop.
+**75% (30/40), change 0 points**: P9.3 stays partial until unattended sync is
+designed and accepted. Validation: frontend typecheck, changed-file Prettier,
+233/233 Vitest tests, runner-loader production build, and all four synthetic
+Chromium modes passed. The encrypted flow covers a transient 503 with a fixed
+operation UUID, background abort, conflict/discard, revocation and expiry.
+The build retains its advisory 500 kB entry-chunk warning. Native phones,
+PostGIS and live LAN remain separate acceptance gates.
+
+2026-12-05 sync center continuation: `/field/sync` exposes queue review,
+primary-database reachability, ordered manual batch upload, and explicit
+conflict comparison/discard. An unavailable database blocks upload; a batch
+stops at its first failure, leaving later encrypted commands unchanged. The
+queue survives app restart and preserves each operation ID. P3.4 0.5 -> 1,
+P9.1 0.5 -> 1, P9.3 0 -> 0.5, and P9.4 0.5 -> 1: **75% (30/40), up 5
+percentage points from 70% (28/40)**. P9.3 remains partial because retry is
+staff-triggered and there is no background scheduler. Official GIS datasets,
+native PostGIS, live HTTPS LAN and physical iPhone/Android acceptance remain
+pending. Synthetic browser coverage confirms restart persistence, readiness
+denial, stop-on-409 ordering, protected current-point comparison, retry,
+discard, revocation and expiry; complete check results are in this handoff.
+Validation: frontend typecheck, Prettier on changed source, 228/228 Vitest
+tests, runner-loader production build and all four synthetic Chromium modes
+(PWA shell, responsive, property GIS and encrypted offline sync) passed.
+The build retains its advisory 500 kB entry-chunk warning. These checks do not
+replace physical-device or native PostGIS acceptance.
+
+2026-12-05 encrypted house-location collection and manual upload: staff can
+prepare minimal housing-unit references, queue an unverified WGS84 point with
+the app PIN while offline, and review/upload it from Field workspace after
+session revalidation. Commands keep their operation UUID and expected revision;
+failed/409 uploads stay queued, successful uploads are removed, and pending
+commands prevent copy replacement. P8.4 and P9.1 each move 0 -> 0.5:
+**70% (28/40), up 2 points from 68% (27/40)**. Typed offline coordinates
+lack map preview; automatic retry, background sync, native PostGIS and physical
+iPhone/Android acceptance remain pending. Validation: frontend typecheck,
+228 Vitest tests, runner-loader production build and synthetic Edge offline
+collection/upload/expiry/revocation flow passed. A reproducible 768px housing
+overflow was fixed by using the compact shell through 900px; the synthetic
+320/390/768/1280px responsive route check now passes. The full 228-test
+frontend suite passed after a household-assignment test was made to wait for
+its post-save refresh.
+
+2026-12-05 offline policy and vault race hardening: the user approved applying
+the same seven-day encrypted app-PIN policy to queued house coordinates and
+housing-unit IDs. The location queue remains to be built. A delayed PIN unlock
+now checks that the same encrypted copy still exists before revealing it, and
+failed-attempt updates cannot recreate a copy removed during sign-out. **68%
+(27/40), change 0 points**. Frontend typecheck, production build and 227
+Vitest tests passed; physical-device acceptance remains outstanding.
+
+2026-12-05 isolated backend validation: a fresh loopback PostgreSQL cluster
+with random temporary credentials runs the full synthetic backend suite without
+touching the configured development database. An outdated test call was fixed.
+**68% (27/40), change 0 points**: 143 backend tests passed, eight native GIS
+tests skipped. Native PostGIS, HTTPS LAN and physical-device acceptance remain
+pending. Runner artifacts remain ignored under `.local/test-clusters`.
+
+2026-12-05 HTTPS LAN ingress scaffold: parameterized private-interface Caddy
+template and stricter deployment preflight for matching host, interface,
+certificate/key and build paths. No live host, certificate, Caddy binary or
+production WSGI process is supplied. **68% (27/40), change 0 points**;
+P10.4 remains partial until a real rollout and backup/restore rehearsal.
+Validation: 11 synthetic LAN-preflight tests, Ruff lint/format and Django
+check passed. `makemigrations --check --dry-run` reported no changes but
+warned that the development PostgreSQL connection timed out while checking
+migration history. Caddy is not installed locally, so the template could not
+be parsed by `caddy validate`; real certificate and phone trust remain open.
+
+2026-12-05 sync command prerequisite: validated housing-location command
+construction and direct protected upload preserve a stable operation UUID and
+expected revision. No offline coordinates are persisted while the policy for
+queued house locations is pending. **68% (27/40), change 0 points**; P9.1 is
+still absent. Validation details are in the handoff.
+Validation: 227 Vitest tests, frontend typecheck, runner-loader production
+build, targeted Prettier, Django check and migration consistency passed. The
+command is not yet reachable from the UI; no mobile or offline acceptance is
+claimed. Repository-wide `git diff --check` still flags only two unrelated
+local GIS whitespace edits.
+
+2026-12-05 synthetic browser acceptance recovery: the restricted browser
+process could open Edge but could not complete the local DevTools `Page.enable`
+call. Running the existing test harness with permitted loopback DevTools access
+passes PWA shell, responsive routes, property GIS, and encrypted offline flows.
+The offline flow now also asserts immediate foreground expiry purge and erased
+IndexedDB storage. **68% (27/40), change 0 points**: synthetic desktop browser
+checks do not establish physical iPhone/Android, HTTPS LAN, or native GIS
+acceptance. Validation: four synthetic Edge modes passed; no production data.
+
+2026-12-05 offline phone expiry hardening: immediate foreground expiry purge,
+post-decryption expiry check, and backgrounded unlock rejection. This adds no
+new checkpoint: **68% (27/40), change 0 points**. Native iPhone/Android and
+HTTPS LAN acceptance remain pending. Validation is in the handoff.
+Validation: 224 Vitest tests, frontend typecheck, runner-loader production
+build, targeted Prettier, Django check and migration consistency passed.
+Repository-wide `git diff --check` still reports only the two unrelated local
+GIS whitespace edits. The restricted synthetic offline browser run timed out
+at `Page.enable`; a later run with permitted loopback DevTools access passed,
+including foreground expiry. Physical mobile acceptance remains pending.
+
+2026-12-05 mobile access continuation: browser-trusted HTTPS status, secure
+offline-copy preparation gating, and phone safe-area layout for login,
+workspace, status, and full-screen property map. Overall **68% (27/40),
+change 0 points** because actual HTTPS LAN setup and physical iPhone/Android
+acceptance remain outstanding. Validation details are recorded in the handoff.
+Validation: 221 Vitest tests, frontend typecheck, five focused PWA test files
+(29 tests), Django check, migration consistency, four LAN-preflight tests,
+Ruff lint and OpenAPI validation passed. The runner-loader production
+build passed; the synthetic responsive browser check timed out at
+`Page.enable` before loading the app. Native iPhone/Android testing remains
+pending.
+Private-LAN preflight fails against development configuration: debug is on,
+PostGIS and trusted proxy headers are off, and no allowed LAN host or HTTPS
+origin is configured. `check --deploy` reports five development-setting
+warnings. These settings need the approved deployment address and certificate.
+
+2026-12-04 recorded GIS dashboard increment: optional housing-unit purok
+storage, protected property/household/family/resident category counts, and
+recorded property-purok filtering and editing. These counts are live recorded
+labels, not geofence or official boundary statistics. GIS-008 remains partial
+until approved geographic data and native GIS acceptance. **68% (27/40),
+change 0 points**. Django check, migration consistency and OpenAPI validation
+passed. Ruff lint and changed-file format checks passed; nine database-free
+backend tests passed. Frontend typecheck, runner-loader build and all 219
+Vitest tests passed. Full backend suite remains blocked by the configured role's
+`CREATE DATABASE test_bims_dev` denial (143 errors, eight GIS skips). Browser
+check timed out at `Page.enable` on an isolated retry; browser acceptance and
+native PostGIS integration remain pending.
+
+2026-12-04 direct GIS idempotency: optional operation UUIDs now identify
+protected housing-location writes. Identical retries return the original
+revision under the housing-unit lock; changed retries return 409 without
+another revision. P9.2 gains 0.5 for the API primitive, while the queue,
+automatic upload and native PostGIS acceptance remain absent. **68% (27/40),
+up from 66% (26.5/40)**. See `GIS_OPERATION_ID.md`.
+Validation: 11 pure backend operation/coordinate tests, Django check,
+`makemigrations --check --dry-run`, OpenAPI schema validation, Ruff lint/format,
+frontend typecheck, 218 Vitest tests, runner-loader production build, and the
+synthetic property browser flow passed. Seven GIS integration tests were
+skipped because native GIS is disabled; the full backend suite stops at test
+database `CREATE DATABASE` permission denial. Repository-wide Prettier still
+flags only the unrelated local `PropertyExplorer.test.tsx` whitespace edit;
+the changed frontend files pass targeted Prettier. Physical-device and
+production acceptance are pending.
+
+2026-12-04 mobile target and offline policy: both iPhone and Android now require
+physical acceptance. Staff offline resident/household data has a user-approved
+seven-day maximum, expiry purge and revocation at next connection. The offline
+unlock method is an app PIN plus a managed phone screen lock. Staff can
+explicitly prepare a minimal encrypted, read-only copy. Expiry, sign-out and
+online session revalidation remove it. Apple standalone metadata and an iPhone
+acceptance checklist were added. This raises P8.1 0 -> 0.5 and P8.2 0 -> 0.5:
+**66% (26.5/40), change +1 point**. P3.4 remains partial without a sync
+center. Offline writes/sync,
+physical-device acceptance, approved boundary data and trusted HTTPS LAN
+deployment remain pending.
+Validation for this increment: `npm.cmd run typecheck`, 217 Vitest tests,
+`npx.cmd vite build --configLoader runner`, synthetic Edge PWA shell,
+responsive, property and encrypted-offline/revocation flows, Django check,
+migration consistency, Ruff, OpenAPI validation, and 14 pure backend tests
+passed. The full backend suite stops at PostgreSQL `CREATE DATABASE
+test_bims_dev` permission denial. `check --deploy` reports five warnings from
+development settings. Repository-wide Prettier fails only on the unrelated
+local whitespace edit in `PropertyExplorer.test.tsx`; all files in this
+increment pass targeted Prettier. `npm.cmd run build` cannot load Vite's default
+config bundle under this sandbox; `npx.cmd vite build --configLoader runner`
+passes. The frontend has no lint script. Native
+iPhone/Android acceptance, offline writes/sync and LAN rollout remain open.
+
+2026-12-04 GIS routes now load on navigation. The local minified entry chunk
+decreased from about 738 kB to 536 kB, with separate map and property chunks.
+The public PWA shell still precaches application assets. This is a performance
+increment within already credited P3.3: **64% (25.5/40), change 0 points**.
+Physical Android/iOS and offline personal-data acceptance remain pending.
+Validation: `npm.cmd run typecheck`, `npm.cmd run format:check`,
+`npx.cmd vitest run --configLoader runner --maxWorkers=1` (215 passed),
+`npx.cmd vite build --configLoader runner`, and synthetic Edge responsive and
+property browser checks passed. The first browser pass exposed a late-loaded
+Leaflet touch CSS override; the responsive selector was corrected and both
+browser modes passed on the rebuilt output. `npm.cmd run lint` is unavailable
+because this frontend has no lint script. The entry chunk remains above Vite's
+500 kB advisory threshold (536 kB); native mobile acceptance remains open.
+
+The field workspace now accurately describes the existing online property GPS
+draft and explicit save requirement. Offline collection and synchronization
+remain unavailable; this wording correction adds no implementation credit.
+
+**Offline-first PWA/GIS master-prompt implementation: 75% (30/40 credits).**
+**Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
+**Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
+**Phase 3 responsive interface: 100% (4/4); dedicated manual sync center and field/status screens implemented.**
+**Phase 4 GIS interface/dashboard: 75% (3/4); official data and dedicated spatial contracts remain pending.**
+
+**Phase 5 models/APIs: 75% (3/4); native spatial acceptance pending.**
+**Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
+**Phase 7 GPS/geofencing: 38% (1.5/4); native and official GIS acceptance pending.**
+
+2026-12-03 P7.1 moves 0.5 -> 1 for complete one-time browser permission,
+timeout, numeric accuracy and stale/exception handling in the property editor.
+Synthetic tests cover failure and manual fallback; physical Android/iOS and
+survey-accuracy acceptance remain pending. Overall moves 61% -> 63%
+(24.5 -> 25/40). The same browser exception guard covers view-only positioning.
+**Phase 8 offline data/maps: 50% (2/4); encrypted registry list and typed house-coordinate collection; map preview/native acceptance pending.**
+**Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
+**Phase 9 synchronization: 75% (3/4); durable encrypted queue, protected batch upload, reachability gate and queued conflict review; automatic background retry remains pending.**
+
+2026-12-04 verification 409 conflicts now compare attempted and current
+revisions with explicit refresh and no automatic re-verification. This extends
+the already partial P9.4 checkpoint; overall remains 64% (25.5/40).
+
+2026-12-04 P9.4 gains 0.5/40 partial credit for protected online property
+location conflict comparison after 409, with explicit discard/refresh and no
+automatic retry. Offline queue, sync operations and merge policy remain absent.
+Overall moves 63% -> 64% (25 -> 25.5/40).
+
+2026-12-03 direct GIS coordinate validation rejects non-finite and out-of-range
+numbers before creating a housing-location point. Ten synthetic pure-function
+tests pass; native GIS serializer integration could not run without GDAL.
+P5.2 was already fully credited, so overall remains 61% (24.5/40).
+
+2026-12-03 P10.4 gains 0.5/40 partial credit for an opt-in HTTPS proxy setting,
+static private-LAN preflight and Android acceptance procedure. The first
+parallel synthetic browser attempt timed out; sequential responsive and
+property checks passed. No HTTPS ingress, certificate, backup/restore or actual
+device test is accepted yet. Overall moves 60% -> 61% (24 -> 24.5/40).
+
+2026-12-02 geotagging clarification adds known-coordinate entry, required map
+preview and explicit collection-method provenance to the existing unverified
+physical-property location workflow. P6.4 and P7.2 remain partial pending
+offline/device and native GIS acceptance; overall remains 60% (24/40).
+
+2026-12-02 Phase 7 continuation adds an unsaved GPS accuracy-circle preview and
+clears it on manual point changes. This improves the already partial P7.2
+checkpoint; that increment claimed no new credit and held overall at 59% (23.5/40).
+
+The first baseline was 36%; Phase 2 added 3/40 credits, reaching 44%.
+Phase 3 adds 2/40 credits for responsive navigation/records/forms, touch controls
+and an online field workspace. Phase 4 adds 1/40 credit for property-level
+browsing and partial database GIS summaries. Phase 5 adds 1/40 credit for the
+protected current-location API and revision/verification concurrency contract.
+Phase 6 adds 0.5/40 credit for manual property capture, correction and
+verification in the registry map flow, then 0.5/40 for selected-property
+location revision history and metadata preview, then 0.5/40 for family and
+current-resident links back to their household maps.
+Phase 7 adds 0.5/40 credit for an explicit one-time browser GPS draft with
+reported accuracy, permission/timeout feedback and no automatic save.
+The authenticated database readiness contract adds 0.5/40 partial P5.4 credit;
+offline collection and synchronization contracts remain absent. The focused
+backend readiness suite passed through `scripts/python.cmd`; native deployment
+database behavior and broad database tests remain separate acceptance gates.
+It includes reusable existing functionality. It is not a claim that the whole
+BIMS is 64% production-ready, nor an estimate of time.
+Appointments, cases and other broader BIMS workflows are outside this denominator.
+
+Each of the ten master-prompt phases has four equally weighted checkpoints.
+Score implemented/reviewed functionality as 1, partial/reusable functionality as
+0.5, and absent functionality as 0. Keep checkpoint IDs stable. Calculate
+`round(100 * sum(credits) / 40)`. Partial credit requires a concrete source
+reference and an explicit gap. New scope changes must explain a denominator change.
+Tests, devices and production acceptance are reported separately below.
+
+| Phase | Four checkpoints and credit | Total | Evidence and remaining gap |
+|---|---|---:|---|
+| 1 Inspection/planning | P1.1 repository/tool inventory 1; P1.2 domain/API map 1; P1.3 phased file plan 1; P1.4 risks/acceptance gates 1 | 4/4 | `OFFLINE_GIS_PHASE1.md`; source inspection and validation inventory |
+| 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
+| 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 1 | 4/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`, `/field/sync`, `OfflineRecords.tsx`; synthetic authenticated browser checks at 320/390/768/1280px, queue review and status. Actual-device acceptance remains separate |
+| 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
+| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
+| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
+| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 1.5/4 | Existing map selection and coordinate validation; one-time browser GPS proposes an unverified draft with reported accuracy, permission/timeout/invalid/stale/exception handling and no autosave. Offline preview, official uncertainty validation and Polygon/MultiPolygon workflow remain absent |
+| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0.5 | 2/4 | Encrypted resident/household list plus queued housing coordinates and minimal unit references under seven-day PIN/expiry/revocation policy. Offline typed coordinate form survives restart; no offline map preview, packaged map dataset, device enforcement or native acceptance |
+| 9 Synchronization | P9.1 durable operation queue 1; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0.5; P9.4 conflict review/center 1 | 3/4 | Encrypted queue survives restart and retains operation UUID/expected revision; ordered manual batch stops at first error, readiness gates uploads, 409 compares protected current point and offers explicit retry or discard. No automatic background retry, native PostGIS acceptance or silent merge |
+| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; native offline authorization acceptance remains pending |
+
+## Validation and change history
+
+The Phase 1 check matrix is in `VALIDATION_2026-11-29.md`; current Phase 2
+results are in `VALIDATION_PHASE2.md`; Phase 3 results are in `RESPONSIVE_PHASE3.md`;
+current Phase 4 results are in `GIS_PHASE4.md`. Do not mark an
+unavailable check as passed. Production, actual-device, PostGIS and offline
+acceptance remain outstanding even when unit tests pass.
+
+| Date | Previous | Current | Reason |
+|---|---|---|---|
+| 2026-11-29 | Not measured for this scope | 36%; Phase 1 100% | First audit against the supplied ten-phase offline-first master prompt; 14.5/40 credits |
+| 2026-11-29 | 36%; 14.5/40 | 44%; 17.5/40; Phase 2 88% | P2.1/P2.2/P2.4 implemented and browser-tested. P2.3 stays partial until official data review; physical-device and deployment acceptance remain separate |
+| 2026-11-30 | 44%; 17.5/40 | 49%; 19.5/40; Phase 3 88% | Responsive navigation, constrained registries/forms and touch controls tested; online field workspace added. Sync center and physical-device acceptance remain future work; official boundary gate unchanged |
+| 2026-11-30 | 49%; 19.5/40 | 51%; 20.5/40; Phase 4 75% | Property directory/markers, grouping/shading/filters and partial distinct summaries use existing APIs. Dedicated spatial reporting/native acceptance and missing official datasets remain pending |
+
+| 2026-11-30 | 51%; 20.5/40 | 53%; 21/40; Phase 5 50% | Paginated, permission-protected current location revisions remove the GeoJSON 1000-feature cap from the property explorer. Native spatial and snapshot acceptance remain pending. |
+| 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Transactional verification now serializes with location corrections and rejects stale revisions; the existing partial P5.3 checkpoint remains partial pending native integration and version contract acceptance. See `GIS_PHASE5_VERIFICATION.md`. |
+| 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Direct location creation rejects inactive properties and multiple current revisions; P5.3 remains partial until native integration and version acceptance. See `GIS_PHASE5_DIRECT_LOCATION.md`. |
+| 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | Protected one-statement physical-property/location coverage aggregate added; P5.2 already has full credit, while native GIS and cross-domain snapshot acceptance remain pending. See `GIS_PHASE5_SUMMARY.md`. |
+| 2026-11-30 | 53%; 21/40 | 53%; 21/40; Phase 5 50% | The explorer displays the protected server coverage separately from loaded records and preserves unavailable states on denial. This integrates an already credited API; native and cross-domain acceptance remain pending. See `GIS_PHASE5_SUMMARY_UI.md`. |
+| 2026-11-30 | 53%; 21/40 | 54%; 21.5/40; Phase 5 63% | Direct location writes now require expected current revision and reject stale saves under the housing-unit lock. P5.3 reaches implementation credit; native PostGIS tests and boundary/sync contracts remain pending. See `GIS_PHASE5_VERSION.md`. |
+| 2026-11-30 | 54%; 21.5/40 | 55%; 22/40; Phase 6 63% | Authorized manual property capture/correction and separate verification added for linked and unlinked housing units. Direct API read/change permissions enforced; offline capture and native/physical-device acceptance remain pending. See `GIS_PHASE6_PROPERTY_CAPTURE.md`. |
+| 2026-11-30 | 55%; 22/40 | 56%; 22.5/40; Phase 6 75% | Selected property now shows protected paginated revision history and saved provenance/verification metadata, with current/superseded labels. P6.3 reaches implementation credit; native/device acceptance remains pending. See `GIS_PHASE6_HISTORY.md`. |
+| 2026-11-30 | 56%; 22.5/40 | 58%; 23/40; Phase 6 88% | Property family records deep-link to family registry and back to household maps; current database resident memberships link to maps while historical/sample records do not. P6.2 reaches implementation credit. See `GIS_PHASE6_NAVIGATION.md`. |
+| 2026-12-02 | 58%; 23/40 | 59%; 23.5/40; Phase 7 25% | One-time browser device position proposes an unsaved property draft with reported accuracy and permission/timeout feedback. Later accuracy-circle and typed-coordinate refinements add no new credit. |
+| 2026-12-02 | 59%; 23.5/40 | 60%; 24/40; Phase 5 75% | Authenticated primary-database readiness API and PWA connection check added; offline/sync APIs remain absent. |
+| 2026-12-03 | 60%; 24/40 | 61%; 24.5/40; Phase 10 50% | Opt-in trusted HTTPS proxy header, private-LAN preflight and Android acceptance procedure added. Four synthetic preflight/security tests and sequential browser checks pass. No live deployment or phone sign-off. |
+| 2026-12-03 | 61%; 24.5/40 | 63%; 25/40; Phase 7 38% | Property GPS request path now handles denial, timeout, invalid data, stale callbacks and immediate browser exceptions with manual fallback. Physical-device and official GIS acceptance remain pending. |
+| 2026-12-04 | 63%; 25/40 | 64%; 25.5/40; Phase 9 13% | Protected current housing-location comparison after 409 shows server versus proposed point, preserves unavailable/duplicate states and requires explicit discard/refresh; offline sync remains absent. See `GIS_CONFLICT_REVIEW.md`. |
+| 2026-12-04 | 64%; 25.5/40 | 66%; 26.5/40; Phase 8 38% | Explicit encrypted read-only resident/household list with seven-day expiry, PIN, lock-on-background and purge after sign-out or revoked session at reconnection. Synthetic browser and cryptographic tests pass; native device, offline writes and sync remain pending. See `OFFLINE_RECORDS.md`. |
+| 2026-12-04 | 66%; 26.5/40 | 68%; 27/40; Phase 9 25% | Optional operation UUID makes direct location retries idempotent for the original actor and unchanged payload. Changed reuse returns 409. Queue, automatic upload and native integration remain pending. See `GIS_OPERATION_ID.md`. |
+| 2026-12-05 | 68%; 27/40 | 70%; 28/40; Phase 8 50%, Phase 9 38% | Approved encrypted seven-day offline housing-coordinate collection and manual queue/upload. P8.4 and P9.1 become partial; automatic sync, offline map preview, native/mobile acceptance remain pending. |
+| 2026-12-05 | 70%; 28/40 | 75%; 30/40; Phase 3 100%, Phase 9 75% | Dedicated manual sync screen, restart-safe encrypted queue, database readiness gate, ordered batch stop, protected queued conflict comparison and explicit discard. Automatic background retry and native/mobile acceptance remain pending. |
+| 2026-12-05 | 75%; 30/40 | 75%; 30/40; change 0 | Explicit bounded foreground retry keeps the same operation UUID/revision, checks readiness and ownership, and aborts on screen lock. P9.3 remains partial without unattended/background sync. |
+| 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | One-time offline device GPS proposal and accuracy feedback, with explicit PIN queueing and no autosave. Physical phone and offline map preview remain pending. |
+| 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Cache only protected current revision UUIDs for prepared units so offline corrections carry their expected revision. Native GIS/mobile acceptance and offline map preview remain pending. |
+| 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Atomically reserve offline PIN attempts before decryption; five wrong PINs erase the copy and unlock UI. Managed device and physical acceptance remain pending. |
+
+For every future increment: update changed checkpoint credits and evidence,
+record previous/current percentage, run relevant checks, update the validation
+handoff, and include the percentage and limitations in the final response.

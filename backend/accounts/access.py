@@ -29,6 +29,7 @@ class HealthWorkerIsolationMiddleware:
 
     def __call__(self, request):
         allowed = {
+            "/api/v1/readiness/",
             "/api/v1/session/",
             "/api/v1/auth/csrf/",
             "/api/v1/auth/login/",

@@ -46,7 +46,7 @@ button:disabled {
 .staff-shell {
   grid-template-columns: 244px minmax(0, 1fr);
 }
-.staff-shell aside {
+.staff-shell > aside {
   background: #102f35;
   padding: 28px 16px 20px;
 }
@@ -756,11 +756,11 @@ button:disabled {
     gap: 18px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .staff-shell {
     grid-template-columns: minmax(0, 1fr);
   }
-  .staff-shell aside {
+  .staff-shell > aside {
     position: sticky;
     padding: 14px 16px;
     max-height: 75dvh;
@@ -1375,7 +1375,7 @@ button:disabled {
 .housing-occupancy-card > p {
   margin-bottom: 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .housing-page-heading,
   .housing-linked-list article {
     align-items: stretch;

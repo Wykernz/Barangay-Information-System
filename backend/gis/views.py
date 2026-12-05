@@ -1,13 +1,17 @@
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from common.permissions import ChangeModelPermissions, StrictModelPermissions
 
+from .dashboard import RegistryBreakdownSerializer, registry_breakdown
 from .models import HousingLocation
 from .serializers import HousingLocationSerializer
+from .services import verify_housing_location
+from .summary import PropertyLocationSummarySerializer, property_location_summary
 
 
 class HousingLocationViewSet(
@@ -25,25 +29,53 @@ class HousingLocationViewSet(
     ordering_fields = ("created_at", "verification_status")
     ordering = ("-created_at",)
 
+    def create(self, request, *args, **kwargs):
+        if not request.user.has_perms(
+            [
+                "gis.change_housinglocation",
+                "gis.view_housinglocation",
+                "households.view_housingunit",
+            ]
+        ):
+            raise PermissionDenied("Housing and location read/correction permissions required.")
+        return super().create(request, *args, **kwargs)
+
+    @action(detail=False, methods=("get"), url_path="property-summary")
+    @extend_schema(responses=PropertyLocationSummarySerializer)
+    def property_summary(self, request):
+        if not request.user.has_perm("households.view_housingunit"):
+            raise PermissionDenied("Housing-unit read permission required.")
+        return Response(property_location_summary())
+
+    @action(detail=False, methods=("get",), url_path="registry-breakdown")
+    @extend_schema(responses=RegistryBreakdownSerializer)
+    def registry_breakdown(self, request):
+        required = (
+            "households.view_housingunit",
+            "households.view_household",
+            "households.view_family",
+            "profiling.view_resident",
+        )
+        if not request.user.has_perms(required):
+            raise PermissionDenied("All registry view permissions are required for this breakdown.")
+        return Response(registry_breakdown())
+
+    @action(detail=False, methods=("get"), url_path="current")
+    def current(self, request):
+        """Paginate current revisions without the GeoJSON projection's feature cap."""
+        queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
+        paginator = PageNumberPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response(self.get_serializer(page, many=True).data)
+
     @extend_schema(request=None, responses=HousingLocationSerializer)
     @action(detail=True, methods=("post",), permission_classes=(ChangeModelPermissions,))
     def verify(self, request, pk=None):
+        if not request.user.has_perms(["gis.view_housinglocation", "households.view_housingunit"]):
+            raise PermissionDenied("Housing and location read permissions required.")
         location = self.get_object()
-        if (
-            location.superseded_by_id is not None
-            or location.verification_status != HousingLocation.VerificationStatus.UNVERIFIED
-        ):
-            return Response(
-                {"detail": "Only a current unverified location can be verified."},
-                status=status.HTTP_409_CONFLICT,
-            )
-        location.verification_status = HousingLocation.VerificationStatus.VERIFIED
-        location.verified_at = timezone.now()
-        location.verified_by = request.user
-        location.save(
-            update_fields=("verification_status", "verified_at", "verified_by", "updated_at")
-        )
-        return Response(self.get_serializer(location).data)
+        verified = verify_housing_location(location=location, actor=request.user)
+        return Response(self.get_serializer(verified).data)
 
     @action(detail=False, methods=("get",))
     def geojson(self, request):

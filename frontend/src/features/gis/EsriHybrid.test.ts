@@ -14,12 +14,10 @@ afterEach(() => {
 test("hybrid combines authenticated imagery and correctly aligned labels below operational overlays", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({ copyrightText: "Source <credit>" }),
-      }),
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ copyrightText: "Source <credit>" }),
+    }),
   );
   const labels = vi
     .spyOn(L, "tileLayer")
@@ -58,12 +56,10 @@ test("hybrid combines authenticated imagery and correctly aligned labels below o
 test("provider authentication failure cannot construct an unattributed hybrid layer", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({ error: { code: 498 } }),
-      }),
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ error: { code: 498 } }),
+    }),
   );
   await expect(
     createHybridLayer(

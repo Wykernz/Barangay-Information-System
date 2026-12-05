@@ -11,7 +11,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { api } from "../../api";
 import { HousingUnitDetail, HousingUnitDirectory } from "./HousingRegistry";
 
-vi.mock("../../api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("../../api", () => ({
+  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+}));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -59,6 +61,7 @@ test("directory reads database units and creates with CSRF before refreshing", a
       label: "New home",
       house_number: "",
       address_text: "",
+      purok_sitio: "",
     }),
   );
   expect(api.get).toHaveBeenCalledWith("auth/csrf/");
@@ -67,6 +70,7 @@ test("directory reads database units and creates with CSRF before refreshing", a
 test("unit detail shows effective occupancy and links to the household and map", async () => {
   const id = "unit-id";
   vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url === "auth/csrf/") return { data: {} } as never;
     if (url === `housing-units/${id}/`)
       return {
         data: {
@@ -75,6 +79,7 @@ test("unit detail shows effective occupancy and links to the household and map",
           label: "Recorded home",
           house_number: "42",
           address_text: "Payahan",
+          purok_sitio: "Purok 1",
           is_active: true,
         },
       } as never;
@@ -136,6 +141,27 @@ test("unit detail shows effective occupancy and links to the household and map",
     </MemoryRouter>,
   );
   expect(await screen.findByText("Sample household")).toBeTruthy();
+  expect(screen.getByText("Purok 1")).toBeTruthy();
+  vi.mocked(api.patch).mockResolvedValue({
+    data: {
+      id,
+      reference: "HU-42",
+      label: "Recorded home",
+      house_number: "42",
+      address_text: "Payahan",
+      purok_sitio: "Purok 2",
+      is_active: true,
+    },
+  } as never);
+  fireEvent.change(screen.getByLabelText("Update recorded purok"), {
+    target: { value: "Purok 2" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save recorded purok" }));
+  await waitFor(() =>
+    expect(api.patch).toHaveBeenCalledWith(`housing-units/${id}/`, {
+      purok_sitio: "Purok 2",
+    }),
+  );
   expect(
     screen.getByRole("link", { name: /view household/i }).getAttribute("href"),
   ).toBe("/households/house-id");

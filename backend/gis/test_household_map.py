@@ -55,6 +55,101 @@ def test_household_location_roundtrip_revision_conflict_and_shared_house():
     assert corrected.data["location"]["verification_status"] == "unverified"
     assert Household.objects.count() == 2
 
+    current = client.get("/api/v1/housing-locations/current/")
+    assert current.status_code == 200
+    assert current.data["count"] == 1
+    assert current.data["results"][0]["id"] == corrected.data["location"]["id"]
+
+    reader = get_user_model().objects.create_user(username="synthetic-location-reader")
+    client.force_authenticate(reader)
+    assert client.get("/api/v1/housing-locations/current/").status_code == 403
+
+
+def test_direct_location_operation_id_is_idempotent_and_rejects_changed_retry():
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-retry-editor")
+    client = APIClient()
+    client.force_authenticate(actor)
+    unit = HousingUnit.objects.create(label="Synthetic retry house")
+    operation_id = uuid.uuid4()
+    payload = {
+        "housing_unit": str(unit.pk),
+        "coordinates": [2.5, 1.25],
+        "expected_location": None,
+        "operation_id": str(operation_id),
+        "source": "Synthetic retry",
+        "collection_method": "Staff map selection",
+        "source_crs": "EPSG:4326",
+    }
+    url = "/api/v1/housing-locations/"
+    first = client.post(url, payload, format="json")
+    assert first.status_code == 201
+    assert first.data["id"] == str(operation_id)
+    retry = client.post(url, payload, format="json")
+    assert retry.status_code == 201
+    assert retry.data["id"] == first.data["id"]
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1
+    changed = client.post(url, {**payload, "coordinates": [2.6, 1.25]}, format="json")
+    assert changed.status_code == 409
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1
+
+
+def test_verification_rejects_superseded_revision_and_preserves_history():
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-verifier")
+    client = APIClient()
+    client.force_authenticate(actor)
+    unit = HousingUnit.objects.create(label="Synthetic verification property")
+    first = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.5, 1.25],
+            "expected_location": None,
+            "source": "Synthetic test",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert first.status_code == 201
+    second = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.75, 1.25],
+            "expected_location": first.data["id"],
+            "source": "Synthetic correction",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert second.status_code == 201
+    stale = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.8, 1.25],
+            "expected_location": first.data["id"],
+            "source": "Synthetic stale correction",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert stale.status_code == 409
+    assert HousingLocation.objects.count() == 2
+    stale_url = f"/api/v1/housing-locations/{first.data['id']}/verify/"
+    assert client.post(stale_url).status_code == 409
+    assert HousingLocation.objects.get(pk=first.data["id"]).verified_at is None
+    current_url = f"/api/v1/housing-locations/{second.data['id']}/verify/"
+    assert client.post(current_url).status_code == 200
+    assert client.post(current_url).status_code == 409
+    assert HousingLocation.objects.get(pk=second.data["id"]).verification_status == "verified"
+
 
 def test_no_housing_assignment_rejects_save_and_permissions_are_required():
     actor = get_user_model().objects.create_superuser(username="synthetic-map-admin")
@@ -79,3 +174,140 @@ def test_no_housing_assignment_rejects_save_and_permissions_are_required():
     reader = get_user_model().objects.create_user(username="synthetic-unprivileged")
     client.force_authenticate(reader)
     assert client.get(f"/api/v1/gis/households/{household.pk}/").status_code == 403
+
+
+def test_direct_location_creation_rejects_inactive_and_ambiguous_properties():
+    from django.contrib.gis.geos import Point
+
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-location-editor")
+    client = APIClient()
+    client.force_authenticate(actor)
+    inactive = HousingUnit.objects.create(label="Synthetic inactive property", is_active=False)
+    payload = {
+        "housing_unit": str(inactive.pk),
+        "coordinates": [2.5, 1.25],
+        "expected_location": None,
+        "source": "Synthetic test",
+        "collection_method": "Test selection",
+        "source_crs": "EPSG:4326",
+    }
+    missing_token = {key: value for key, value in payload.items() if key != "expected_location"}
+    assert (
+        client.post("/api/v1/housing-locations/", missing_token, format="json").status_code == 400
+    )
+    assert client.post("/api/v1/housing-locations/", payload, format="json").status_code == 400
+    assert HousingLocation.objects.count() == 0
+
+    unit = HousingUnit.objects.create(label="Synthetic ambiguous property")
+    for longitude in (2.5, 2.6):
+        HousingLocation.objects.create(
+            housing_unit=unit,
+            point=Point(longitude, 1.25, srid=4326),
+            source="Synthetic legacy conflict",
+            collection_method="Test selection",
+            source_crs="EPSG:4326",
+        )
+    payload["housing_unit"] = str(unit.pk)
+    assert client.post("/api/v1/housing-locations/", payload, format="json").status_code == 409
+    assert HousingLocation.objects.count() == 2
+    assert HousingLocation.objects.filter(superseded_by__isnull=True).count() == 2
+
+
+def test_property_location_summary_counts_properties_and_requires_both_reads():
+    from django.contrib.auth.models import Permission
+    from django.contrib.gis.geos import Point
+
+    from gis.models import HousingLocation
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-summary-admin")
+    client = APIClient()
+    client.force_authenticate(actor)
+    units = [HousingUnit.objects.create(label=f"Synthetic summary {i}") for i in range(5)]
+    for unit, longitude, state in (
+        (units[1], 2.1, "verified"),
+        (units[2], 2.2, "unverified"),
+        (units[3], 2.3, "rejected"),
+        (units[4], 2.4, "unverified"),
+        (units[4], 2.5, "verified"),
+    ):
+        HousingLocation.objects.create(
+            housing_unit=unit,
+            point=Point(longitude, 1.25, srid=4326),
+            source="Synthetic summary",
+            collection_method="Test selection",
+            source_crs="EPSG:4326",
+            verification_status=state,
+        )
+    response = client.get("/api/v1/housing-locations/property-summary/")
+    assert response.status_code == 200
+    assert response.data == {
+        "total": 5,
+        "active": 5,
+        "unmapped": 1,
+        "mapped": 2,
+        "verified": 1,
+        "pending": 1,
+        "rejected": 1,
+        "review": 1,
+        "mapping_percent": 40,
+    }
+    reader = get_user_model().objects.create_user(username="synthetic-location-only")
+    reader.user_permissions.add(Permission.objects.get(codename="view_housinglocation"))
+    client.force_authenticate(reader)
+    assert client.get("/api/v1/housing-locations/property-summary/").status_code == 403
+    reader.user_permissions.clear()
+    reader.user_permissions.add(Permission.objects.get(codename="view_housingunit"))
+    assert client.get("/api/v1/housing-locations/property-summary/").status_code == 403
+
+
+def test_direct_location_write_requires_change_permission_as_well_as_add():
+    from django.contrib.auth.models import Permission
+
+    from gis.models import HousingLocation
+
+    unit = HousingUnit.objects.create(label="Synthetic permission property")
+    actor = get_user_model().objects.create_user(username="synthetic-add-only")
+    actor.user_permissions.add(Permission.objects.get(codename="add_housinglocation"))
+    client = APIClient()
+    client.force_authenticate(actor)
+    response = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "coordinates": [2.5, 1.25],
+            "expected_location": None,
+            "source": "Synthetic permission test",
+            "collection_method": "Test selection",
+            "source_crs": "EPSG:4326",
+        },
+        format="json",
+    )
+    assert response.status_code == 403
+    assert HousingLocation.objects.count() == 0
+    actor.user_permissions.add(Permission.objects.get(codename="change_housinglocation"))
+    client.force_authenticate(actor)
+    assert client.post(f"/api/v1/housing-locations/{uuid.uuid4()}/verify/").status_code == 403
+
+
+def test_registry_breakdown_uses_recorded_puroks_without_inferring_shared_property_location():
+    from households.models import Family
+
+    actor = get_user_model().objects.create_superuser(username="synthetic-gis-summary")
+    client = APIClient()
+    client.force_authenticate(actor)
+    HousingUnit.objects.create(label="Synthetic unit A", purok_sitio="Purok 1")
+    HousingUnit.objects.create(label="Synthetic unit B", purok_sitio="")
+    household = Household.objects.create(label="Synthetic household", purok_sitio="Purok 2")
+    Family.objects.create(label="Synthetic family", household=household)
+    response = client.get("/api/v1/housing-locations/registry-breakdown/")
+    assert response.status_code == 200
+    assert response.data["property_puroks"] == {"Purok 1": 1, "Not recorded": 1}
+    assert response.data["household_puroks"] == {"Purok 2": 1}
+    assert response.data["family_puroks"] == {"Purok 2": 1}
+    assert response.data["resident_puroks"] == {}
+    assert response.data["snapshot_consistent"] is False
+    reader = get_user_model().objects.create_user(username="synthetic-partial-gis-reader")
+    client.force_authenticate(reader)
+    assert client.get("/api/v1/housing-locations/registry-breakdown/").status_code == 403

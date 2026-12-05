@@ -33,7 +33,20 @@ import { BirthdateInput } from "./components/BirthdateInput";
 import { HouseholdMembers } from "./components/HouseholdMembers";
 import { BUILDING_USES, BUILDING_USE_OPTIONS } from "./buildingUses";
 import { residentError } from "./residentApi";
+import {
+  assignHouseholdMember,
+  endHouseholdMember,
+  householdError,
+  loadMemberships,
+  loadFamilies,
+  loadOccupancies,
+  moveHouseholdUnit,
+  transferHouseholdMember,
+  reassignHouseholdFamily,
+} from "./householdApi";
 import { Save } from "lucide-react";
+import FamilyRegistry from "./FamilyRegistry";
+import HouseholdAssignments from "../gis/HouseholdAssignments";
 import { ResidentProfileLayout } from "./components/ResidentProfileLayout";
 import { ResidentProfileDetails } from "./components/ResidentProfileDetails";
 
@@ -41,9 +54,44 @@ const Context = createContext<{
   state: Relationships;
   change: (next: Relationships) => void;
 } | null>(null);
-export function ProfilingProvider({ children }: { children: ReactNode }) {
+export function ProfilingProvider({
+  children,
+  empty = false,
+  persist = false,
+}: {
+  children: ReactNode;
+  empty?: boolean;
+  persist?: boolean;
+}) {
   // Relationship segments are independent of profile rows and live for this login session.
-  const [state, change] = useState(initialRelationships);
+  const [state, change] = useState<Relationships>(() =>
+    empty
+      ? { families: [], memberships: [], occupancies: [] }
+      : initialRelationships(),
+  );
+  useEffect(() => {
+    if (!persist) return;
+    const controller = new AbortController();
+    Promise.all([
+      loadMemberships(controller.signal),
+      loadOccupancies(controller.signal),
+      loadFamilies(controller.signal),
+    ])
+      .then(([memberships, occupancies, families]) => {
+        if (!controller.signal.aborted) {
+          change((current) => ({
+            ...current,
+            memberships,
+            families,
+            occupancies,
+          }));
+        }
+      })
+      .catch(() => {
+        // Leave empty if relationship endpoints are unavailable or unauthorized.
+      });
+    return () => controller.abort();
+  }, [persist]);
   return (
     <Context.Provider value={{ state, change }}>{children}</Context.Provider>
   );
@@ -69,7 +117,14 @@ export function ProfilingPage({
   module: string;
   databaseOnly?: boolean;
 }) {
-  const { records, save, saveResident, residentLoadError } = useDemo();
+  const {
+    records,
+    save,
+    saveResident,
+    residentLoadError,
+    saveHousehold,
+    householdLoadError,
+  } = useDemo();
   const { state, change } = useProfiling();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
@@ -199,6 +254,15 @@ export function ProfilingPage({
                 field.options?.[0] ?? "",
               ]),
             ),
+            ...(module === "residents"
+              ? {
+                  sex: "Not recorded",
+                  purok: "Not recorded",
+                  residencyClassification: "Not recorded",
+                  residencyStatus: "Not recorded",
+                  civilStatus: "Not recorded",
+                }
+              : {}),
           },
     );
     // Existing synthetic names are split only as initial form values; staff can correct them.
@@ -245,27 +309,18 @@ export function ProfilingPage({
     }
     if (
       module === "residents" &&
-      !["Resident", "Non-resident"].includes(
-        draft.residencyClassification ?? "",
-      )
-    ) {
-      setError("Choose Resident or Non-resident.");
-      return;
-    }
-    if (
-      module === "residents" &&
       (!draft.firstName?.trim() ||
         !draft.surname?.trim() ||
-        !draft.birthdate ||
-        draft.birthdate > today())
+        (isRequiredBirthdate(draft) && !draft.birthdate) ||
+        (!!draft.birthdate && draft.birthdate > today()))
     ) {
       setError(
-        "Enter first name, surname, and a birthdate that is not in the future.",
+        "Enter first name and surname, and provide a valid birthdate for a new resident.",
       );
       return;
     }
     const missing = fields.filter((field) => {
-      if ("optional" in field && field.optional) return false;
+      if (!isRequiredField(field, draft)) return false;
       const value =
         draft[field.key] ?? ("options" in field ? field.options?.[0] : "");
       return !value?.trim() || value === "Choose classification";
@@ -442,8 +497,208 @@ export function ProfilingPage({
               : item,
           ),
         };
+        if (
+          saveHousehold &&
+          draft.targetHousehold &&
+          records.households.find((item) => item.id === draft.targetHousehold)
+            ?._storage === "database"
+        ) {
+          const previous = state.memberships.find(
+            (item) => item.residentId === saved.id && !item.end,
+          );
+          if (!previous) {
+            const created = await assignHouseholdMember({
+              familyId: draft.targetFamily || undefined,
+              householdId: draft.targetHousehold,
+              residentId: saved.id,
+              relationship: draft.relationship || "Member",
+              isHead: draft.isHead === "true",
+              effectiveDate: today(),
+            });
+            next = {
+              ...next,
+              memberships: [
+                ...next.memberships.filter(
+                  (item) => item.residentId !== saved.id || item.end !== null,
+                ),
+                created,
+              ],
+            };
+          } else if (
+            previous.householdId === draft.targetHousehold &&
+            draft.targetFamily !== undefined &&
+            (previous.familyId ?? "") !== draft.targetFamily
+          ) {
+            const { ended, created } = await reassignHouseholdFamily(
+              previous.id,
+              draft.targetFamily || undefined,
+              today(),
+            );
+            next = {
+              ...next,
+              memberships: [
+                ...state.memberships.filter((item) => item.id !== previous.id),
+                ended,
+                created,
+              ],
+            };
+          } else if (previous.householdId !== draft.targetHousehold) {
+            const { ended, created } = await transferHouseholdMember({
+              membershipId: previous.id,
+              destinationHouseholdId: draft.targetHousehold,
+              relationship: draft.relationship || "Member",
+              isHead: draft.isHead === "true",
+              effectiveDate: today(),
+            });
+            next = {
+              ...next,
+              memberships: [
+                ...next.memberships.filter(
+                  (item) =>
+                    item.id !== previous.id &&
+                    !(item.residentId === saved.id && item.end === null),
+                ),
+                ended,
+                created,
+              ],
+            };
+          }
+        }
       } catch (caught) {
         setError(residentError(caught));
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+    if (
+      module === "households" &&
+      saveHousehold &&
+      (row._storage === "database" ||
+        !records.households.some((item) => item.id === row.id))
+    ) {
+      setSaving(true);
+      try {
+        saved = await saveHousehold(row);
+        const storedFamilies = await loadFamilies(new AbortController().signal);
+        next = {
+          ...next,
+          families: storedFamilies,
+          memberships: next.memberships.map((item) =>
+            item.householdId === row.id
+              ? { ...item, householdId: saved.id }
+              : item,
+          ),
+          occupancies: next.occupancies.map((item) =>
+            item.householdId === row.id
+              ? { ...item, householdId: saved.id }
+              : item,
+          ),
+        };
+        if (draft.headId) {
+          const currentHead = state.memberships.find(
+            (item) => !item.end && item.householdId === saved.id && item.head,
+          );
+          if (currentHead && currentHead.residentId !== draft.headId) {
+            const endedOld = await endHouseholdMember({
+              membershipId: currentHead.id,
+              effectiveDate: today(),
+            });
+            const demoted = await assignHouseholdMember({
+              householdId: saved.id,
+              residentId: currentHead.residentId,
+              relationship:
+                currentHead.relationship === "Head"
+                  ? "Member"
+                  : currentHead.relationship || "Member",
+              isHead: false,
+              effectiveDate: today(),
+            });
+            next = {
+              ...next,
+              memberships: [
+                ...next.memberships.filter(
+                  (item) =>
+                    item.id !== endedOld.id &&
+                    !(
+                      item.residentId === currentHead.residentId &&
+                      item.householdId === saved.id &&
+                      !item.end
+                    ),
+                ),
+                endedOld,
+                demoted,
+              ],
+            };
+          }
+          const existingMember = state.memberships.find(
+            (item) =>
+              !item.end &&
+              item.residentId === draft.headId &&
+              item.householdId === saved.id,
+          );
+          if (!existingMember || !existingMember.head) {
+            let endedExisting = null;
+            if (existingMember && !existingMember.id.startsWith("DEMO-")) {
+              endedExisting = await endHouseholdMember({
+                membershipId: existingMember.id,
+                effectiveDate: today(),
+              });
+            }
+            const created = await assignHouseholdMember({
+              householdId: saved.id,
+              residentId: draft.headId,
+              relationship: "Head",
+              isHead: true,
+              effectiveDate: today(),
+            });
+            next = {
+              ...next,
+              memberships: [
+                ...next.memberships.filter(
+                  (item) =>
+                    item.id !== existingMember?.id &&
+                    !(
+                      item.residentId === draft.headId &&
+                      item.householdId === saved.id &&
+                      !item.end
+                    ),
+                ),
+                ...(endedExisting ? [endedExisting] : []),
+                created,
+              ],
+            };
+          }
+        }
+        if (
+          draft.unitId &&
+          !state.occupancies.some(
+            (item) =>
+              !item.end &&
+              item.householdId === saved.id &&
+              item.unitId === draft.unitId,
+          )
+        ) {
+          const { ended, created } = await moveHouseholdUnit({
+            householdId: saved.id,
+            unitId: draft.unitId,
+            effectiveDate: today(),
+          });
+          next = {
+            ...next,
+            occupancies: [
+              ...next.occupancies.filter(
+                (item) =>
+                  item.id !== ended?.id &&
+                  !(item.householdId === saved.id && !item.end),
+              ),
+              ...(ended ? [ended] : []),
+              created,
+            ],
+          };
+        }
+      } catch (caught) {
+        setError(householdError(caught));
         return;
       } finally {
         setSaving(false);
@@ -455,7 +710,7 @@ export function ProfilingPage({
     setPhoto(undefined);
     setMessage(
       saved._storage === "database"
-        ? "Resident profile saved to the database. Household and family assignments remain session only."
+        ? "Profile saved to the database."
         : "Profile updated in this session.",
     );
     if (!id)
@@ -465,10 +720,96 @@ export function ProfilingPage({
           : `/${module}/${saved.id}`,
       );
   }
-  function confirmAction() {
+  async function confirmAction() {
     try {
       if (!effective || effective > today())
         throw Error("Choose an effective date on or before today.");
+      if (saveHousehold && id && current?._storage === "database") {
+        if (action === "head") {
+          const oldHead = state.memberships.find(
+            (item) => !item.end && item.householdId === id && item.head,
+          );
+          const targetMember = state.memberships.find(
+            (item) =>
+              !item.end &&
+              item.householdId === id &&
+              item.residentId === candidate,
+          );
+          let updated = [...state.memberships];
+          if (
+            oldHead &&
+            oldHead.residentId !== candidate &&
+            !oldHead.id.startsWith("DEMO-")
+          ) {
+            const endedOld = await endHouseholdMember({
+              membershipId: oldHead.id,
+              effectiveDate: effective,
+            });
+            const demoted = await assignHouseholdMember({
+              householdId: id,
+              residentId: oldHead.residentId,
+              relationship:
+                oldHead.relationship === "Head"
+                  ? "Member"
+                  : oldHead.relationship || "Member",
+              isHead: false,
+              effectiveDate: effective,
+            });
+            updated = updated
+              .map((item) => (item.id === endedOld.id ? endedOld : item))
+              .concat(demoted);
+          }
+          if (
+            targetMember &&
+            !targetMember.head &&
+            !targetMember.id.startsWith("DEMO-")
+          ) {
+            const endedTarget = await endHouseholdMember({
+              membershipId: targetMember.id,
+              effectiveDate: effective,
+            });
+            const promoted = await assignHouseholdMember({
+              householdId: id,
+              residentId: candidate,
+              relationship: "Head",
+              isHead: true,
+              effectiveDate: effective,
+            });
+            updated = updated
+              .map((item) => (item.id === endedTarget.id ? endedTarget : item))
+              .concat(promoted);
+          }
+          change({ ...state, memberships: updated });
+          setAction(null);
+          setMessage(
+            "Membership updated. Previous assignments remain in history.",
+          );
+          return;
+        }
+        const currentMembership = state.memberships.find(
+          (item) =>
+            !item.end &&
+            item.householdId === id &&
+            item.residentId === candidate,
+        );
+        if (currentMembership && !currentMembership.id.startsWith("DEMO-")) {
+          const ended = await endHouseholdMember({
+            membershipId: currentMembership.id,
+            effectiveDate: effective,
+          });
+          change({
+            ...state,
+            memberships: state.memberships.map((item) =>
+              item.id === ended.id ? ended : item,
+            ),
+          });
+          setAction(null);
+          setMessage(
+            "Membership updated. Previous assignments remain in history.",
+          );
+          return;
+        }
+      }
       let next =
         action === "head"
           ? selectHead(state, id!, candidate, effective)
@@ -512,6 +853,7 @@ export function ProfilingPage({
           {
             key: "residencyStatus",
             label: "Residency status",
+            optional: true,
             options: [
               "Not recorded",
               "Permanent resident",
@@ -523,6 +865,7 @@ export function ProfilingPage({
           {
             key: "recordStatus",
             label: "Record status",
+            optional: true,
             options: ["Not recorded", "Active", "Moved out", "Deceased"],
           },
           {
@@ -538,7 +881,8 @@ export function ProfilingPage({
           {
             key: "residencyClassification",
             label: "Residency classification",
-            options: ["Choose classification", "Resident", "Non-resident"],
+            optional: true,
+            options: ["Not recorded", "Resident", "Non-resident"],
           },
           ...catalog.residents.fields
             .filter((field) => field.key !== "name")
@@ -546,13 +890,17 @@ export function ProfilingPage({
               field.key === "purok"
                 ? {
                     ...field,
+                    optional: true,
                     options: ["Purok 1", "Purok 2", "Purok 3", "Not recorded"],
                   }
-                : field,
+                : field.key === "birthdate"
+                  ? field
+                  : { ...field, optional: true },
             ),
           {
             key: "civilStatus",
             label: "Civil status",
+            optional: true,
             options: [
               "Not recorded",
               "Single",
@@ -653,27 +1001,45 @@ export function ProfilingPage({
               ]
             : []),
         ];
+  function isExistingResident(draft: RecordRow) {
+    return (
+      draft._storage === "database" ||
+      records.residents.some((resident) => resident.id === draft.id)
+    );
+  }
+  function isRequiredBirthdate(draft: RecordRow) {
+    const saved = records.residents.find(
+      (resident) => resident.id === draft.id,
+    );
+    return (
+      !isExistingResident(draft) || Boolean(saved?.birthdate || draft.birthdate)
+    );
+  }
+  function isRequiredField(field: (typeof fields)[number], draft: RecordRow) {
+    if (module !== "residents") return !("optional" in field && field.optional);
+    if (["firstName", "surname"].includes(field.key)) return true;
+    if (field.key === "birthdate") return isRequiredBirthdate(draft);
+    return false;
+  }
   function renderProfileField(field: (typeof fields)[number]) {
     if (!draft) return null;
+    const required = isRequiredField(field, draft);
     return (
       <label
         key={field.key}
-        className={`person-field person-field--${field.key}${!("optional" in field && field.optional) ? " person-field-required" : ""}`}
+        className={`person-field person-field--${field.key}${required ? " person-field-required" : ""}`}
       >
         <span className="person-field-label">{field.label}</span>
         {"options" in field && field.options ? (
           <select
-            required={!("optional" in field && field.optional)}
+            required={required}
             aria-label={field.label}
-            value={
-              draft[field.key] ??
-              (field.key === "residencyClassification" ? "" : field.options[0])
-            }
+            value={draft[field.key] ?? field.options[0]}
             aria-describedby={
-              field.key === "residencyClassification"
-                ? "residency-requirement"
-                : field.key === "buildingUse"
-                  ? "building-use-help"
+              field.key === "buildingUse"
+                ? "building-use-help"
+                : field.key === "residencyClassification"
+                  ? "residency-requirement"
                   : undefined
             }
             onChange={(event) =>
@@ -696,11 +1062,12 @@ export function ProfilingPage({
           <BirthdateInput
             value={draft.birthdate ?? ""}
             max={today()}
+            required={required}
             onChange={(value) => setDraft({ ...draft, birthdate: value })}
           />
         ) : (
           <input
-            required={!("optional" in field && field.optional)}
+            required={required}
             type={"type" in field ? field.type : "text"}
             maxLength={
               (
@@ -734,19 +1101,37 @@ export function ProfilingPage({
         )}
         {field.key === "residencyClassification" && (
           <small id="residency-requirement">
-            Required. Choose Resident or Non-resident before saving.
+            Choose Resident or Non-resident when known. Otherwise leave this as
+            Not recorded.
           </small>
         )}
       </label>
     );
   }
   async function updateArchive(row: RecordRow, archived: boolean) {
-    const updated = { ...row, archived: String(archived) };
+    const updated = {
+      ...row,
+      archived: String(archived),
+      ...(module === "households"
+        ? { status: archived ? "Inactive" : "Active" }
+        : {}),
+    };
     if (module === "residents" && row._storage === "database" && saveResident) {
       try {
         save(module, await saveResident(updated));
       } catch (caught) {
         setError(residentError(caught));
+        return false;
+      }
+    } else if (
+      module === "households" &&
+      row._storage === "database" &&
+      saveHousehold
+    ) {
+      try {
+        save(module, await saveHousehold(updated));
+      } catch (caught) {
+        setError(householdError(caught));
         return false;
       }
     } else save(module, updated);
@@ -789,7 +1174,10 @@ export function ProfilingPage({
             : item,
         ),
       };
-    if (module === "residents" && removing._storage === "database") {
+    if (
+      (module === "residents" || module === "households") &&
+      removing._storage === "database"
+    ) {
       if (!(await updateArchive(removing, true))) return;
     } else save(module, { ...removing, archived: "true" });
     change(next);
@@ -996,6 +1384,11 @@ export function ProfilingPage({
           {residentLoadError}
         </p>
       )}
+      {module === "households" && householdLoadError && (
+        <p role="alert" className="error">
+          {householdLoadError}
+        </p>
+      )}
       {error && !action && <ProfileFeedback message={error} error />}
       {!id && (
         <section className="panel">
@@ -1166,7 +1559,8 @@ export function ProfilingPage({
                     <tr key={row.id}>
                       <td>
                         {row.personId || row.id}
-                        {module === "residents" && saveResident && (
+                        {((module === "residents" && saveResident) ||
+                          (module === "households" && saveHousehold)) && (
                           <small className="muted" style={{ display: "block" }}>
                             {row._storage === "database"
                               ? "Database"
@@ -1544,26 +1938,33 @@ export function ProfilingPage({
       )}
       {current && module === "households" && (
         <>
-          <HouseholdMembers
-            key={current.id}
-            householdId={current.id}
-            residents={records.residents}
-            households={records.households}
-            state={state}
-            date={today()}
-            archived={current.archived === "true"}
-            update={(next, notice) => {
-              change(next);
-              setMessage(notice);
-              setError("");
-            }}
-            onAction={(nextAction, residentId) => {
-              setCandidate(residentId);
-              setEffective(today());
-              setError("");
-              setAction(nextAction);
-            }}
-          />
+          {current._storage === "database" ? (
+            <>
+              <HouseholdAssignments householdId={current.id} />
+              <FamilyRegistry householdId={current.id} />
+            </>
+          ) : (
+            <HouseholdMembers
+              key={current.id}
+              householdId={current.id}
+              residents={records.residents}
+              households={records.households}
+              state={state}
+              date={today()}
+              archived={current.archived === "true"}
+              update={(next, notice) => {
+                change(next);
+                setMessage(notice);
+                setError("");
+              }}
+              onAction={(nextAction, residentId) => {
+                setCandidate(residentId);
+                setEffective(today());
+                setError("");
+                setAction(nextAction);
+              }}
+            />
+          )}
           <details className="panel household-secondary-panel">
             <summary>
               Age-group summary<span>View age counts for current members</span>
@@ -1848,7 +2249,7 @@ export function ProfilingPage({
                     saveResident
                       ? draft._storage === "database" ||
                         !records.residents.some((row) => row.id === draft.id)
-                        ? "Resident details are saved to the database. Household and family assignments above remain session only."
+                        ? "Resident details and household assignments are saved to the database. Manage dated family changes in the family registry."
                         : "This is a local sample profile. Edits remain in this session; register a new resident to save to the database."
                       : undefined
                   }

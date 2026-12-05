@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import {
   Activity,
-  ArrowUpRight,
   ChartNoAxesCombined,
   ClipboardList,
   HeartHandshake,
@@ -10,62 +9,57 @@ import {
   LayoutDashboard,
   LogOut,
   MapPinned,
-  Menu,
   Settings2,
   Users,
   UsersRound,
-  X,
   type LucideIcon,
 } from "lucide-react";
-import { Link, NavLink, Route, Routes, useParams } from "react-router-dom";
-import {
-  DatabaseHouseholdDetail,
-  DatabaseHouseholdDirectory,
-} from "./features/gis/HouseholdLocation";
+import { Link, Route, Routes, useParams } from "react-router-dom";
 import {
   HousingUnitDetail,
   HousingUnitDirectory,
 } from "./features/housing/HousingRegistry";
 import ActivityLog from "./features/audit/ActivityLog";
+import FamilyRegistry from "./features/profiling/FamilyRegistry";
 import { DemoProvider, useDemo } from "./demo/store";
 import { catalog } from "./demo/catalog";
 import RecordPage from "./components/RecordPage";
 import ModuleReadiness from "./components/ModuleReadiness";
+import {
+  PrintableFormDetail,
+  PrintableFormDirectory,
+} from "./features/forms/PrintableForms";
 import Dashboard from "./pages/Dashboard";
-import MapPage from "./pages/MapPage";
 import Reports from "./pages/Reports";
 import HealthWorkspace from "./HealthWorkspace";
-import BarangayLogo from "./components/BarangayLogo";
+import StaffNavigation from "./components/StaffNavigation";
+import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
 import "./styles/workspace.css";
 import {
   ProfilingProvider,
   ProfilingPage,
 } from "./features/profiling/Profiling";
 
+const MapPage = lazy(() => import("./pages/MapPage"));
+const PropertyExplorer = lazy(() => import("./features/gis/PropertyExplorer"));
+
+function GisRoute({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<p role="status">Loading map...</p>}>
+      {children}
+    </Suspense>
+  );
+}
+
 function HouseholdProfileRoute({ module }: { module: string }) {
   const { id } = useParams();
-  if (
-    module === "households" &&
-    id &&
-    /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)
-  ) {
-    return <DatabaseHouseholdDetail />;
-  }
   if (module === "housing" && id && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)) {
     return <HousingUnitDetail />;
   }
   if (module === "housing" && !id) return <HousingUnitDirectory />;
   if (module === "residents")
     return <ProfilingPage module={module} databaseOnly />;
-  return (
-    <>
-      {module === "households" && !id ? (
-        <DatabaseHouseholdDirectory />
-      ) : (
-        <ProfilingPage module={module} />
-      )}
-    </>
-  );
+  return <ProfilingPage module={module} />;
 }
 
 function Audit() {
@@ -128,9 +122,10 @@ export default function Workspace({
   logout: () => void;
   logoutError: string;
 }) {
-  const [menu, setMenu] = useState(false);
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard, "WORKSPACE"],
+    ["/field", "Field workspace", ClipboardList],
+    ["/field/sync", "Location sync", ClipboardList],
     ["/health", "Health", HeartPulse],
     ["/residents", "Residents", Users, "COMMUNITY RECORDS"],
     ["/households", "Households", UsersRound],
@@ -149,61 +144,13 @@ export default function Workspace({
     ["/settings", "Settings", Settings2],
   ];
   return (
-    <DemoProvider profilingFixtures persistResidents>
-      <ProfilingProvider>
+    <DemoProvider emptyProfiling persistResidents persistHouseholds>
+      <ProfilingProvider empty persist>
         <div className="workspace staff-shell">
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <aside className={menu ? "menu-open" : ""}>
-            <Link className="brand" to="/">
-              <BarangayLogo size={56} />
-              <span className="brand-copy">
-                <strong>BIMS</strong>
-                <span>Barangay Information System</span>
-              </span>
-            </Link>
-            <button
-              className="mobile-menu"
-              onClick={() => setMenu(!menu)}
-              aria-expanded={menu}
-              aria-controls="staff-navigation"
-            >
-              {menu ? (
-                <X size={18} aria-hidden="true" />
-              ) : (
-                <Menu size={18} aria-hidden="true" />
-              )}
-              {menu ? "Close navigation" : "Open navigation"}
-            </button>
-            <nav id="staff-navigation" aria-label="Main navigation">
-              {links.map(([to, label, Icon, group]) => (
-                <div className="navigation-item" key={to}>
-                  {group && <p className="navigation-label">{group}</p>}
-                  <NavLink
-                    key={to}
-                    end={to === "/"}
-                    to={to}
-                    title={label}
-                    onClick={() => setMenu(false)}
-                  >
-                    <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                    <span>{label}</span>
-                    <ArrowUpRight
-                      className="navigation-arrow"
-                      size={15}
-                      aria-hidden="true"
-                    />
-                  </NavLink>
-                </div>
-              ))}
-            </nav>
-            <p className="sidebar-note">
-              LOCAL OFFICE WORKSPACE
-              <br />
-              Community. Records. Service.
-            </p>
-          </aside>
+          <StaffNavigation links={links} />
           <div className="main-column">
             <header>
               <div className="office-heading">
@@ -244,6 +191,16 @@ export default function Workspace({
               <Routes>
                 {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
                 <Route path="/" element={<Dashboard />} />
+                <Route path="/field" element={<FieldWorkspace />} />
+                <Route
+                  path="/field/sync"
+                  element={
+                    <main className="field-workspace">
+                      <h1>Location sync</h1>
+                      <LocationSync />
+                    </main>
+                  }
+                />
                 {["residents", "households", "housing"].map((key) => (
                   <Route
                     key={key}
@@ -293,20 +250,30 @@ export default function Workspace({
                       element={<RecordPage key={key} module={key} />}
                     />
                   ))}
-                <Route path="/gis" element={<MapPage />} />
-                <Route path="/health" element={<HealthWorkspace />} />
                 <Route
-                  path="/families"
-                  element={<ModuleReadiness module="families" />}
+                  path="/gis"
+                  element={
+                    <GisRoute>
+                      <MapPage />
+                    </GisRoute>
+                  }
                 />
+                <Route
+                  path="/gis/properties"
+                  element={
+                    <GisRoute>
+                      <PropertyExplorer />
+                    </GisRoute>
+                  }
+                />
+                <Route path="/health" element={<HealthWorkspace />} />
+                <Route path="/families" element={<FamilyRegistry />} />
                 <Route
                   path="/social-assistance"
                   element={<ModuleReadiness module="social-assistance" />}
                 />
-                <Route
-                  path="/forms"
-                  element={<ModuleReadiness module="forms" />}
-                />
+                <Route path="/forms" element={<PrintableFormDirectory />} />
+                <Route path="/forms/:id" element={<PrintableFormDetail />} />
                 <Route path="/reports" element={<Reports />} />
                 <Route path="/audit" element={<Audit />} />
                 <Route path="/settings" element={<Settings />} />

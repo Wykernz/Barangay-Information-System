@@ -13,3 +13,6 @@ media/
 *.log
 .tools/
 .local/
+# Local editor/recovery artifacts; preserve on disk, exclude from source commits.
+/frontend/Profiling.backup.txt
+/frontend/src/features/gis/Barangay-Information-System.code-workspace

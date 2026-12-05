@@ -9,6 +9,11 @@ import {
   loadResidents,
   persistResident,
 } from "../features/profiling/residentApi";
+import {
+  loadHouseholds,
+  loadHousingUnits,
+  persistHousehold,
+} from "../features/profiling/householdApi";
 import { catalog, type RecordRow } from "./catalog";
 import {
   prototypeResidents,
@@ -24,6 +29,8 @@ type Store = {
   reset: () => void;
   saveResident?: typeof persistResident;
   residentLoadError: string;
+  saveHousehold?: typeof persistHousehold;
+  householdLoadError: string;
 };
 const Context = createContext<Store | null>(null);
 const initial = () =>
@@ -39,23 +46,35 @@ export function DemoProvider({
   children,
   profilingFixtures = false,
   persistResidents = false,
+  persistHouseholds = false,
+  emptyProfiling = false,
 }: {
   children: ReactNode;
   profilingFixtures?: boolean;
   persistResidents?: boolean;
+  persistHouseholds?: boolean;
+  emptyProfiling?: boolean;
 }) {
   const seeded = () =>
-    profilingFixtures
+    emptyProfiling
       ? {
           ...initial(),
-          residents: prototypeResidents.map((row) => ({ ...row })),
-          households: prototypeHouseholds.map((row) => ({ ...row })),
-          housing: prototypeUnits.map((row) => ({ ...row })),
+          residents: [],
+          households: [],
+          housing: [],
         }
-      : initial();
+      : profilingFixtures
+        ? {
+            ...initial(),
+            residents: prototypeResidents.map((row) => ({ ...row })),
+            households: prototypeHouseholds.map((row) => ({ ...row })),
+            housing: prototypeUnits.map((row) => ({ ...row })),
+          }
+        : initial();
   const [records, setRecords] = useState(seeded);
   const [history, setHistory] = useState<Change[]>([]);
   const [residentLoadError, setResidentLoadError] = useState("");
+  const [householdLoadError, setHouseholdLoadError] = useState("");
   useEffect(() => {
     if (!persistResidents) return;
     const controller = new AbortController();
@@ -80,6 +99,39 @@ export function DemoProvider({
       });
     return () => controller.abort();
   }, [persistResidents]);
+  useEffect(() => {
+    if (!persistHouseholds) return;
+    const controller = new AbortController();
+    Promise.all([
+      loadHouseholds(controller.signal),
+      loadHousingUnits(controller.signal).catch(() => [] as RecordRow[]),
+    ])
+      .then(([householdRows, housingRows]) => {
+        if (!controller.signal.aborted)
+          setRecords((current) => ({
+            ...current,
+            households: [
+              ...current.households,
+              ...householdRows.filter(
+                (row) => !current.households.some((item) => item.id === row.id),
+              ),
+            ],
+            housing: [
+              ...current.housing,
+              ...housingRows.filter(
+                (row) => !current.housing.some((item) => item.id === row.id),
+              ),
+            ],
+          }));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setHouseholdLoadError(
+            "Database households could not be loaded. Reload to retry.",
+          );
+      });
+    return () => controller.abort();
+  }, [persistHouseholds]);
   function save(module: string, row: RecordRow) {
     setRecords((current) => ({
       ...current,
@@ -104,6 +156,8 @@ export function DemoProvider({
         save,
         saveResident: persistResidents ? persistResident : undefined,
         residentLoadError,
+        saveHousehold: persistHouseholds ? persistHousehold : undefined,
+        householdLoadError,
         reset: () => {
           setRecords((current) => ({
             ...seeded(),
@@ -115,6 +169,14 @@ export function DemoProvider({
                   ),
                 ]
               : seeded().residents,
+            households: persistHouseholds
+              ? [
+                  ...seeded().households,
+                  ...current.households.filter(
+                    (row) => row._storage === "database",
+                  ),
+                ]
+              : seeded().households,
           }));
           setHistory([]);
         },

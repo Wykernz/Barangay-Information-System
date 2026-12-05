@@ -24,9 +24,15 @@ activation is not field, privacy, legal, or GIS approval.
   administrative role.
 - PostgreSQL/PostGIS is authoritative. Do not expose it or the application
   server directly to the public internet.
-- Target online use by authorized staff only (user confirmed 2026-11-20).
-  Serve production through HTTPS ingress; keep database/private storage private.
-  Offline operation is optional. Localhost commands are development only.
+- Target one staff-only offline-first PWA and one central deployment, including
+  trusted HTTPS local-network access (user master prompt 2026-11-29 supersedes
+  the online-only target). Keep database/private storage private. Offline personal
+  data storage requires the documented access, expiry and device-loss policy.
+  Localhost commands are development only. The upgrade is in Phase 6 (registry
+  integration), authorized by the user's next instruction after Phase 5 on
+  2026-11-30. Official boundary review and native GIS acceptance remain pending;
+  compose protected APIs without inventing data. Do not advance further phases
+  without user authorization.
 - Record unresolved choices in `docs/DECISIONS.md` before coding assumptions.
 
 ## Intended architecture
@@ -102,4 +108,13 @@ increments. Include a concise conventional commit title and a body describing
 behavior, rationale, executed validation, and remaining limits. Keep related run
 instructions current. Use `docs/REVIEW_GUIDE.md` for review conventions and
 `docs/RUNNING.md` for Windows startup. Preserve unrelated worktree changes.
+
+Every implementation handoff must report the current completion percentage,
+its scope, evidence, change from the prior value, executed tests and blockers.
+Update `docs/IMPLEMENTATION_STATUS.md`; never treat a passing unit suite as
+production/mobile/offline acceptance. Commit all reviewed working source and
+documentation increments, preserving local backup/editor artifacts. Run all
+available relevant checks and report unavailable/failing checks explicitly.
+Publishing still requires an explicitly authorized GitHub destination; a request
+to commit does not resolve a prior push-approval rejection.
 

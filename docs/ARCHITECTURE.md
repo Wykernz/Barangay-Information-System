@@ -1,8 +1,206 @@
 # Preliminary Architecture Proposal
 
+2026-12-06 offline PIN reservation: each unlock now reserves an attempt in an
+IndexedDB read/write transaction before expensive PBKDF2 work. Parallel
+attempts serialize at the store, so a stale failed-attempt write cannot
+reduce the counter. The fifth failed attempt deletes the encrypted copy;
+success resets the counter only if that same copy still exists. The offline
+view refreshes copy metadata after an unlock failure so removal appears at
+once. This remains a browser-local misuse limit, not protection from offline
+PIN guessing after a compromised device's storage is extracted.
+
+2026-12-06 offline correction revisions: preparation may read the protected
+paginated current housing-location endpoint and retain only revision UUIDs
+for housing-unit IDs already in the encrypted seven-day copy. Duplicate or
+invalid current revisions are omitted, and denied/unavailable reads are
+labeled unavailable. An offline command uses the prepared expected revision
+or `null`; upload still relies on the server's locked revision check. No
+current database coordinates or verification details are copied for this.
+
+2026-12-05 offline device-position draft: the unlocked offline location form
+may request one high-accuracy browser reading (10-second timeout, no cached
+reading). Valid WGS84 latitude/longitude and browser-reported accuracy only
+populate an unverified draft. Queueing still needs a selected prepared
+housing-unit reference, source review and app PIN. Manual coordinate edits
+clear GPS provenance and accuracy; denial, invalid data, stale callbacks and
+background transitions leave the existing draft unchanged. No survey accuracy
+threshold or official boundary decision is inferred.
+
+2026-12-05 bounded foreground retry: the manual sync screen offers an
+explicit per-command retry (at most three attempts, with one- and two-second
+pauses). Each attempt probes primary-database readiness and revalidates the
+staff owner and PIN-unlocked command. The same operation UUID and expected
+revision are sent on every attempt. Only transport/502/503/504 failures or
+unavailable readiness retry; 409 and permission denial stop immediately.
+Hiding or leaving the screen aborts the active request and timer. The app PIN
+remains in component memory only; no service worker or background scheduler
+can upload the queue.
+
+2026-12-05 manual sync center: an authenticated `/field/sync` route probes
+the protected primary-database readiness API before upload, revalidates the
+staff account against the encrypted copy owner, and uploads queued operations
+in stored order. The first failure stops the batch. A 409 reads the protected
+current housing-location revision and shows it beside the queued point and
+expected revision. Staff can retry the same idempotent operation or discard
+the queued point. Browser online and visibility events refresh reachability;
+there is no background upload, automatic rebase or authoritative GIS inference.
+
+2026-12-05 offline location queue: the existing seven-day encrypted staff
+snapshot now contains optional housing-unit references and pending location
+commands. Each command retains one operation UUID and expected revision.
+Staff can collect known WGS84 coordinates while offline, then unlock and
+manually upload one command after session/owner revalidation. A successful
+upload removes its queue item; 409 and other failures keep it. Re-preparation
+refuses to overwrite pending commands. This is a manual queue, not background
+sync or a merge policy; typed offline coordinates have no map preview.
+
+2026-12-05 isolated backend validation: `scripts/test_backend_isolated.py`
+starts a fresh ignored PostgreSQL cluster bound to loopback with a random
+SCRAM password. The suite creates only synthetic test data, stops the server
+afterward, and leaves ignored artifacts for inspection. It never opens or
+migrates the configured development database. Native PostGIS tests still need
+the approved GIS runtime.
+
+2026-12-05 private LAN ingress scaffold: a parameterized Caddy 2 template
+binds the HTTPS site to a private interface, serves only built public PWA and
+collected static files, and forwards unchanged `/api` requests to a loopback
+Django WSGI upstream. The template uses supplied certificate/key paths and
+disables automatic HTTP listener creation. Actual WSGI service management,
+firewall, certificate trust and device acceptance remain deployment gates.
+
+2026-12-05 location sync prerequisite: a pure client command builder validates
+housing-unit/revision UUIDs, WGS84 coordinates, source, collection method and
+accuracy before a protected direct upload. The command retains the same
+operation UUID across a retry and omits its local capture timestamp from the
+server payload. No persistent queue or offline coordinate capture is enabled
+until the offline location-data policy is resolved.
+
+2026-12-05 offline expiry hardening: vault decryption checks expiry both before
+and after key derivation/decryption, and removes an expired envelope without
+charging a PIN failure. The view purges on foreground return and rejects an
+unlock that crossed a background transition. This preserves the approved
+seven-day limit through slow phones and long background intervals.
+
+2026-12-05 mobile access: the install/status panel identifies trusted HTTPS,
+localhost development, and untrusted origins using browser context. The
+encrypted offline registry preparation requires Web Crypto in a secure
+context. Viewport safe-area padding protects phone controls around notches and
+home indicators. These checks cannot certify the LAN, proxy, or device policy.
+
+2026-12-04 direct GIS idempotency: the location service locks its housing unit
+and checks a supplied operation UUID against an existing revision before
+evaluating current-version staleness. The UUID serves as the revision primary
+key, avoiding a second identifier or schema migration. A matching retry returns
+the stored revision; changed payloads return 409. See `GIS_OPERATION_ID.md`.
+
+2026-12-04 offline/mobile decision: when offline record storage is implemented,
+it must expire within seven days and purge on expiry. Revoked staff access must
+purge local records on the next successful connection; no offline revocation can
+be guaranteed before reconnection. An app PIN guards an encrypted IndexedDB
+read-only registry copy; the system screen lock is a managed-device condition.
+The worker still caches public assets only and never caches protected API
+responses. iPhone standalone metadata is present; native Safari acceptance is
+pending. See `OFFLINE_RECORDS.md`.
+
+2026-12-04 GIS loading: the workspace uses React lazy routes for the map and
+property explorer with a visible loading status. Vite emits separate map chunks;
+the service worker still precaches public application assets for offline shell
+availability and does not cache protected API responses or map tiles at runtime.
+
+2026-12-04 property conflict review: the client handles a 409 by requesting
+the selected property's current housing-location page and displaying it beside
+the unsaved draft. The server's revision token remains the concurrency guard.
+See `GIS_CONFLICT_REVIEW.md`.
+
+2026-12-03 GPS request hardening: property draft and view-only position requests
+catch immediate browser exceptions, guard callbacks by request identity and
+retain manual map/coordinate entry on failure. No geolocation result is saved
+without an explicit authorized housing-location write.
+
+2026-12-03 direct GIS validation: the housing-location serializer now applies
+a pure finite/range WGS84 check before constructing a point. The existing
+household route already rejects non-finite inputs. Native GDAL/PostGIS runtime
+validation remains pending on a provisioned GIS workstation.
+
+2026-12-03 deployment preflight: Django can opt into trusting an HTTPS header
+from a private ingress only when explicitly configured. The ingress must remove
+client-supplied forwarding headers. `scripts/check_lan_readiness.py` rejects
+obvious development settings before a LAN rollout, but does not provision TLS,
+PostGIS, private storage or backups. See `DEPLOYMENT_PREFLIGHT.md`.
+
+2026-12-02 geotagging clarification: property point edits support map selection
+or typed WGS84 coordinates. Both preview in the same unsaved map draft and use
+the protected housing-location revision write with an expected current revision.
+The client records its collection method; server permissions and history remain
+authoritative. Device estimates do not claim survey accuracy.
+
+2026-12-02 continuation: `/api/v1/readiness/` checks the primary database with
+`SELECT 1` for an authenticated staff request. The PWA connection indicator
+uses this protected API; JSON 503 means unavailable, while an authentication
+denial shows only that the API was reached. No record data is returned.
+
+2026-12-02 Phase 7 continuation: the map draws a temporary Leaflet circle for
+the GPS draft's reported accuracy. It is removed on manual point selection or
+cancel and is not persisted as geometry. No official boundary conclusion is
+derived from the circle.
+
+2026-12-02 Phase 7: property editor GPS uses a one-time browser geolocation
+request to populate a local draft and reported accuracy. The existing explicit
+unverified save path retains server permissions and revision checks. No GPS
+result is persisted automatically or treated as official boundary validation.
+
 Status: **Proposed; approval required before major implementation**
 
 ## 1. Context and constraints
+
+2026-11-30 Phase 6: property-map family rows deep-link to the family registry;
+selected families and current database resident memberships link back to
+household maps. Historical memberships and local samples do not gain current
+map links. See `GIS_PHASE6_NAVIGATION.md`.
+
+2026-11-30 Phase 6: the property explorer reads a selected housing unit's
+paginated protected location revisions separately from the current marker
+projection. The UI labels superseded records and never uses them as current
+points. See `GIS_PHASE6_HISTORY.md`.
+
+2026-11-30 Phase 6: the property explorer offers manual map selection,
+correction and separate verification for authorized staff, including properties
+without household links. The direct location API requires GIS add/change/view
+and housing-unit view permissions; its expected-revision transaction check
+protects correction history. See `GIS_PHASE6_PROPERTY_CAPTURE.md`.
+
+2026-11-30 Phase 5: direct housing-location writes now require an expected
+current revision ID (or null) and compare it while holding the housing-unit
+transaction lock. This aligns the direct route with existing household map
+capture, preserves revision history and rejects stale corrections with 409.
+See `GIS_PHASE5_VERSION.md` for the client contract and native test limit.
+
+2026-11-30 Phase 5: `gis.summary` computes physical-property and current-location
+coverage with one PostgreSQL statement behind a route requiring housing-unit and
+location read permissions. This result is internally consistent for that SQL
+statement; separate paginated explorer reads remain a loaded view. See
+`GIS_PHASE5_SUMMARY.md`. Native spatial acceptance is still pending.
+
+2026-11-30 Phase 4: `GIS_PHASE4.md` describes the property explorer's composition
+of existing protected housing, household-map and location-revision APIs. No
+new spatial schema or backend service is introduced. Counts describe a loaded
+client view; dedicated snapshot/aggregate contracts and native spatial acceptance
+remain Phase 5 work. Boundary/geofence and source-approval gates are unchanged.
+
+2026-11-30: Phase 3 responsive UI is authorized and implemented independently
+of the pending official-boundary review. `RESPONSIVE_PHASE3.md` records its
+online field workspace, keyboard/touch behavior and viewport tests. This does
+not enable offline personal-data access, GPS or synchronization.
+
+2026-11-29 scope update: the user supplied an offline-first PWA/GIS master
+prompt, initially authorizing Phase 1 inspection/planning. The subsequent
+"next" instruction authorized Phase 2 PWA/boundary foundation; see
+`PWA_FOUNDATION.md` for the implemented public-shell cache boundary. Its single frontend,
+backend, central database and trusted HTTPS LAN deployment target supersedes
+the online-only/optional-offline descriptions below. Those sections describe
+the earlier baseline, not an implemented offline architecture. See
+`OFFLINE_GIS_PHASE1.md` for the proposed staged upgrade and `DECISIONS.md` for
+the unresolved offline access and device-loss policies.
 
 BIMS serves one barangay through an online application for authorized staff only
 (user confirmed 2026-11-20). PostgreSQL/PostGIS is authoritative and private.
@@ -159,6 +357,12 @@ controlled channel with appropriate authentication and logging.
 ## 9. GIS workflow
 
 The authorized Payahan map increment is documented in [GIS.md](GIS.md).
+The property dashboard also loads a permission-gated registry breakdown from
+recorded labels. HousingUnit stores an optional `purok_sitio` independently of
+Household and Resident labels. Families use their active household's label.
+These are separate live ORM counts, not a consistent snapshot or spatial
+classification. Empty labels appear as Not recorded; official geographic
+counts remain unavailable without reviewed boundary data.
 Leaflet renders licensed real tile layers and an unchanged, provenance-bearing
 HDX polygon labeled indicative. The user-supplied initial center is preserved
 even though it lies outside the published polygon extent. Household links use

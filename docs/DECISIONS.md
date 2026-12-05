@@ -1,9 +1,310 @@
 # Requirements and Architecture Decision Register
 
+2026-12-06 offline PIN concurrency decision: reserve each unlock attempt in
+the encrypted copy's IndexedDB read/write transaction before PBKDF2 work.
+The fifth failed attempt erases the copy; a sixth simultaneous reservation
+cannot start decryption. A correct PIN resets the counter only if the same
+encrypted copy still exists. Expiry, sign-out and owner reconciliation remain
+terminal for an in-progress unlock. This is a local misuse limit, not a claim
+that an eight-digit PIN resists offline extraction attacks on a lost device.
+
+2026-12-06 offline correction revision decision: an authorized staff offline
+copy may include only current location revision UUIDs for prepared housing
+units, under the same seven-day encrypted app-PIN policy. No current database
+coordinates or verification details are added. A missing or inaccessible
+revision read is labeled unavailable and never guessed; a unit without a
+known revision queues with `expected_location: null` and may receive 409.
+Duplicate current revisions for one unit are treated as ambiguous and omitted.
+The server remains authoritative when an offline correction is uploaded.
+
+2026-12-05 offline device-position decision: staff may request one high-accuracy
+browser geolocation reading while an encrypted offline copy is unlocked.
+Treat it only as an unverified draft, show the browser-reported accuracy and
+require the staff member to select the physical housing unit, review the
+coordinates/source and explicitly queue with the app PIN. Denial, timeout,
+invalid values, backgrounding and stale callbacks must not create a command.
+If staff change either coordinate, label the collection method as manual and
+clear GPS accuracy; do not invent an acceptable survey threshold.
+
+2026-12-05 bounded foreground retry decision: an explicit staff action may
+start at most three attempts for one queued house-location operation while
+the sync screen stays visible and PIN-unlocked. Retry only transport failures
+or primary-database unavailability with short fixed delays; retain the same
+operation UUID and expected revision. Stop immediately on 401/403, 409,
+expiry, owner change, sign-out, page hide or route change. Never persist the
+PIN, run a service-worker retry, or upload after a background transition.
+
+2026-12-05 sync-center decision: queued house locations upload only after an
+explicit staff action, a successful primary-database readiness check, and
+same-owner session revalidation. Process commands in stored order; stop on the
+first network, permission or revision error. A 409 retains the original
+operation UUID and encrypted point, reads the protected current revision for
+comparison, and permits staff to discard the queued point or return to GIS
+for a new capture. No automatic rebase, overwrite or background upload is
+assumed. A failed readiness probe leaves the encrypted queue untouched.
+
+2026-12-05 offline location queue implementation: keep queued coordinates in
+the same encrypted seven-day staff snapshot, with minimal housing-unit
+references, operation UUID and expected revision. Require the app PIN to
+collect and review, revalidate staff access before manual upload, remove only
+confirmed uploads, and keep conflicts queued. Do not overwrite a copy with
+pending operations. Offline typed coordinates are unverified and lack a map
+preview; no automatic retry or merge decision is assumed.
+
+2026-12-05 offline location queue policy approved by the user: queued housing
+coordinates and housing-unit IDs may use the same encrypted, app-PIN-protected
+seven-day offline storage policy as resident and household copies. Expiry must
+purge the data; sign-out and access revocation at reconnection must also clear
+it. This authorizes implementation of the queue but does not approve an
+official boundary, survey accuracy threshold, or physical-device acceptance.
+
+2026-12-05 isolated backend validation: when the configured development role
+lacks `CREATEDB`, use a fresh ignored loopback-only PostgreSQL test cluster with
+a random temporary password and database. Run synthetic pytest data there,
+stop the server after tests, and leave the ignored cluster artifacts for
+inspection; do not alter or delete the configured development database. This
+does not satisfy native PostGIS or production acceptance.
+
+2026-12-05 private LAN ingress scaffold: use a parameterized Caddy 2 example
+for one browser-trusted HTTPS origin, explicit private-interface binding,
+manual certificate/key paths, a loopback-only Django upstream, and a built
+frontend/staticfiles root. Disable automatic certificate management and HTTP
+redirect listener in this template so no public or wildcard listener is
+introduced by default. This is not deployment approval: the actual LAN host,
+interface, certificate, service account, WSGI process and firewall remain
+operator decisions. Never commit certificates or keys.
+
+2026-12-05 offline location queue baseline at approval: only the validated
+command builder and protected upload helper existed. The implementation entry
+above records the subsequent manual queue and collection work.
+The helper preserves one operation UUID and expected revision so 409 conflicts
+can be reviewed without silent overwrite.
+
+2026-12-05 offline phone expiry hardening: keep the approved seven-day maximum
+and purge an expired copy immediately when the app becomes visible, including
+after a long background interval. An in-progress PIN unlock must recheck
+expiry after decryption and must not reveal data if the app was backgrounded.
+This changes no retention period or offline write policy.
+
+2026-12-05 mobile access: the PWA reports whether its current origin is
+browser-trusted HTTPS, development localhost, or untrusted. This is a client
+diagnostic only; it does not establish private-LAN isolation or certificate
+provisioning. Offline personal-record preparation requires a secure browser
+context and Web Crypto. Full-screen map, login, and staff workspace must honor
+phone safe-area insets. No HTTPS address or official network configuration is
+assumed while the user cannot provide one.
+
+2026-12-04 GIS dashboard continuation: property purok is an optional
+staff-recorded text field on the physical housing unit, separate from household
+and resident purok. Existing units remain unassigned until staff records it;
+do not infer a property purok from household links or coordinates. Dashboard
+breakdowns count raw recorded labels under explicit registry read permissions,
+with blank values shown as Not recorded. These are administrative record counts,
+not official polygon-based jurisdiction or a cross-query database snapshot.
+Official area, perimeter and geofence counts stay unavailable without reviewed
+boundary data and the spatial validation workflow.
+
+2026-12-04 synchronization prerequisite: use a client-generated UUID as the
+direct housing-location revision ID for a queued command. Identical retries by
+the original actor return that revision; changed content or ownership produces
+HTTP 409. Preserve the existing expected-revision check for new commands and
+the full location history. This adds no automatic upload or conflict winner.
+See `GIS_OPERATION_ID.md`.
+
+2026-12-04 device and offline-policy update: the user requires both iPhone and
+Android acceptance. Offline resident/household data may remain on an authorized
+staff phone for at most seven days; clear it on expiry and apply staff revocation
+at the next connection. Staff must use a phone screen lock and an app PIN. The
+PWA enforces the PIN but cannot verify the operating-system screen lock, which
+requires device management. Staff explicitly prepare a limited encrypted,
+read-only list. The approved boundary file and HTTPS LAN host are not available
+yet. See `OFFLINE_RECORDS.md`.
+
+2026-12-04 GIS loading continuation: load the two GIS routes on demand so the
+initial staff workspace does not parse their map modules before navigation.
+Keep the PWA's existing public-shell precache behavior and its prohibition on
+runtime caching protected API responses or map tiles. This is a client loading
+change, not offline resident storage or physical-device acceptance.
+
+2026-12-04 verification-conflict continuation: a stale location verification
+must read the protected current revision and show it beside the attempted
+revision ID. Do not automatically verify a newer revision or choose among
+multiple current revisions. Explicit refresh is required before retrying.
+
+2026-12-04 conflict-review continuation: on a housing-location 409, preserve
+the proposed point and read the current revision through the protected filtered
+API. Show a comparison or unavailable/multiple-revision state; never choose a
+winner or retry automatically. Staff explicitly discard and refresh before a
+new correction. This is online review, not offline synchronization or merge.
+
+2026-12-03 Phase 7 continuation: one-time browser GPS requests for property
+drafts and view-only positioning handle permission denial, timeout, invalid
+values, stale callbacks and synchronous browser exceptions without saving a
+point or blocking manual entry. No accuracy threshold or official boundary
+decision is inferred from these browser outcomes.
+
+2026-12-03 GIS validation continuation: direct housing-location writes must
+reject non-finite WGS84 longitude/latitude as well as out-of-range values.
+The household route already checks finiteness. This is numeric input hardening,
+not a survey-accuracy or official-boundary decision.
+
+2026-12-03 deployment continuation: user requested completion of the remaining
+work. Add a static private HTTPS LAN preflight and opt-in forwarded-HTTPS trust
+without selecting a host, certificate, backup policy or public ingress. The
+proxy must strip client-supplied `X-Forwarded-Proto` before setting it. Android
+Chrome is the available physical-device target; iOS Safari remains pending.
+The preflight is not production approval or a completed rollout.
+
+2026-12-02 user clarification: geotagging means staff locate the physical
+house and mark its chosen point, either by map click/drag or by entering known
+WGS84 latitude and longitude. The coordinates are stored on the housing unit's
+location revision, not on a resident or household. A browser device position
+is only a proposal with reported accuracy; it must not be labeled as a staff
+map selection. Typed coordinates require preview before explicit unverified
+save. This clarification does not supply official accuracy or boundary review.
+
+2026-12-02 continuation: provide a read-only, authenticated primary-database
+readiness endpoint for staff connection status. It returns only ready/unavailable,
+does not expose database details or resident data, and is not a sync or offline
+authorization contract. A denied request still proves API reachability but not
+database readiness. Native deployment behavior remains to be verified.
+
+2026-12-02 Phase 7 continuation: show the browser-reported GPS accuracy as a
+visual circle around the unsaved property draft. Clear the circle and GPS
+provenance when staff choose or drag a manual point. This is an estimate for
+review, not an acceptance threshold or jurisdiction determination.
+
+2026-12-02 Phase 7: the user's instruction authorizes continuing the phased
+implementation. A one-time browser position may populate a reviewable property
+editor draft with reported accuracy. It never autosaves or claims survey
+accuracy or official boundary membership. Accuracy thresholds and offline device
+policy remain open; server permissions and revision checks still apply.
+
 Statuses: `Confirmed` records supplied constraints; `Proposed` needs approval;
 `Open` has no selected outcome. A proposal is not an approved requirement.
 
 ## Confirmed constraints
+
+2026-11-30 Phase 6 continuation: finish two-way navigation using authorized
+family and effective-dated resident membership records. Link a selected family
+to its household map and support a family deep link from the property map.
+Resident profiles may link only current household memberships to the household
+map; historical memberships remain labeled history and do not imply a present
+location. Local sample residents never receive database map links. A map link
+does not assert that a property point has been recorded or verified.
+
+2026-11-30 Phase 6 continuation: show each selected property's protected
+housing-location revisions with provenance and explicit current/superseded
+labels. Read history from the existing paginated API filtered by housing unit;
+never treat an older point as a current marker or substitute sample records on
+denial. Reload history after a correction or verification. Saved metadata is
+descriptive, not proof of official boundary or survey accuracy.
+
+2026-11-30 Phase 6: user's next instruction authorizes property-level location
+capture and verification in the staff registry/map workflow. Use manual map
+selection, source and optional accuracy, current revision as the expected token,
+and explicit permission checks. Keep physical properties selectable without
+households. Saved points remain unverified until separately verified; do not
+infer boundary jurisdiction or treat browser GPS display as capture. Correction
+requires both GIS add and change permissions, matching the existing household
+map path. Offline capture remains out of scope pending policy and sync design.
+
+2026-11-30 Phase 5 continuation: require `expected_location` (current revision
+UUID or null) for direct housing-location writes. Compare it under the same
+housing-unit transaction lock used by corrections and verification. A stale
+expectation returns 409 without creating a revision. The household map route
+already supplies this token; keep its behavior. Existing clients of the direct
+endpoint must reload the current revision and send the token.
+
+2026-11-30 Phase 5 continuation: show the protected property-location database
+aggregate as a separate staff dashboard section. Keep the paginated loaded-view
+counts and their source clear. A denied or failed aggregate read is unavailable,
+not zero; it does not erase independently loaded directory records. Do not
+combine the aggregate's SQL statement snapshot with separately loaded family or
+household records into a claimed cross-domain snapshot.
+
+2026-11-30 Phase 5 continuation: provide a protected database aggregate for
+physical-property and current-location coverage. Use one SQL statement so its
+counts share one PostgreSQL statement snapshot. Require both housing-unit and
+location read permissions. Count one property once; multiple current revisions
+remain a review category. Do not label this a snapshot of the separate browser
+household/family reads, or infer vacancy, boundary status, or jurisdiction.
+
+2026-11-30 Phase 5 continuation: direct housing-location creation must follow
+the same active-property rule as household map capture. If existing data has
+multiple current revisions for one property, reject a new correction with a
+conflict instead of choosing a revision arbitrarily. Preserve all existing
+revisions for review; do not infer which one is authoritative.
+
+2026-11-30 Phase 5 continuation: keep location verification consistent with
+correction history by serializing verification and correction for the same
+housing unit. Reject verification of superseded or non-unverified revisions;
+preserve source coordinates and revision history. This hardening does not approve
+official geographic data or complete native GIS acceptance.
+
+2026-11-30 Phase 5: user authorized the next phase. Add a permission-protected, paginated current housing-location read contract and use it for property markers. Keep revision history on the existing endpoint. No official boundary, geofence or production spatial acceptance is inferred.
+
+2026-11-30 Phase 4: user authorized the next phase. Add a physical-property
+explorer at `/gis/properties` using existing HousingUnit, household map and
+paginated location-revision reads. Preserve `/gis` household navigation/saves.
+Include properties with no linked household without inferring physical vacancy.
+Use distinct property/household IDs for summaries; unavailable GIS or denied/
+failed reads remain unknown, not zero. Add visual clustering, optional outside-
+area shading and fullscreen/fit controls. Boundary shading is indicative visual
+context, never geofence classification. Purok, hazards, official/calculated area
+and uncertainty counts stay unavailable without sources. Family/member/resident
+detail reads retain their separate API permissions. No new schemas, dependencies,
+offline datasets, coordinate capture or sync behavior. Phase 5 remains necessary
+for dedicated scalable GIS contracts and native spatial acceptance.
+An explicit one-shot "Show my position" action may center the view and display
+browser-estimated accuracy; it must not save coordinates, watch position or
+classify a resident/property. Permission failures leave manual browsing available.
+
+2026-11-30 Phase 3: the user authorized the next phase after the Phase 2 handoff.
+Proceed with independent responsive navigation, registry/form/table usability,
+touch-friendly GIS controls and an online field workspace using existing
+permission-protected overview aggregates. Keep the visual system and desktop
+workflows. Official boundary review stays pending and is not waived by UI work.
+Field shortcuts expose only existing routes; GPS, offline collection and sync
+remain explicitly unavailable. Do not create fake queue counts, offline records,
+new survey fields, schema migrations or synchronization behavior in this phase.
+
+2026-11-29 Phase 2: user authorized the next phase after inspection. Implement
+the installable application shell, offline fallback, conservative update handling
+and versioned boundary metadata using the existing frontend and browser APIs.
+Use an explicit build-time cache allowlist; never cache API/session/photo/private
+responses, resident records, map-provider requests or printable documents. No
+IndexedDB personal-data store, offline sign-in or sync queue is introduced here.
+Do not force worker activation or reload open tabs; new versions wait for all
+BIMS tabs to close. Cache cleanup is limited to this application's shell caches
+and never touches future offline stores. Serve from the origin root over trusted
+HTTPS (localhost development exception). Official boundary verification and
+offline access/data-loss policy remain unresolved. No new database migration.
+
+2026-11-29 master prompt: upgrade the existing application toward a single
+staff-only offline-first PWA with GIS, physical-property geotagging, trusted
+HTTPS LAN operation and synchronization to the same central PostgreSQL/PostGIS
+database. This supersedes the 2026-11-20 online-only/optional-offline target.
+Start with Phase 1 inspection and detailed planning only. No new framework,
+offline storage, database migration or production deployment is authorized by
+the Phase 1 handoff. Reuse HousingUnit as the physical property unless later
+inspection proves a concrete mismatch. Verified official boundaries must be
+supplied/reviewed; the existing indicative boundary remains unverified.
+
+2026-11-29 working agreement: always report and update a documented completion
+percentage with a stable denominator, evidence and remaining blockers; commit
+reviewed working increments and run the available checks. The offline/GIS
+upgrade tracker uses 40 equally weighted checkpoints with 0/0.5/1 credit.
+This is implementation progress, not production acceptance or time remaining.
+
+Open upgrade decisions: offline record allowlist and per-device download scope;
+offline access expiry/unlock/revocation and device-loss response; local-data
+encryption/key custody and logout behavior when unsynchronized changes exist;
+record version/conflict review policy; GPS accuracy and boundary tolerance
+thresholds; boundary source/verification owner/version lifecycle; licensed
+offline map datasets; supported mobile/browser matrix; deployment host,
+certificate trust distribution, backup/restore objectives and acceptance owners.
+Do not invent values while implementing future phases.
 
 2026-11-22 user requested a phased professional UI/UX makeover. Use the supplied
 teal design tokens and reorganize only implemented navigation. Dashboard numbers
@@ -345,3 +646,72 @@ their authoritative domain records/templates and required approvals are absent.
 Database resident detail tabs read household membership and audit history only
 through their protected APIs; family details remain unavailable and health
 details stay inside the separately authorized Health workspace.
+
+2026-11-23 resident entry usability correction (PRO-001..003): require only
+first name and surname, plus birthdate for a new profile because age and age
+groups are derived from it. Existing records with no recorded birthdate remain
+editable. Classification, sex, civil status, contact details, nationality,
+residency status, photo, and other descriptive fields may remain blank or Not
+recorded; never block saving solely because one is unknown. Explain overview
+API failures by authentication, authorization, network, or server status so
+staff can identify the next step. No change to server authorization or stored
+record semantics.
+# Household history safeguard (2026-11-23)
+
+Under PRO-006, existing membership and occupancy segments retain their original
+participants, relationship, head flag, and start date. PATCH may close an open
+segment by supplying valid_to; it may not rewrite or reopen a closed segment.
+Changes to participants or head status require a new dated segment. This does
+not impose a single-membership or single-head policy; those decisions remain open.
+
+## Household assignment workflow (2026-11-24)
+
+User approved persistent database workflows for assigning and transferring a
+resident between households and for moving a household between physical housing
+units. Approved workflow actions allow one open household-membership segment per
+resident and one open housing-occupancy segment per household. A transfer or move
+uses an inclusive effective period: the previous segment ends on the day before
+the new segment starts. The transaction must either close and create both records
+or change neither. Generic membership and occupancy creation is disabled so staff
+cannot bypass these transitions. Existing legacy conflicts are not rewritten;
+multiple open occupancy records require administrative review. Household-head and
+co-head eligibility and replacement rules remain unresolved under OPN-006, so
+this increment does not provide a dedicated head-change workflow.
+
+## Overview analytics increment (2026-11-24)
+
+User approved database-backed analytics on the staff Overview under ANA-001..003.
+Use the previously approved age bands and label ages 75+ as classification
+pending rather than inventing a final category. Household-size bands are 0, 1,
+2-3, 4-5, and 6+ current members as of the reporting date. Water and sanitation
+use the stored controlled-vocabulary labels and count missing values explicitly.
+Data-quality indicators show missing birthdates, verification/classification
+backlogs, missing household water/sanitation values, and housing units without a
+current occupancy. These are authorized operational aggregates, not legal,
+health, hazard, or beneficiary determinations. Record-level drill-down and
+sensitive small-cell publication remain outside this increment.
+
+## Printable KP forms (2026-11-24)
+
+The earlier generic printable field-definition interpretation is superseded. The
+user supplied `KP-FORM-NEW.docx` and clarified that the Forms route must reproduce
+that document. Preserve its wording, barangay identity, logos, signatures/blank
+lines, and page layout by exporting the source through Microsoft Word to PDF.
+Expose each KP form separately so staff can open, download, and print one form at
+a time. KP Form No. 9 retains its two source pages as one printable document.
+This approval covers faithful display of the supplied packet; it does not add
+case issuance records, automatic field population, fees, signing authority, or
+new legal workflow assumptions.
+
+## Persistent family registry (2026-11-29)
+
+User authorized completing the family registry and storing households like residents.
+Families are explicit staff-labeled groups within one household, separate from
+residents and housing units. No biological relationship or family head is inferred.
+A household membership may belong to one family in that same household or remain
+unassigned. Family reassignment closes the previous segment on the preceding day
+and creates a new segment atomically, retaining relationship and household-head flag.
+Dates must advance; same-day history rewriting is rejected. Family household links
+are immutable; archive instead of delete. Existing households/memberships are not
+backfilled or automatically classified. New households receive an empty Family 1.
+Production real-data, privacy and unresolved head/co-head decisions remain pending.

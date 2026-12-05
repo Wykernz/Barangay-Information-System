@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+import { afterEach, expect, test, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { getSession } from "../../api";
+import { checkServer } from "../../pwa/connection";
+import {
+  uploadLocationCommand,
+  prepareLocationCommand,
+} from "../../pwa/locationCommand";
+import {
+  offlineSnapshotInfo,
+  removeQueuedLocation,
+  unlockOfflineSnapshot,
+} from "../../pwa/offlineVault";
+import { LocationSync } from "./FieldWorkspace";
+
+vi.mock("../../api", () => ({ api: { get: vi.fn() }, getSession: vi.fn() }));
+vi.mock("../../pwa/connection", () => ({ checkServer: vi.fn() }));
+vi.mock("../../pwa/OfflineRecords", () => ({ OfflinePreparation: () => null }));
+vi.mock("../../pwa/locationCommand", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../pwa/locationCommand")>();
+  return { ...original, uploadLocationCommand: vi.fn() };
+});
+vi.mock("../../pwa/offlineVault", () => ({
+  offlineSnapshotInfo: vi.fn(),
+  removeQueuedLocation: vi.fn(),
+  unlockOfflineSnapshot: vi.fn(),
+}));
+vi.mock("../gis/properties", () => ({
+  loadCurrentPropertyLocation: vi.fn(),
+  propertyMapUrl: (id: string) => `/gis/properties?property=${id}`,
+  revisionCoordinates: vi.fn(),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+test("staff-triggered foreground retry uploads then removes the same encrypted operation", async () => {
+  const command = prepareLocationCommand({
+    operationId: "00000000-0000-4000-8000-000000000001",
+    housingUnit: "00000000-0000-4000-8000-000000000002",
+    expectedLocation: null,
+    longitude: 124.1,
+    latitude: 12.3,
+    source: "Synthetic capture",
+    collectionMethod: "Staff coordinate entry",
+    accuracy: "",
+    queuedAt: "2026-12-05T00:00:00Z",
+  });
+  vi.mocked(checkServer).mockResolvedValue("reachable");
+  vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt: Date.now() + 60000,
+  });
+  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+    residents: [],
+    households: [],
+    queuedLocations: [command],
+  });
+  vi.mocked(uploadLocationCommand).mockResolvedValue({
+    id: command.operation_id,
+  });
+  vi.mocked(removeQueuedLocation).mockResolvedValue(undefined);
+  render(
+    <MemoryRouter>
+      <LocationSync />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review queued locations" }),
+  );
+  await screen.findByText(/Synthetic capture/);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry up to 3 times while open" }),
+  );
+  await screen.findByText(/Location uploaded after 1 attempt/);
+  expect(uploadLocationCommand).toHaveBeenCalledWith(
+    command,
+    expect.any(AbortSignal),
+  );
+  expect(removeQueuedLocation).toHaveBeenCalledWith(
+    "12345678",
+    command.operation_id,
+  );
+  await waitFor(() =>
+    expect(screen.getByText("No queued locations.")).toBeTruthy(),
+  );
+});
+
+test("backgrounding aborts an in-flight retry without removing the queued point", async () => {
+  const command = prepareLocationCommand({
+    operationId: "00000000-0000-4000-8000-000000000004",
+    housingUnit: "00000000-0000-4000-8000-000000000005",
+    expectedLocation: null,
+    longitude: 124.2,
+    latitude: 12.4,
+    source: "Synthetic field capture",
+    collectionMethod: "Staff coordinate entry",
+    accuracy: "",
+    queuedAt: "2026-12-05T00:00:00Z",
+  });
+  vi.mocked(checkServer).mockResolvedValue("reachable");
+  vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt: Date.now() + 60000,
+  });
+  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+    residents: [],
+    households: [],
+    queuedLocations: [command],
+  });
+  vi.mocked(uploadLocationCommand).mockImplementation(
+    (_, signal) =>
+      new Promise((_, reject) => {
+        signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Canceled", "AbortError")),
+          { once: true },
+        );
+      }),
+  );
+  render(
+    <MemoryRouter>
+      <LocationSync />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review queued locations" }),
+  );
+  await screen.findByText(/Synthetic field capture/);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry up to 3 times while open" }),
+  );
+  await waitFor(() => expect(uploadLocationCommand).toHaveBeenCalledOnce());
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  fireEvent(document, new Event("visibilitychange"));
+  await waitFor(() =>
+    expect(screen.queryByText(/Synthetic field capture/)).toBeNull(),
+  );
+  expect(removeQueuedLocation).not.toHaveBeenCalled();
+  hidden.mockRestore();
+});

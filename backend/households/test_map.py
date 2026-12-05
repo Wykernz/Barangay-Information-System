@@ -130,6 +130,15 @@ def test_house_number_permission_is_independent_of_native_gis_storage():
     response = configuration(request(allowed=True))
     assert response.data["can_number_houses"] is True
     assert response.data["can_edit"] is False
+    assert response.data["can_edit_properties"] is False
+
+
+@override_settings(GIS_ENABLED=True)
+def test_property_capture_capability_uses_explicit_gis_and_housing_permissions():
+    allowed = configuration(request(allowed=True))
+    denied = configuration(request(allowed=False))
+    assert allowed.data["can_edit_properties"] is True
+    assert denied.data["can_edit_properties"] is False
 
 
 @override_settings(GIS_ENABLED=True)

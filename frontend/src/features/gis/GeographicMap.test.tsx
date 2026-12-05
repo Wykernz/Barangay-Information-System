@@ -205,6 +205,26 @@ test("map clicking and marker dragging update a draft; readonly map clicks do no
   expect(position).not.toHaveBeenCalled();
 });
 
+test("a typed or device draft focuses the map on the proposed house point", () => {
+  const props = {
+    configuration: config,
+    provider: config.providers[0],
+    households: [],
+    selected: undefined,
+    draft: null as { latitude: number; longitude: number } | null,
+    editing: true,
+    boundary: null,
+    onSelect: vi.fn(),
+    onPosition: vi.fn(),
+    onTileError: vi.fn(),
+  };
+  const view = render(<GeographicMap {...props} />);
+  view.rerender(
+    <GeographicMap {...props} draft={{ latitude: 1.25, longitude: 2.5 }} />,
+  );
+  expect(state.view).toHaveBeenLastCalledWith([1.25, 2.5], 18);
+});
+
 test("assigned house number is a permanent plain-text marker label", () => {
   render(
     <GeographicMap

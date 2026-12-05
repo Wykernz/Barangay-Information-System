@@ -149,6 +149,17 @@
     12.092633867000131
   ],
   "metadata": {
+    "schema_version": 1,
+    "boundary_id": "PH0806003173",
+    "boundary_version": "local-hdx-extract-v1",
+    "crs": "EPSG:4326",
+    "source_agency": "NAMRIA / Philippine Statistics Authority; distributed by OCHA HDX",
+    "source_version": null,
+    "verified_by": null,
+    "verified_at": null,
+    "official_area_m2": null,
+    "calculated_area_m2": null,
+    "calculated_perimeter_m": null,
     "name": "Payahan, Calbayog City, Samar, Philippines",
     "status": "indicative",
     "officially_verified": false,

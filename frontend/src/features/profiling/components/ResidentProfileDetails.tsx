@@ -12,8 +12,10 @@ import { Link } from "react-router-dom";
 import { api } from "../../../api";
 import type { RecordRow } from "../../../demo/catalog";
 import { ageAt } from "../../../demo/catalog";
+import { householdMapUrl } from "../../gis/api";
 
 type Membership = {
+  family?: string | null;
   id: string;
   household: string;
   relationship: string;
@@ -21,7 +23,7 @@ type Membership = {
   valid_from: string;
   valid_to: string | null;
 };
-type MembershipPage = { results: Membership[] };
+type MembershipPage = { results: Membership[]; next: string | null };
 type AuditEvent = {
   id: string;
   occurred_at: string;
@@ -78,6 +80,21 @@ const groups = [
   },
 ] as const;
 
+async function loadResidentMemberships(
+  residentId: string,
+  signal: AbortSignal,
+) {
+  const rows: Membership[] = [];
+  for (let page = 1; ; page++) {
+    const { data } = await api.get<MembershipPage>("household-memberships/", {
+      params: { resident: residentId, page },
+      signal,
+    });
+    rows.push(...data.results);
+    if (!data.next) return rows;
+  }
+}
+
 export function ResidentProfileDetails({
   resident,
   relationship,
@@ -94,12 +111,10 @@ export function ResidentProfileDetails({
   useEffect(() => {
     if (!databaseRecord) return;
     let active = true;
-    api
-      .get<MembershipPage>("household-memberships/", {
-        params: { resident: resident.id },
-      })
-      .then(({ data }) => {
-        if (active) setMemberships(data.results);
+    const controller = new AbortController();
+    loadResidentMemberships(resident.id, controller.signal)
+      .then((rows) => {
+        if (active) setMemberships(rows);
       })
       .catch(() => {
         if (active) setMembershipError(true);
@@ -119,6 +134,7 @@ export function ResidentProfileDetails({
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [databaseRecord, resident.id]);
   function value(key: string) {
@@ -237,6 +253,11 @@ export function ResidentProfileDetails({
                         <Link to={`/households/${item.household}`}>
                           Open household
                         </Link>
+                        {current && (
+                          <Link to={householdMapUrl(item.household)}>
+                            View current household on map
+                          </Link>
+                        )}
                       </article>
                     );
                   })}
@@ -252,9 +273,22 @@ export function ResidentProfileDetails({
                 <UsersRound size={20} /> Family relationships
               </h2>
               <p>
-                Family relationship records are not available yet. The system
-                does not infer family membership from surname or marital status.
+                Family groups are maintained in the family registry. Membership
+                is explicitly assigned; surname and marital status do not
+                determine it.
               </p>
+              <Link to="/families">Open family registry</Link>
+              {memberships
+                ?.filter((item) => item.family)
+                .map((item) => (
+                  <p key={item.id}>
+                    Family {item.family} · {item.valid_from} to{" "}
+                    {item.valid_to ?? "present"}{" "}
+                    <Link to={`/households/${item.household}`}>
+                      Open household
+                    </Link>
+                  </p>
+                ))}
             </section>
           )}
           {section === "health" && (

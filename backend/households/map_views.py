@@ -124,6 +124,7 @@ def household_map_row(household: Household) -> dict:
         fields={
             "gis_enabled": serializers.BooleanField(),
             "can_edit": serializers.BooleanField(),
+            "can_edit_properties": serializers.BooleanField(),
             "can_number_houses": serializers.BooleanField(),
             "center": serializers.ListField(child=serializers.FloatField()),
             "zoom": serializers.IntegerField(),
@@ -156,6 +157,15 @@ def configuration(request):
                     "gis.view_housinglocation",
                     "households.view_household",
                     "households.view_householdoccupancy",
+                    "households.view_housingunit",
+                ]
+            ),
+            "can_edit_properties": settings.GIS_ENABLED
+            and request.user.has_perms(
+                [
+                    "gis.add_housinglocation",
+                    "gis.change_housinglocation",
+                    "gis.view_housinglocation",
                     "households.view_housingunit",
                 ]
             ),

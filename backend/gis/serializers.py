@@ -1,6 +1,7 @@
 from django.contrib.gis.geos import Point
 from rest_framework import serializers
 
+from .coordinates import valid_wgs84_point
 from .models import HousingLocation
 from .services import record_housing_location
 
@@ -10,6 +11,8 @@ class HousingLocationSerializer(serializers.ModelSerializer):
         child=serializers.FloatField(), min_length=2, max_length=2, write_only=True
     )
     geometry = serializers.SerializerMethodField()
+    expected_location = serializers.UUIDField(allow_null=True, write_only=True)
+    operation_id = serializers.UUIDField(required=False, write_only=True)
 
     class Meta:
         model = HousingLocation
@@ -18,6 +21,8 @@ class HousingLocationSerializer(serializers.ModelSerializer):
             "housing_unit",
             "geometry",
             "coordinates",
+            "expected_location",
+            "operation_id",
             "source",
             "collection_method",
             "source_crs",
@@ -43,8 +48,10 @@ class HousingLocationSerializer(serializers.ModelSerializer):
 
     def validate_coordinates(self, value):
         longitude, latitude = value
-        if not -180 <= longitude <= 180 or not -90 <= latitude <= 90:
-            raise serializers.ValidationError("Coordinates must be valid longitude and latitude.")
+        if not valid_wgs84_point(longitude, latitude):
+            raise serializers.ValidationError(
+                "Coordinates must be finite, valid longitude and latitude."
+            )
         return value
 
     def validate_source_crs(self, value):
@@ -57,8 +64,10 @@ class HousingLocationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         longitude, latitude = validated_data.pop("coordinates")
+        operation_id = validated_data.pop("operation_id", None)
         return record_housing_location(
             created_by=self.context["request"].user,
+            revision_id=operation_id,
             point=Point(longitude, latitude, srid=4326),
             **validated_data,
         )

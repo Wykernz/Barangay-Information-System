@@ -7,14 +7,16 @@ from rest_framework.response import Response
 from rest_framework.routers import DefaultRouter
 
 from accounts.access import health_only
-from audit.views import AuditEventViewSet
 from accounts.health_records import HealthAssessmentViewSet
 from accounts.health_views import health_workspace
 from accounts.serializers import StaffSessionSerializer
 from accounts.views import csrf, sign_in, sign_out
+from audit.views import AuditEventViewSet
 from common.overview import overview
+from common.readiness import readiness
 from households import map_views
 from households.views import (
+    FamilyViewSet,
     HouseholdMembershipViewSet,
     HouseholdOccupancyViewSet,
     HouseholdViewSet,
@@ -41,6 +43,7 @@ router.register("health/assessments", HealthAssessmentViewSet, basename="health-
 router.register("profile-forms", FormDefinitionViewSet, basename="profile-form")
 router.register("residents", ResidentViewSet, basename="resident")
 router.register("households", HouseholdViewSet, basename="household")
+router.register("families", FamilyViewSet, basename="family")
 router.register("housing-units", HousingUnitViewSet, basename="housing-unit")
 router.register("household-memberships", HouseholdMembershipViewSet, basename="membership")
 router.register("household-occupancies", HouseholdOccupancyViewSet, basename="occupancy")
@@ -50,6 +53,7 @@ if settings.GIS_ENABLED:
     router.register("housing-locations", HousingLocationViewSet, basename="housing-location")
 
 urlpatterns = [
+    path("api/v1/readiness/", readiness),
     path("api/v1/overview/", overview),
     path("api/v1/gis/config/", map_views.configuration),
     path("api/v1/gis/tiles/<str:style>/<int:z>/<int:x>/<str:filename>", map_views.local_tile),

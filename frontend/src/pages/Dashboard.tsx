@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -23,6 +24,10 @@ type Overview = {
   occupied_units: number;
   mapped_units: number | null;
   age_groups: Record<string, number>;
+  household_sizes?: Record<string, number>;
+  water_sources?: Record<string, number>;
+  sanitation?: Record<string, number>;
+  data_quality?: Record<string, number>;
   residency: Record<string, number>;
   sex: Record<string, number>;
 };
@@ -36,19 +41,41 @@ type RecentAudit = {
 };
 type AuditPage = { results: RecentAudit[] };
 
+function overviewFailure(error: unknown): string {
+  if (!axios.isAxiosError(error))
+    return "The overview could not be loaded. Refresh the page or contact your system administrator.";
+  if (!error.response)
+    return "The BIMS API could not be reached. Check that the backend is running and your connection is available.";
+  if (error.response.status === 401)
+    return "Your staff session has expired. Sign in again to load the overview.";
+  if (error.response.status === 403)
+    return "This account does not have permission to view resident, household, and housing summaries. Sign in with a Barangay Administrator account or ask an administrator to review the account role.";
+  if (error.response.status === 404)
+    return "This Django server does not have the overview API route. Restart it from the current Barangay-Information-System checkout; if this is a hosted deployment, deploy the matching backend version.";
+  if (error.response.status >= 500)
+    return `The BIMS server returned an error while loading the overview (HTTP ${error.response.status}). Ask the system administrator to check the backend logs.`;
+  return `The overview request failed (HTTP ${error.response.status}). Refresh the page or contact your system administrator.`;
+}
+
 function Distribution({
   title,
   values,
 }: {
   title: string;
-  values: Record<string, number>;
+  values?: Record<string, number>;
 }) {
-  const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+  const entries = Object.entries(values ?? {});
+  const total = entries.reduce((sum, [, value]) => sum + value, 0);
   return (
     <section className="overview-panel" aria-label={title}>
       <h2>{title}</h2>
+      {!entries.length && (
+        <p className="muted" role="status">
+          This analytics group is unavailable from the current backend version.
+        </p>
+      )}
       <div className="overview-bars">
-        {Object.entries(values).map(([label, count]) => (
+        {entries.map(([label, count]) => (
           <div className="overview-bar" key={label}>
             <div>
               <span>{label}</span>
@@ -155,10 +182,7 @@ export default function Dashboard() {
       {query.isError && (
         <div className="overview-state" role="alert">
           <strong>Summary unavailable</strong>
-          <p>
-            Could not load database statistics. Check your connection and
-            permissions, then try again.
-          </p>
+          <p>{overviewFailure(query.error)}</p>
           <button onClick={() => query.refetch()}>Retry</button>
         </div>
       )}
@@ -199,6 +223,22 @@ export default function Dashboard() {
               values={data.residency}
             />
             <Distribution title="Sex distribution" values={data.sex} />
+            <Distribution
+              title="Household-size distribution"
+              values={data.household_sizes}
+            />
+            <Distribution
+              title="Household water sources"
+              values={data.water_sources}
+            />
+            <Distribution
+              title="Household sanitation"
+              values={data.sanitation}
+            />
+            <Distribution
+              title="Missing and unverified data"
+              values={data.data_quality}
+            />
             <section className="overview-panel">
               <h2>Housing overview</h2>
               <dl className="overview-housing">

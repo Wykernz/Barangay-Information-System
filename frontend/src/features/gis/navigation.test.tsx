@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   cleanup,
   fireEvent,
@@ -27,6 +29,8 @@ vi.mock("./api", async (original) => ({
 }));
 vi.mock("./GeographicMap", () => ({
   default: (props: {
+    boundary?: unknown;
+    boundaryFocus?: number;
     selected?: MapHousehold;
     editing: boolean;
     onTileError: () => void;
@@ -34,6 +38,9 @@ vi.mock("./GeographicMap", () => ({
     onPosition: (point: { latitude: number; longitude: number }) => void;
   }) => (
     <div aria-label="Test map">
+      <p>
+        Boundary focus: {props.boundary ? props.boundaryFocus : "unavailable"}
+      </p>
       <p>Focused location: {props.selected?.location?.id ?? "none"}</p>
       <button onClick={props.onTileError}>Simulate provider failure</button>
       <button onClick={() => props.onSelect("test-household")}>
@@ -100,11 +107,10 @@ beforeEach(() => {
     "fetch",
     vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({
-        type: "FeatureCollection",
-        features: [],
-        metadata: { status: "indicative", source_date: "test" },
-      }),
+      json: async () =>
+        JSON.parse(
+          readFileSync(resolve("public/maps/payahan.geojson"), "utf8"),
+        ),
     }),
   );
 });
@@ -124,6 +130,26 @@ function page(path: string) {
     </MemoryRouter>,
   );
 }
+
+test("versioned indicative data triggers boundary fitting without claiming official verification", async () => {
+  page("/gis");
+  expect(await screen.findByText("Boundary focus: 1")).toBeTruthy();
+  expect(screen.getByText(/Official verification pending/)).toBeTruthy();
+});
+
+test("invalid boundary data shows unavailable without an inferred outline", async () => {
+  vi.mocked(fetch).mockResolvedValue({
+    ok: true,
+    json: async () => ({ type: "FeatureCollection", features: [] }),
+  } as Response);
+  page("/gis");
+  expect(
+    await screen.findByText(
+      "Boundary unavailable. No boundary has been inferred.",
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText("Boundary focus: unavailable")).toBeTruthy();
+});
 
 test("household View on Map focuses its exact saved location; marker returns to household", async () => {
   page("/households/test-household");

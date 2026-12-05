@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { GeoJsonObject } from "geojson";
+import {
+  boundaryLabel,
+  parseBoundary,
+  type Boundary,
+} from "../features/gis/boundary";
 import axios from "axios";
 import GeographicMap from "../features/gis/GeographicMap";
 import HouseNumberEditor from "../features/gis/HouseNumberEditor";
@@ -16,16 +20,6 @@ import {
   type MapHousehold,
   type Position,
 } from "../features/gis/api";
-
-type Boundary = GeoJsonObject & {
-  bbox?: [number, number, number, number];
-  metadata?: {
-    status: string;
-    source_url: string;
-    licence: string;
-    source_date: string;
-  };
-};
 
 export default function MapPage() {
   const hazards = useHazardLayers();
@@ -107,6 +101,7 @@ export default function MapPage() {
     let configured = false;
     setConfigurationError("");
     setBoundaryError("");
+    setBoundary(null);
     setError("");
     setLoadingHouseholds(true);
     setHouseholdLoadError(false);
@@ -121,14 +116,11 @@ export default function MapPage() {
       })
       .then(async (response) => {
         if (!response.ok) throw Error("Boundary unavailable");
-        const data = (await response.json()) as Boundary;
-        if (
-          data.type !== "FeatureCollection" ||
-          data.metadata?.status !== "indicative"
-        ) {
-          throw Error("Boundary metadata needs review");
+        const data = parseBoundary(await response.json());
+        if (active) {
+          setBoundary(data);
+          setBoundaryFocus((value) => value + 1);
         }
-        if (active) setBoundary(data);
       })
       .catch((failure: unknown) => {
         if (!active) return;
@@ -214,6 +206,9 @@ export default function MapPage() {
         <div>
           <p className="eyebrow">GEOGRAPHIC INFORMATION</p>
           <h1>Housing map</h1>
+          <Link to="/gis/properties">
+            Browse physical properties and GIS summary
+          </Link>
           <p>
             Barangay Payahan, Calbayog City, Samar · Staff housing locations
           </p>
@@ -387,8 +382,9 @@ export default function MapPage() {
           )}
           {boundary?.metadata && (
             <p className="tag">
-              Dashed outline: indicative Payahan boundary · Not officially
-              verified locally · Source {boundary.metadata.source_date} ·{" "}
+              {boundaryLabel(boundary.metadata)} · Version{" "}
+              {boundary.metadata.boundary_version} · Source{" "}
+              {boundary.metadata.source_date ?? "date not recorded"} ·{" "}
               <a
                 href={boundary.metadata.source_url}
                 target="_blank"

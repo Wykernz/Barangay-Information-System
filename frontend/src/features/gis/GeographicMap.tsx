@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import "./gis.css";
 import type { MapConfiguration, MapHousehold, Position, Provider } from "./api";
 import type { HazardCollection, HazardLayer } from "./hazards";
+import type { Boundary } from "./boundary";
 
 type Props = {
   configuration: MapConfiguration;
@@ -12,6 +13,7 @@ type Props = {
   households: MapHousehold[];
   selected: MapHousehold | undefined;
   draft: Position | null;
+  draftAccuracyM?: number | null;
   editing: boolean;
   boundary: GeoJsonObject | null;
   boundaryFocus?: number;
@@ -19,6 +21,9 @@ type Props = {
   onSelect: (id: string) => void;
   onPosition: (position: Position) => void;
   onTileError: () => void;
+  onMapReady?: (map: L.Map | null) => void;
+  renderOverlay?: (map: L.Map) => () => void;
+  mapLabel?: string;
 };
 const icon = (selected = false) =>
   L.divIcon({
@@ -40,6 +45,7 @@ export default function GeographicMap(props: Props) {
       props.configuration.zoom,
     );
     map.current = instance;
+    latest.current.onMapReady?.(instance);
     instance.on("click", (event: L.LeafletMouseEvent) => {
       if (latest.current.editing)
         latest.current.onPosition({
@@ -53,8 +59,13 @@ export default function GeographicMap(props: Props) {
       observer.disconnect();
       instance.remove();
       map.current = null;
+      latest.current.onMapReady?.(null);
     };
   }, []);
+  useEffect(() => {
+    if (map.current && props.renderOverlay)
+      return props.renderOverlay(map.current);
+  }, [props.renderOverlay]);
   useEffect(() => {
     const instance = map.current;
     if (!instance || !props.provider) return;
@@ -114,11 +125,13 @@ export default function GeographicMap(props: Props) {
   }, [props.provider]);
   useEffect(() => {
     if (!map.current || !props.boundary) return;
+    const verified =
+      (props.boundary as Partial<Boundary>).metadata?.status === "verified";
     const layer = L.geoJSON(props.boundary, {
       style: {
-        color: "#a65d08",
+        color: verified ? "#0d6b5f" : "#a65d08",
         weight: 3,
-        dashArray: "8 5",
+        dashArray: verified ? undefined : "8 5",
         fillOpacity: 0.08,
       },
     }).addTo(map.current);
@@ -197,6 +210,17 @@ export default function GeographicMap(props: Props) {
       marker.on("click", () => latest.current.onSelect(household.id));
     }
     if (props.editing && props.draft) {
+      if (
+        props.draftAccuracyM != null &&
+        Number.isFinite(props.draftAccuracyM) &&
+        props.draftAccuracyM > 0
+      )
+        L.circle([props.draft.latitude, props.draft.longitude], {
+          radius: props.draftAccuracyM,
+          color: "#245dba",
+          fillOpacity: 0.08,
+          interactive: false,
+        }).addTo(layer);
       const marker = L.marker([props.draft.latitude, props.draft.longitude], {
         icon: icon(true),
         draggable: true,
@@ -213,7 +237,17 @@ export default function GeographicMap(props: Props) {
     return () => {
       layer.remove();
     };
-  }, [props.households, props.selected, props.editing, props.draft]);
+  }, [
+    props.households,
+    props.selected,
+    props.editing,
+    props.draft,
+    props.draftAccuracyM,
+  ]);
+  useEffect(() => {
+    if (props.editing && props.draft)
+      map.current?.setView([props.draft.latitude, props.draft.longitude], 18);
+  }, [props.editing, props.draft]);
   useEffect(() => {
     if (
       props.selected?.location &&
@@ -229,7 +263,7 @@ export default function GeographicMap(props: Props) {
       ref={container}
       className="geographic-map"
       role="region"
-      aria-label="Barangay Payahan household map"
+      aria-label={props.mapLabel ?? "Barangay Payahan household map"}
     />
   );
 }

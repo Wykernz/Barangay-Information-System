@@ -1,0 +1,141 @@
+.printable-form-directory,
+.kp-form-viewer,
+.printable-form-catalog {
+  display: grid;
+  gap: 18px;
+}
+.printable-form-toolbar,
+.kp-form-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px;
+}
+.printable-form-toolbar h2,
+.printable-form-toolbar p,
+.kp-form-heading h1,
+.kp-form-heading p {
+  margin: 0;
+}
+.printable-form-toolbar p,
+.kp-form-heading > div > p:last-child {
+  margin-top: 5px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.printable-form-toolbar label {
+  display: grid;
+  gap: 5px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.printable-form-toolbar input {
+  min-width: 245px;
+}
+.printable-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.printable-form-grid article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.printable-form-card-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ui-soft);
+  color: var(--ui-accent);
+}
+.printable-form-grid h3,
+.printable-form-grid p {
+  margin: 0;
+}
+.printable-form-grid h3 {
+  margin: 3px 0;
+  font-size: 15px;
+}
+.printable-form-grid article > div > span,
+.printable-form-grid p {
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+.printable-form-grid .button-link {
+  grid-column: 2;
+  justify-self: start;
+}
+.kp-form-heading > div:first-child {
+  display: grid;
+  gap: 6px;
+}
+.kp-form-heading a:first-child,
+.kp-form-actions .button-link,
+.kp-mobile-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.kp-form-heading a:first-child {
+  width: fit-content;
+  margin-bottom: 8px;
+  color: var(--ui-accent);
+  font-size: 12px;
+  text-decoration: none;
+}
+.kp-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.kp-print-help {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #d8e4e6;
+  border-radius: 8px;
+  background: #f5faf9;
+  color: #2d3537;
+  font-size: 12px;
+}
+.kp-pdf-preview {
+  width: 100%;
+  height: max(75vh, 800px);
+  border: 1px solid #ccd8db;
+  border-radius: 10px;
+  background: #e5e7eb;
+}
+.kp-mobile-open {
+  display: none;
+  width: fit-content;
+}
+@media (max-width: 760px) {
+  .printable-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .printable-form-toolbar,
+  .kp-form-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .printable-form-toolbar input {
+    min-width: 0;
+  }
+  .kp-form-actions {
+    justify-content: flex-start;
+  }
+  .kp-pdf-preview {
+    display: none;
+  }
+  .kp-mobile-open {
+    display: inline-flex;
+  }
+}

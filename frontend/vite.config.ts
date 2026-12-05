@@ -1,8 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { pwaShell } from "./build/pwa";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), pwaShell()],
+  preview: {
+    proxy: { "/api": "http://127.0.0.1:8000" },
+  },
   server: {
     proxy: {
       "/api": {
