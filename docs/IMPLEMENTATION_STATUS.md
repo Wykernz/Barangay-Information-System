@@ -2,6 +2,14 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 offline policy and vault race hardening: the user approved applying
+the same seven-day encrypted app-PIN policy to queued house coordinates and
+housing-unit IDs. The location queue remains to be built. A delayed PIN unlock
+now checks that the same encrypted copy still exists before revealing it, and
+failed-attempt updates cannot recreate a copy removed during sign-out. **68%
+(27/40), change 0 points**. Frontend typecheck, production build and 227
+Vitest tests passed; physical-device acceptance remains outstanding.
+
 2026-12-05 isolated backend validation: a fresh loopback PostgreSQL cluster
 with random temporary credentials runs the full synthetic backend suite without
 touching the configured development database. An outdated test call was fixed.

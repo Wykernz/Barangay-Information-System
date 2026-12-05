@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P8.2/P9.1 decision and hardening: the user approved the existing
+seven-day encrypted app-PIN policy for queued housing coordinates and
+housing-unit IDs. The durable queue is still absent (P9.1 0). The offline
+vault now conditionally updates the original encrypted envelope so a delayed
+PIN operation cannot restore or reveal a copy removed by sign-out or owner
+reconciliation. This strengthens P8.2 without new credit; 68% overall.
+
 2026-12-05 P10.2 backend acceptance: the full non-GIS backend suite now runs
 against a fresh isolated loopback PostgreSQL cluster instead of the configured
 role without `CREATEDB`. The stale resident-transfer test argument was aligned

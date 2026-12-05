@@ -1,5 +1,12 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 offline location queue policy approved by the user: queued housing
+coordinates and housing-unit IDs may use the same encrypted, app-PIN-protected
+seven-day offline storage policy as resident and household copies. Expiry must
+purge the data; sign-out and access revocation at reconnection must also clear
+it. This authorizes implementation of the queue but does not approve an
+official boundary, survey accuracy threshold, or physical-device acceptance.
+
 2026-12-05 isolated backend validation: when the configured development role
 lacks `CREATEDB`, use a fresh ignored loopback-only PostgreSQL test cluster with
 a random temporary password and database. Run synthetic pytest data there,
@@ -16,11 +23,10 @@ introduced by default. This is not deployment approval: the actual LAN host,
 interface, certificate, service account, WSGI process and firewall remain
 operator decisions. Never commit certificates or keys.
 
-2026-12-05 offline location queue policy pending: before persisting housing
-coordinates and housing-unit IDs on a phone, confirm whether the approved
-seven-day PIN-protected offline policy covers these field operations. Until
-then, only the validated command builder and protected upload helper exist;
-there is no local coordinate store, automatic upload or offline collection UI.
+2026-12-05 offline location queue implementation baseline: the validated
+command builder and protected upload helper exist; there is no local coordinate
+store, automatic upload or offline collection UI yet. The policy decision above
+now permits implementation of these features.
 The helper preserves one operation UUID and expected revision so 409 conflicts
 can be reviewed without silent overwrite.
 

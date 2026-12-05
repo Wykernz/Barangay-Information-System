@@ -159,6 +159,48 @@ async function writeEnvelope(envelope: Envelope): Promise<void> {
   }
 }
 
+function sameEnvelope(left: Envelope | undefined, right: Envelope): boolean {
+  return Boolean(
+    left &&
+    left.owner === right.owner &&
+    left.createdAt === right.createdAt &&
+    left.expiresAt === right.expiresAt &&
+    left.iv.join() === right.iv.join() &&
+    left.ciphertext.join() === right.ciphertext.join(),
+  );
+}
+
+async function updateIfCurrent(
+  expected: Envelope,
+  failedAttempts: number | null,
+): Promise<boolean> {
+  const db = await database();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const request = store.get(KEY);
+      let matched = false;
+      request.onsuccess = () => {
+        const current = request.result as Envelope | undefined;
+        matched = sameEnvelope(current, expected);
+        if (matched && snapshotExpired(current!.expiresAt)) {
+          store.delete(KEY);
+          matched = false;
+        }
+        if (!matched) return;
+        if (failedAttempts === null) store.delete(KEY);
+        else store.put({ ...current, failedAttempts });
+      };
+      tx.oncomplete = () => resolve(matched);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function clearOfflineSnapshot(): Promise<void> {
   if (!globalThis.indexedDB) return;
   const db = await database();
@@ -207,24 +249,29 @@ export async function unlockOfflineSnapshot(
   }
   try {
     const snapshot = await openSnapshot(envelope, pin);
-    if (envelope.failedAttempts)
-      await writeEnvelope({ ...envelope, failedAttempts: 0 });
+    // Sign-out or owner reconciliation can remove the copy during slow PIN work.
+    // Never restore that copy with a stale failed-attempt write or reveal it.
+    if (!(await updateIfCurrent(envelope, 0)))
+      throw new Error("Offline copy was removed during unlock.");
     return snapshot;
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "Offline copy was removed during unlock."
+    )
+      throw error;
     if (snapshotExpired(envelope.expiresAt)) {
-      await clearOfflineSnapshot();
+      await updateIfCurrent(envelope, null);
       throw new Error("Offline copy expired and was removed.");
     }
     if ((envelope.failedAttempts ?? 0) >= 4) {
-      await clearOfflineSnapshot();
+      await updateIfCurrent(envelope, null);
       throw new Error(
         "Offline copy removed after five failed unlock attempts.",
       );
     }
-    await writeEnvelope({
-      ...envelope,
-      failedAttempts: (envelope.failedAttempts ?? 0) + 1,
-    });
+    if (!(await updateIfCurrent(envelope, (envelope.failedAttempts ?? 0) + 1)))
+      throw new Error("Offline copy was removed during unlock.");
     throw new Error("PIN is incorrect or the offline copy is damaged.");
   }
 }
