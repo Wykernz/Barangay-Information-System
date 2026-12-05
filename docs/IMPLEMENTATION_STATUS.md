@@ -2,6 +2,19 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 bounded foreground retry: staff can explicitly retry one encrypted
+house-location command up to three times while the sync screen stays open and
+PIN-unlocked. Each attempt checks database readiness and staff ownership;
+transient transport/502/503/504 may retry with the same operation UUID and
+expected revision. Conflict, denial, expiry, page hide and route change stop.
+**75% (30/40), change 0 points**: P9.3 stays partial until unattended sync is
+designed and accepted. Validation: frontend typecheck, changed-file Prettier,
+233/233 Vitest tests, runner-loader production build, and all four synthetic
+Chromium modes passed. The encrypted flow covers a transient 503 with a fixed
+operation UUID, background abort, conflict/discard, revocation and expiry.
+The build retains its advisory 500 kB entry-chunk warning. Native phones,
+PostGIS and live LAN remain separate acceptance gates.
+
 2026-12-05 sync center continuation: `/field/sync` exposes queue review,
 primary-database reachability, ordered manual batch upload, and explicit
 conflict comparison/discard. An unavailable database blocks upload; a batch
@@ -300,6 +313,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-04 | 66%; 26.5/40 | 68%; 27/40; Phase 9 25% | Optional operation UUID makes direct location retries idempotent for the original actor and unchanged payload. Changed reuse returns 409. Queue, automatic upload and native integration remain pending. See `GIS_OPERATION_ID.md`. |
 | 2026-12-05 | 68%; 27/40 | 70%; 28/40; Phase 8 50%, Phase 9 38% | Approved encrypted seven-day offline housing-coordinate collection and manual queue/upload. P8.4 and P9.1 become partial; automatic sync, offline map preview, native/mobile acceptance remain pending. |
 | 2026-12-05 | 70%; 28/40 | 75%; 30/40; Phase 3 100%, Phase 9 75% | Dedicated manual sync screen, restart-safe encrypted queue, database readiness gate, ordered batch stop, protected queued conflict comparison and explicit discard. Automatic background retry and native/mobile acceptance remain pending. |
+| 2026-12-05 | 75%; 30/40 | 75%; 30/40; change 0 | Explicit bounded foreground retry keeps the same operation UUID/revision, checks readiness and ownership, and aborts on screen lock. P9.3 remains partial without unattended/background sync. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

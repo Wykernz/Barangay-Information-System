@@ -22,6 +22,7 @@ const propertyMode = process.argv.includes("--properties");
 let propertyWrites = 0;
 let sessionRevoked = false;
 let offlineUploadConflicts = 0;
+const offlineUploadOperations = [];
 let readinessUnavailable = false;
 const syntheticHousehold = "00000000-0000-4000-8000-000000000001";
 const syntheticOverview = {
@@ -98,9 +99,14 @@ const server = createServer(async (request, response) => {
           return;
         }
         if (offlineRecords && path === "/api/v1/housing-locations/" && request.method === "POST") {
+          const chunks = [];
+          for await (const chunk of request) chunks.push(chunk);
+          const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          offlineUploadOperations.push([payload.operation_id, payload.expected_location]);
           offlineUploadConflicts++;
-          response.writeHead(offlineUploadConflicts === 1 || offlineUploadConflicts === 3 ? 409 : 201, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
-          response.end(JSON.stringify(offlineUploadConflicts === 1 || offlineUploadConflicts === 3 ? { detail: "Synthetic revision conflict" } : { id: "00000000-0000-4000-8000-000000000005" }));
+          const code = offlineUploadConflicts === 1 || offlineUploadConflicts === 4 ? 409 : offlineUploadConflicts === 2 ? 503 : 201;
+          response.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+          response.end(JSON.stringify(code === 409 ? { detail: "Synthetic revision conflict" } : code === 503 ? { detail: "Synthetic transient database failure" } : { id: "00000000-0000-4000-8000-000000000005" }));
           return;
         }
         if (offlineRecords && path === "/api/v1/housing-locations/current/") {
@@ -700,13 +706,14 @@ try {
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload all queued locations')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
     assert.equal(offlineUploadConflicts, 1, "batch stops at first conflict without uploading the second command");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Retry up to 3 times while open')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded after 2 attempt(s).') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).length === 1"), "transient 503 retries the same operation before removing it");
+    assert.deepEqual(offlineUploadOperations.slice(0, 3), [offlineUploadOperations[0], offlineUploadOperations[0], offlineUploadOperations[0]], "retry keeps the original operation ID and expected revision");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('1 location(s) uploaded.') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).length === 1"), "first queued location uploaded and removed");
-    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
-    await eventually(() => offlineUploadConflicts === 3 && evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Discard queued location')"), "second conflict offers explicit discard");
+    await eventually(() => offlineUploadConflicts === 4 && evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Discard queued location')"), "second conflict offers explicit discard");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Discard queued location')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Queued location discarded.') && document.body.textContent.includes('No queued locations.')"), "staff discard removes only queued point");
-    assert.equal(offlineUploadConflicts, 3, "two conflicts and one explicit retry upload");
+    assert.equal(offlineUploadConflicts, 4, "two conflicts, one transient failure and one successful foreground retry");
     await command("Page.navigate", { url: `${origin}/field/sync` });
     await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"]') && document.body.textContent.includes('Location sync')"), "dedicated sync center route");
     sessionRevoked = true;
@@ -756,7 +763,7 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "foreground expiry must erase the local copy");
-    console.log("PASS: encrypted queue survives restart; unavailable database blocks upload; 409 compares protected current point; explicit retry and discard; revocation and expiry purge.");
+    console.log("PASS: encrypted queue survives restart; readiness blocks upload; 409 compares protected point; bounded foreground 503 retry retains operation ID; discard, revocation and expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {

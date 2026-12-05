@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { api, getSession } from "../../api";
 import { OfflinePreparation } from "../../pwa/OfflineRecords";
 import { uploadLocationCommand } from "../../pwa/locationCommand";
 import { checkServer, type Connection } from "../../pwa/connection";
+import { retryLocationUpload } from "../../pwa/locationRetry";
 import {
   loadCurrentPropertyLocation,
   propertyMapUrl,
@@ -24,6 +25,7 @@ export function LocationSync() {
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const retryController = useRef<AbortController | null>(null);
   const [connection, setConnection] = useState<Connection>("checking");
   const [conflicts, setConflicts] = useState<
     Record<string, CurrentPropertyLocation | "unavailable">
@@ -43,6 +45,7 @@ export function LocationSync() {
   useEffect(() => {
     const lock = () => {
       if (document.hidden) {
+        retryController.current?.abort();
         setSnapshot(null);
         setPin("");
         setConflicts({});
@@ -72,6 +75,7 @@ export function LocationSync() {
         });
     }, 30000);
     return () => {
+      retryController.current?.abort();
       document.removeEventListener("visibilitychange", lock);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
@@ -112,7 +116,7 @@ export function LocationSync() {
     }
   }
   async function upload(operationIds: string[]) {
-    if (!snapshot || busy) return;
+    if (!snapshot || busy || retryController.current) return;
     setBusy(true);
     setMessage("");
     try {
@@ -174,7 +178,7 @@ export function LocationSync() {
     }
   }
   async function discard(operationId: string) {
-    if (busy) return;
+    if (busy || retryController.current) return;
     setBusy(true);
     try {
       await removeQueuedLocation(pin, operationId);
@@ -206,12 +210,87 @@ export function LocationSync() {
       setBusy(false);
     }
   }
+  async function retryWhileOpen(operationId: string) {
+    if (!snapshot || busy || retryController.current || document.hidden) return;
+    const stored = snapshot.queuedLocations?.find(
+      (item) => item.operation_id === operationId,
+    );
+    if (!stored) return;
+    const controller = new AbortController();
+    retryController.current = controller;
+    setBusy(true);
+    setMessage("Retrying this location while the sync screen stays open...");
+    try {
+      const attempts = await retryLocationUpload(stored, {
+        signal: controller.signal,
+        ready: probe,
+        authorize: async () => {
+          const session = await getSession();
+          const info = await offlineSnapshotInfo();
+          if (
+            !session ||
+            session.health_only ||
+            !info ||
+            session.username !== info.owner
+          )
+            throw new Error("Staff access changed. Queue upload stopped.");
+          const current = await unlockOfflineSnapshot(pin);
+          const original = current.queuedLocations?.find(
+            (item) => item.operation_id === operationId,
+          );
+          if (!original || JSON.stringify(original) !== JSON.stringify(stored))
+            throw new Error("Queued location changed. Review again.");
+        },
+        send: uploadLocationCommand,
+      });
+      if (controller.signal.aborted || document.hidden) return;
+      await removeQueuedLocation(pin, operationId);
+      if (controller.signal.aborted || document.hidden) return;
+      setSnapshot((current) =>
+        current
+          ? {
+              ...current,
+              queuedLocations: current.queuedLocations?.filter(
+                (item) => item.operation_id !== operationId,
+              ),
+            }
+          : null,
+      );
+      setMessage(
+        `Location uploaded after ${attempts} attempt(s). It remains unverified until GIS review.`,
+      );
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        if (!controller.signal.aborted && !document.hidden) {
+          await readConflict(operationId, stored.housing_unit);
+          setMessage(
+            "Revision conflict. Automatic retry stopped; the location remains queued.",
+          );
+        }
+      } else if (controller.signal.aborted || document.hidden) {
+        setMessage(
+          "Retry stopped when the sync screen locked. The location remains queued.",
+        );
+      } else {
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Retry stopped. The location remains queued.",
+        );
+      }
+    } finally {
+      if (retryController.current === controller)
+        retryController.current = null;
+      setBusy(false);
+    }
+  }
   return (
     <section className="panel" aria-label="Location sync">
       <h2>Location sync</h2>
       <p>
         Unlock the encrypted copy to review queued house pins. Upload one at a
-        time after reconnecting; conflicts stay queued.
+        time after reconnecting; conflicts stay queued. A staff-triggered retry
+        makes at most three attempts while this screen stays open and unlocked.
       </p>
       <p role="status">
         Database connection:{" "}
@@ -271,6 +350,13 @@ export function LocationSync() {
               onClick={() => void upload([item.operation_id])}
             >
               Upload location
+            </button>
+            <button
+              type="button"
+              disabled={busy || !pin}
+              onClick={() => void retryWhileOpen(item.operation_id)}
+            >
+              Retry up to 3 times while open
             </button>
             {conflict && (
               <div role="alert">

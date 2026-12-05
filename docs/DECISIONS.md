@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 bounded foreground retry decision: an explicit staff action may
+start at most three attempts for one queued house-location operation while
+the sync screen stays visible and PIN-unlocked. Retry only transport failures
+or primary-database unavailability with short fixed delays; retain the same
+operation UUID and expected revision. Stop immediately on 401/403, 409,
+expiry, owner change, sign-out, page hide or route change. Never persist the
+PIN, run a service-worker retry, or upload after a background transition.
+
 2026-12-05 sync-center decision: queued house locations upload only after an
 explicit staff action, a successful primary-database readiness check, and
 same-owner session revalidation. Process commands in stored order; stop on the

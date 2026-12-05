@@ -1,5 +1,15 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 bounded foreground retry: the manual sync screen offers an
+explicit per-command retry (at most three attempts, with one- and two-second
+pauses). Each attempt probes primary-database readiness and revalidates the
+staff owner and PIN-unlocked command. The same operation UUID and expected
+revision are sent on every attempt. Only transport/502/503/504 failures or
+unavailable readiness retry; 409 and permission denial stop immediately.
+Hiding or leaving the screen aborts the active request and timer. The app PIN
+remains in component memory only; no service worker or background scheduler
+can upload the queue.
+
 2026-12-05 manual sync center: an authenticated `/field/sync` route probes
 the protected primary-database readiness API before upload, revalidates the
 staff account against the encrypted copy owner, and uploads queued operations

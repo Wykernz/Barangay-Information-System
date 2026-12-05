@@ -70,12 +70,16 @@ export function prepareLocationCommand(input: {
   };
 }
 
-export async function uploadLocationCommand(command: PendingLocationCommand) {
-  await api.get("auth/csrf/");
+export async function uploadLocationCommand(
+  command: PendingLocationCommand,
+  signal?: AbortSignal,
+) {
+  if (signal?.aborted) throw new DOMException("Sync stopped.", "AbortError");
+  if (signal) await api.get("auth/csrf/", { signal });
+  else await api.get("auth/csrf/");
   const { queued_at: _queuedAt, ...payload } = command;
-  const { data } = await api.post<{ id: string }>(
-    "housing-locations/",
-    payload,
-  );
+  const { data } = signal
+    ? await api.post<{ id: string }>("housing-locations/", payload, { signal })
+    : await api.post<{ id: string }>("housing-locations/", payload);
   return data;
 }

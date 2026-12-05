@@ -188,6 +188,13 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+For a temporary network or server failure, select `Retry up to 3 times while
+open` for one queued location. Keep the sync screen visible and unlocked. The
+same operation UUID and expected revision are reused; the app stops on a 409
+or permission denial and leaves the command encrypted for review. Closing or
+backgrounding the page cancels the retry. The app PIN is not saved for later
+uploads, and this control does not schedule background synchronization.
+
 Open `/field/sync` after reconnecting to review the encrypted queue. The
 database check must show reachable before upload. `Upload all queued
 locations` processes the listed commands in order and stops at the first

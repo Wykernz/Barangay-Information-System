@@ -1,5 +1,11 @@
 # Encrypted offline registry copy and house-location queue
 
+Staff may request a bounded foreground retry for one queued point from the
+sync screen. It checks readiness and staff access before each attempt, waits
+briefly for transient failures, and stops after three attempts, a conflict,
+permission denial, expiry or screen lock. The operation UUID and expected
+revision stay fixed. No PIN or retry schedule is stored for background use.
+
 The `/field/sync` screen checks primary-database reachability and can upload
 the encrypted queue in order after the staff owner reauthenticates. A failed
 readiness probe does not consume commands. A 409 stops the batch and compares

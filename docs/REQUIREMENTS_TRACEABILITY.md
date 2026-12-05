@@ -1,5 +1,14 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P9.3 bounded retry continuation: an explicit sync-screen action
+retries one queued operation up to three times in the foreground after
+readiness and same-owner checks, preserving UUID and expected revision.
+Transient 502/503/504 or transport failure may retry; 409, denial, expiry and
+screen lock stop. Unit tests cover stable payload, retry limit and abort; a
+synthetic browser run covers a transient 503, same-operation resend, conflict
+handling and expiry/revocation. P9.3 remains 0.5 without an approved
+background/unattended sync design, so overall stays 75% (30/40).
+
 2026-12-05 P3.4/P9.1/P9.3/P9.4 sync center: `/field/sync` exposes protected
 queue review, database reachability and ordered manual batch upload. The
 encrypted queue survives an offline app restart. A 503/no readiness response
