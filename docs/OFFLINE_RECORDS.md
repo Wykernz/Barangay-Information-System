@@ -1,5 +1,13 @@
 # Encrypted offline registry copy and house-location queue
 
+Preparation now also requests current location revision UUIDs for the
+housing-unit references already being copied. Only unique valid revision IDs
+are kept, under the same encryption and expiry. The offline form attaches the
+prepared ID as `expected_location` for a correction. If the GIS read is denied
+or unavailable, it is labeled unavailable and a new command uses `null`;
+the server's 409 check remains authoritative. Current database coordinates
+and verification status are not added by this revision lookup.
+
 The offline house form can propose a single current browser device position
 with reported accuracy. A proposal is not saved or queued until staff review
 the point, choose the prepared housing-unit reference and confirm with the app

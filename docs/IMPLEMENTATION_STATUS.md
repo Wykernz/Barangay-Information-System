@@ -2,6 +2,16 @@
 
 Updated: 2026-12-06 (Asia/Manila).
 
+2026-12-06 offline correction revisions: protected current-location pages
+provide only revision UUIDs for housing units already in the seven-day
+encrypted copy. Offline commands retain that expected revision; invalid or
+duplicate current rows are omitted and unavailable reads are labeled rather
+than guessed. **75% (30/40), change 0 points**: P8.4/P9.2 remain partial
+until native GIS/mobile acceptance and offline map preview. Validation:
+frontend typecheck, changed-file Prettier, 238/238 Vitest tests, runner-loader
+production build and all four synthetic Chromium modes passed. The build
+retains its advisory 500 kB entry-chunk warning.
+
 2026-12-06 offline device-position validation handoff: frontend typecheck,
 changed-file Prettier, 236/236 Vitest tests, runner-loader production build,
 and all four synthetic Chromium modes passed (offline GPS/queue, responsive,
@@ -331,6 +341,7 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-05 | 70%; 28/40 | 75%; 30/40; Phase 3 100%, Phase 9 75% | Dedicated manual sync screen, restart-safe encrypted queue, database readiness gate, ordered batch stop, protected queued conflict comparison and explicit discard. Automatic background retry and native/mobile acceptance remain pending. |
 | 2026-12-05 | 75%; 30/40 | 75%; 30/40; change 0 | Explicit bounded foreground retry keeps the same operation UUID/revision, checks readiness and ownership, and aborts on screen lock. P9.3 remains partial without unattended/background sync. |
 | 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | One-time offline device GPS proposal and accuracy feedback, with explicit PIN queueing and no autosave. Physical phone and offline map preview remain pending. |
+| 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Cache only protected current revision UUIDs for prepared units so offline corrections carry their expected revision. Native GIS/mobile acceptance and offline map preview remain pending. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

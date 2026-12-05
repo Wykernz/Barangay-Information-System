@@ -1,5 +1,13 @@
 # Preliminary Architecture Proposal
 
+2026-12-06 offline correction revisions: preparation may read the protected
+paginated current housing-location endpoint and retain only revision UUIDs
+for housing-unit IDs already in the encrypted seven-day copy. Duplicate or
+invalid current revisions are omitted, and denied/unavailable reads are
+labeled unavailable. An offline command uses the prepared expected revision
+or `null`; upload still relies on the server's locked revision check. No
+current database coordinates or verification details are copied for this.
+
 2026-12-05 offline device-position draft: the unlocked offline location form
 may request one high-accuracy browser reading (10-second timeout, no cached
 reading). Valid WGS84 latitude/longitude and browser-reported accuracy only

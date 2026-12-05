@@ -1,5 +1,14 @@
 # Requirements and Architecture Decision Register
 
+2026-12-06 offline correction revision decision: an authorized staff offline
+copy may include only current location revision UUIDs for prepared housing
+units, under the same seven-day encrypted app-PIN policy. No current database
+coordinates or verification details are added. A missing or inaccessible
+revision read is labeled unavailable and never guessed; a unit without a
+known revision queues with `expected_location: null` and may receive 409.
+Duplicate current revisions for one unit are treated as ambiguous and omitted.
+The server remains authoritative when an offline correction is uploaded.
+
 2026-12-05 offline device-position decision: staff may request one high-accuracy
 browser geolocation reading while an encrypted offline copy is unlocked.
 Treat it only as an unverified draft, show the browser-reported accuracy and

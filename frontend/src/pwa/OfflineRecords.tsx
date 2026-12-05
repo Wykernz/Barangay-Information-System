@@ -5,6 +5,7 @@ import { loadResidents } from "../features/profiling/residentApi";
 import { loadHouseholds } from "../features/profiling/householdApi";
 import { loadHousingUnits } from "../features/profiling/householdApi";
 import { prepareLocationCommand } from "./locationCommand";
+import { loadPreparedLocationRevisions } from "./offlineRevisions";
 import type { RecordRow } from "../demo/catalog";
 import {
   clearOfflineSnapshot,
@@ -70,6 +71,13 @@ export function OfflinePreparation() {
         loadHouseholds(controller.signal),
         loadHousingUnits(controller.signal).catch(() => [] as RecordRow[]),
       ]);
+      const preparedRevisions = await loadPreparedLocationRevisions(
+        housingUnits.map((row) => row.id),
+        controller.signal,
+      ).then(
+        (ids) => ({ ids, status: "available" as const }),
+        () => ({ ids: {}, status: "unavailable" as const }),
+      );
       // Revalidate after the read; a revoked session must not create a new copy.
       const current = await getSession();
       if (
@@ -84,10 +92,12 @@ export function OfflinePreparation() {
         housingUnits: housingUnits.map((row) =>
           selectFields(row, ["id", "personId"]),
         ),
+        housingRevisionIds: preparedRevisions.ids,
+        housingRevisionStatus: preparedRevisions.status,
       });
       setInfo(await offlineSnapshotInfo());
       setMessage(
-        `Offline copy saved: ${residents.length} residents, ${households.length} households and ${housingUnits.length} housing units for location collection.`,
+        `Offline copy saved: ${residents.length} residents, ${households.length} households and ${housingUnits.length} housing units for location collection.${preparedRevisions.status === "unavailable" ? " Current location revisions were unavailable; mapped corrections may conflict." : ""}`,
       );
     } catch (error) {
       setMessage(
@@ -113,8 +123,9 @@ export function OfflinePreparation() {
         Save a limited resident and household list for this staff account. A
         device screen lock is required. The copy expires within seven days and
         is removed when access is revoked at the next connection. No photos,
-        health records or photos are stored. Queued housing coordinates, if
-        collected, stay encrypted under the same seven-day limit.
+        health records or complaint files are stored. Queued housing
+        coordinates, if collected, stay encrypted under the same seven-day
+        limit.
       </p>
       <form onSubmit={(event) => void prepare(event)}>
         <label>
@@ -370,7 +381,7 @@ function OfflineLocationCapture({
       const command = prepareLocationCommand({
         operationId: crypto.randomUUID(),
         housingUnit: unit,
-        expectedLocation: null,
+        expectedLocation: snapshot.housingRevisionIds?.[unit] ?? null,
         longitude: Number(longitude),
         latitude: Number(latitude),
         source,
@@ -406,6 +417,12 @@ function OfflineLocationCapture({
       {!snapshot.housingUnits?.length && (
         <p>No housing units were prepared for offline collection.</p>
       )}
+      {snapshot.housingRevisionStatus !== "available" && (
+        <p role="status">
+          Current location revisions were unavailable when this copy was
+          prepared. Existing mapped houses may conflict at upload.
+        </p>
+      )}
       <form onSubmit={(event) => void collect(event)}>
         <button type="button" disabled={busy} onClick={proposeDevicePosition}>
           Propose one device position
@@ -426,6 +443,13 @@ function OfflineLocationCapture({
             ))}
           </select>
         </label>
+        {unit && (
+          <p role="status">
+            {snapshot.housingRevisionIds?.[unit]
+              ? `Prepared current location revision: ${snapshot.housingRevisionIds[unit]}. The server will recheck it at upload.`
+              : "No current location revision was prepared for this house. An existing or newer point may cause an upload conflict."}
+          </p>
+        )}
         <label>
           Latitude{" "}
           <input

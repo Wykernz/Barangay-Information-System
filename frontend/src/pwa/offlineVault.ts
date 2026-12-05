@@ -13,6 +13,8 @@ export type OfflineSnapshot = {
   residents: RecordRow[];
   households: RecordRow[];
   housingUnits?: RecordRow[];
+  housingRevisionIds?: Record<string, string>;
+  housingRevisionStatus?: "available" | "unavailable";
   queuedLocations?: PendingLocationCommand[];
 };
 type Envelope = {

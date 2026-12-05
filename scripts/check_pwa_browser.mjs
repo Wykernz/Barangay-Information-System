@@ -713,6 +713,7 @@ try {
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload all queued locations')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
     assert.equal(offlineUploadConflicts, 1, "batch stops at first conflict without uploading the second command");
+    assert.equal(offlineUploadOperations[0][1], "00000000-0000-4000-8000-000000000006", "prepared current revision is retained for offline correction");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Retry up to 3 times while open')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Location uploaded after 2 attempt(s).') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).length === 1"), "transient 503 retries the same operation before removing it");
     assert.deepEqual(offlineUploadOperations.slice(0, 3), [offlineUploadOperations[0], offlineUploadOperations[0], offlineUploadOperations[0]], "retry keeps the original operation ID and expected revision");
@@ -770,7 +771,7 @@ try {
         get.onsuccess = () => done(get.result === undefined);
       };
     })`), true, "foreground expiry must erase the local copy");
-    console.log("PASS: offline GPS draft remains unsaved until explicit encrypted queue; restart, readiness, 409 review, bounded 503 retry, discard, revocation and expiry purge.");
+    console.log("PASS: offline GPS draft and prepared current revision enter the encrypted queue only on explicit save; restart, readiness, 409 review, bounded 503 retry, discard, revocation and expiry purge.");
   } else if (responsive) {
     for (const width of [320, 390, 768, 1280]) {
       await command("Emulation.setDeviceMetricsOverride", {

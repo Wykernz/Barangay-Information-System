@@ -1,5 +1,14 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-06 P8.4/P9.2 offline correction revision: `offlineRevisions.ts` reads
+the protected current-location pages, scopes valid unique revision UUIDs to
+prepared housing units, and stores no current coordinates. The offline form
+uses that ID as `expected_location` and warns when revision metadata was
+unavailable; the server still returns 409 for stale corrections. Synthetic
+pagination/duplicate/denial tests and the offline browser payload check pass.
+P8.4 and P9.2 remain partial without native PostGIS/phone acceptance and
+offline house-map preview; overall remains 75% (30/40).
+
 2026-12-05 P8.4/P7.2 offline capture continuation: the unlocked offline
 housing-unit form can propose a one-time device position with reported
 accuracy, denial/timeout/invalid feedback, and stale/background callback

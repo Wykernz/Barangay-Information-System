@@ -43,6 +43,11 @@ test("one offline device reading is only an unsaved draft until staff queues it"
     housingUnits: [
       { id: "00000000-0000-4000-8000-000000000002", personId: "HU-SYNTHETIC" },
     ],
+    housingRevisionIds: {
+      "00000000-0000-4000-8000-000000000002":
+        "00000000-0000-4000-8000-000000000006",
+    },
+    housingRevisionStatus: "available",
   });
   vi.mocked(queueLocationCommand).mockResolvedValue(undefined);
   Object.defineProperty(window, "isSecureContext", {
@@ -94,6 +99,7 @@ test("one offline device reading is only an unsaved draft until staff queues it"
       "12345678",
       expect.objectContaining({
         housing_unit: "00000000-0000-4000-8000-000000000002",
+        expected_location: "00000000-0000-4000-8000-000000000006",
         coordinates: [124.123456, 12.345678],
         collection_method: "Offline browser device position",
         accuracy_m: "8.50",

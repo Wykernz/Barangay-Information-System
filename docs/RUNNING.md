@@ -188,6 +188,14 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+When preparing an offline copy for mapped houses, the app also tries to read
+current location revision IDs through the protected GIS API. The unlocked
+house form shows the prepared revision for a selected unit. A queued
+correction includes that expected revision, and the server checks it again at
+upload. If the read was denied or unavailable, the copy remains usable for
+collection but warns that mapped corrections may conflict. No current
+database coordinates are added to the copy by this step.
+
 In an unlocked offline copy, select `Propose one device position` while at
 the physical house. The browser may request location permission. Review the
 coordinates and reported accuracy, select the prepared housing-unit
