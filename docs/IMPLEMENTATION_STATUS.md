@@ -2,6 +2,13 @@
 
 Updated: 2026-12-05 (Asia/Manila).
 
+2026-12-05 isolated backend validation: a fresh loopback PostgreSQL cluster
+with random temporary credentials runs the full synthetic backend suite without
+touching the configured development database. An outdated test call was fixed.
+**68% (27/40), change 0 points**: 143 backend tests passed, eight native GIS
+tests skipped. Native PostGIS, HTTPS LAN and physical-device acceptance remain
+pending. Runner artifacts remain ignored under `.local/test-clusters`.
+
 2026-12-05 HTTPS LAN ingress scaffold: parameterized private-interface Caddy
 template and stricter deployment preflight for matching host, interface,
 certificate/key and build paths. No live host, certificate, Caddy binary or

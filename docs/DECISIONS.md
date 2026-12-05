@@ -1,5 +1,12 @@
 # Requirements and Architecture Decision Register
 
+2026-12-05 isolated backend validation: when the configured development role
+lacks `CREATEDB`, use a fresh ignored loopback-only PostgreSQL test cluster with
+a random temporary password and database. Run synthetic pytest data there,
+stop the server after tests, and leave the ignored cluster artifacts for
+inspection; do not alter or delete the configured development database. This
+does not satisfy native PostGIS or production acceptance.
+
 2026-12-05 private LAN ingress scaffold: use a parameterized Caddy 2 example
 for one browser-trusted HTTPS origin, explicit private-interface binding,
 manual certificate/key paths, a loopback-only Django upstream, and a built

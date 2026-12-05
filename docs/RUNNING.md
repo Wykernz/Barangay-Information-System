@@ -188,6 +188,19 @@ Set-Location C:\Users\ASUS\Barangay-Information-System
 
 ## Verification
 
+When the configured development PostgreSQL role cannot create pytest's test
+database, run the full synthetic backend suite in a new isolated cluster:
+
+```powershell
+.\scripts\python.cmd scripts/test_backend_isolated.py -q
+```
+
+The script needs local PostgreSQL 18 binaries (or `POSTGRES_BIN`) and permission
+to start a loopback-only server. It generates random credentials, stops the
+server when tests finish, and retains ignored `.local/test-clusters` artifacts
+for review. It does not connect to the configured development database. Native
+PostGIS tests remain skipped when GIS is disabled in this isolated run.
+
 Synthetic PWA browser checks can be run from `frontend` with
 `node ../scripts/check_pwa_browser.mjs --offline-records` and the other modes
 `--responsive`, `--properties`, or no flag. The test launches a temporary Edge

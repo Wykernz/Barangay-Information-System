@@ -1,5 +1,12 @@
 # Preliminary Architecture Proposal
 
+2026-12-05 isolated backend validation: `scripts/test_backend_isolated.py`
+starts a fresh ignored PostgreSQL cluster bound to loopback with a random
+SCRAM password. The suite creates only synthetic test data, stops the server
+afterward, and leaves ignored artifacts for inspection. It never opens or
+migrates the configured development database. Native PostGIS tests still need
+the approved GIS runtime.
+
 2026-12-05 private LAN ingress scaffold: a parameterized Caddy 2 template
 binds the HTTPS site to a private interface, serves only built public PWA and
 collected static files, and forwards unchanged `/api` requests to a loopback

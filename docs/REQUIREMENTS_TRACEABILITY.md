@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-05 P10.2 backend acceptance: the full non-GIS backend suite now runs
+against a fresh isolated loopback PostgreSQL cluster instead of the configured
+role without `CREATEDB`. The stale resident-transfer test argument was aligned
+with the existing service/view contract. The run passed 143 tests and skipped
+eight native GIS tests; this removes the former test-database blocker but does
+not establish PostGIS, deployment or phone acceptance. P10.2 stays partial.
+
 2026-12-05 P10.4 private LAN scaffold: `infra/Caddyfile.example` binds one
 operator-selected private interface, serves the built PWA/static assets and
 proxies unchanged `/api` requests to loopback Django. The preflight requires

@@ -37,7 +37,7 @@ def test_transfer_and_move_preserve_non_overlapping_history(django_user_model):
     ended, created = transfer_resident(
         actor=actor,
         membership=membership,
-        destination=second,
+        destination_household=second,
         relationship="Member",
         occupancy_type="FAMILY_MEMBER",
         effective_date=date(2026, 2, 1),
