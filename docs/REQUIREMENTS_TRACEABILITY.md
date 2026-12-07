@@ -1,5 +1,13 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 P7.3 pure decision policy: `backend/gis/classification.py` and
+`test_classification.py` implement supplied-metric uncertainty decisions with
+explicit reasons, algorithm version and caller-selected conservative tolerance.
+See GIS_CLASSIFICATION_POLICY.md for contracts and acceptance limits. Synthetic
+tests do not establish native PostGIS, Polygon/MultiPolygon or official boundary
+acceptance. P7.3 remains 0 weighted credit pending authoritative adapter/integration;
+P7.4 remains 0. Overall stays 76.25% (30.5/40), change 0 points.
+
 2026-12-07 P7.3/P7.4 audit and proposal: GIS_VALIDATION_PROPOSAL.md records
 the missing authoritative uncertainty/version workflow, proposed schema/API and
 acceptance cases. These numbered checkpoints are defined in IMPLEMENTATION_STATUS;

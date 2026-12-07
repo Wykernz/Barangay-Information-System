@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-07 P7.3 decision component: `gis/classification.py` separates supplied
+metric measurements from pure classification with explicit reason, tolerance and
+algorithm version. It has no Django/native/database imports and is not wired to
+capture APIs. See GIS_CLASSIFICATION_POLICY.md. Future boundary activation must
+require approved versions and explicit approval/activation permissions. Protect
+evidence from unauthorized edits/deletion; staleness includes location revision,
+active boundary and applicable algorithm versions. Staff verification, residency,
+ownership and offline idempotency remain independent and unchanged.
+
 2026-12-06 offline PIN reservation: each unlock now reserves an attempt in an
 IndexedDB read/write transaction before expensive PBKDF2 work. Parallel
 attempts serialize at the store, so a stale failed-attempt write cannot

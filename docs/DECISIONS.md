@@ -1,5 +1,12 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 approved P7.3 application-only checkpoint: implement a pure decision
+policy, separate from spatial measurement. Require an explicit nonnegative metric
+tolerance argument (no production default); expand the uncertain band only.
+Missing/unapproved inputs and invalid legacy measurements cannot yield geographic
+claims. No API/model/offline contract changes, native installation or migrations.
+Production metric/tolerance policy and authoritative spatial adapter remain pending.
+
 2026-12-07 P7.3/P7.4 proposal remains pending: see GIS_VALIDATION_PROPOSAL.md
 for additive boundary/evidence models, API contracts, metric semantics and isolated
 runtime operations. No authoritative boundary or metric policy is inferred.

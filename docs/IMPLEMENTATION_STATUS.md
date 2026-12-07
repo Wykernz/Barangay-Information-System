@@ -1,5 +1,21 @@
 # Implementation completion tracker
 
+2026-12-07 P7.3 pure classification policy checkpoint:
+`backend/gis/classification.py` adds dependency-free supplied-metric decisions,
+reason codes, algorithm version and mandatory conservative tolerance.
+`test_classification.py`: **60 passed** with DJANGO_ENABLE_GIS=false, including a
+fresh interpreter that blocks Django/native GIS imports. Full isolated backend
+regression: **203 passed, 8 native GIS skipped**, no test failures. Ruff lint
+passed. Full backend format check reports **7 pre-existing unformatted files**;
+the two new files are formatted. Exact commands and scope are documented in
+GIS_CLASSIFICATION_POLICY.md. No frontend/build/browser checks rerun: unaffected.
+No models, migrations, APIs, native runtime, existing database or offline contract
+changes. Existing test migrations run only inside the disposable synthetic cluster.
+**76.25% (30.5/40), change 0 percentage points**; P7.3 retains 0 weighted credit
+pending authoritative adapter/integration acceptance; P7.4 remains 0. Approved
+geometry, metric/tolerance policy, native GIS and physical-device acceptance remain
+outstanding. Stop here for review before infrastructure or schema implementation.
+
 2026-12-07 geographic validation audit: see GIS_VALIDATION_PROPOSAL.md.
 No application/schema/host changes. **76.25% (30.5/40), change 0 points**.
 Current checks: frontend 302 passed; backend 143 passed, 8 native GIS skipped;
