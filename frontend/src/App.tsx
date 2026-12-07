@@ -30,9 +30,9 @@ function Login() {
     <main className="login-layout">
       <section className="intro">
         <span className="seal" aria-hidden="true">
-          B
+          P
         </span>
-        <p className="eyebrow">BARANGAY INFORMATION MANAGEMENT</p>
+        <p className="eyebrow">PAYAHAN BARANGAY INFORMATION SYSTEM</p>
         <h1>
           A connected office.
           <br />A better served community.

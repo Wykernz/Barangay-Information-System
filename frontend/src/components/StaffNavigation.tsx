@@ -84,8 +84,8 @@ export default function StaffNavigation({
       <Link className="brand" to="/" onClick={select}>
         <BarangayLogo size={56} />
         <span className="brand-copy">
-          <strong>CivicOS</strong>
-          <span>Barangay Intelligence Platform</span>
+          <strong>Payahan</strong>
+          <span>Barangay Information System</span>
         </span>
       </Link>
       <button

@@ -2,14 +2,20 @@
 
 Updated: 2026-12-07 (Asia/Manila).
 
-2026-12-07 CivicOS frontend visual redesign: updated the React presentation
-with CivicOS branding, a navy/teal light-first theme and dark toggle, accessible
+2026-12-07 Payahan frontend visual redesign: updated the React presentation
+with Payahan branding, a navy/teal light-first theme and dark toggle, accessible
 collapsible desktop navigation, a mobile drawer, and matching dashboard,
 registry, form, GIS-control and PWA surfaces. Existing routes, API calls,
 permissions, metrics and event handlers remain in place; no database,
 backend, API, or dependency changes were made. **75% (30/40), change 0 points**
 from the previous implementation status because this visual-only increment
 does not advance project phase acceptance.
+
+2026-12-07 branding follow-up: renamed the visible application and PWA identity
+from CivicOS to Payahan. Typecheck, production build, and 10 focused tests
+passed; browser confirmed the Payahan page title and sign-in branding. Prettier
+passed for the other changed frontend files; `App.tsx` already fails the
+baseline formatting check and was not reformatted to avoid unrelated churn.
 
 Validation: frontend typecheck passed; 266/266 tests passed across 53 files;
 the focused navigation/theme tests passed (5/5); production build passed

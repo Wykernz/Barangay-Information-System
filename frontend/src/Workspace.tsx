@@ -162,8 +162,8 @@ export default function Workspace({
           <div className="main-column">
             <header>
               <div className="office-heading">
-                <strong>CivicOS</strong>
-                <span>Barangay Intelligence Platform</span>
+                <strong>Payahan</strong>
+                <span>Barangay Information System</span>
               </div>
             </header>
             <main id="main-content" className="content" tabIndex={-1}>
@@ -284,7 +284,7 @@ export default function Workspace({
               </Routes>
             </main>
             <footer className="workspace-footer">
-              CivicOS · Staff workspace{" "}
+              Payahan · Staff workspace{" "}
               <details className="system-status">
                 <summary>Sample records · System information</summary>
                 <p>

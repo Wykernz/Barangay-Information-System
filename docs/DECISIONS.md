@@ -630,6 +630,11 @@ workflow; do not invent dashboard metrics or GIS providers. This supersedes
 earlier palette/branding choices for the visual layer only. No backend, schema,
 or runtime dependency changes.
 
+2026-12-07 user changed the product name from CivicOS to Payahan. Use Payahan
+in the application and PWA branding; retain the approved navy/teal palette,
+theme toggle, navigation, and other visual behavior. This supersedes the
+previous product name only.
+
 2026-11-22 Housing Units UI increment (PRO-006, PRO-007, GIS-005): use the
 existing HousingUnit and HouseholdOccupancy endpoints for the directory,
 creation form, and current assignment summary. Display only label, generated
