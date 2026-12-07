@@ -1,6 +1,60 @@
 # Implementation completion tracker
 
-Updated: 2026-12-06 (Asia/Manila).
+Updated: 2026-12-07 (Asia/Manila).
+
+2026-12-07 offline location preview security and final validation:
+completed session-aware protection for asynchronous offline location
+collection. Delayed queue completion cannot restore manually locked,
+backgrounded or expired records, or overwrite a newer unlocked session.
+Concurrent submissions within the same capture session are prevented.
+Failed submissions release the submission guard for authorized retry.
+Existing encrypted queue persistence and PIN protection are retained.
+
+**75% (30/40), change 0 points**: the offline coordinate preview
+implementation milestone is complete. P7.2 and P8.4 remain partial
+because licensed geographic map preview and physical-device acceptance
+are still outstanding.
+
+Final validation:
+- Frontend TypeScript validation passed.
+- Changed-file formatting passed.
+- 32/32 focused offline tests passed.
+- 8/8 queue security tests passed.
+- 265/265 frontend tests passed across 53 test files.
+- Production build passed in 12.58 seconds.
+- Previous backend baseline: 143 passed, 8 native GIS tests skipped.
+- Git whitespace validation passed with Windows line-ending notices.
+
+The production entry chunk is 569.52 kB and retains the existing
+500 kB advisory warning. No database schema changes or additional
+dependencies were introduced.
+
+Remaining acceptance includes licensed offline geographic layers,
+official boundary verification, native PostGIS, physical Android
+and iPhone testing, and live HTTPS LAN deployment.
+
+
+2026-12-07 offline coordinate preview: the unlocked offline house-location
+form displays a network-independent SVG coordinate grid, proposed location
+marker, reported accuracy circle, distance scale and unverified status.
+Manual coordinate edits update the preview and clear stale device accuracy
+through the existing capture workflow. Previewing does not automatically
+queue a location. Existing PIN-protected encrypted collection is retained.
+
+**75% (30/40), change 0 points**: P7.2 and P8.4 remain partial.
+The coordinate grid is not a geographic basemap and does not establish
+official barangay boundaries or physical house verification.
+
+Validation: frontend typecheck, changed-file Prettier, 257/257 Vitest tests
+across 52 files, 24/24 focused offline tests and runner-loader production
+build passed. Eighteen new tests cover the preview component and integration,
+including GPS updates, manual coordinates, invalid input, manual locking,
+backgrounding and prevention of automatic queuing.
+
+The production build retains its advisory 500 kB entry-chunk warning.
+Licensed offline geographic layers, native PostGIS, physical Android/iPhone
+acceptance and live HTTPS LAN validation remain outstanding.
+
 
 2026-12-06 offline PIN concurrency hardening: unlock attempts reserve one
 count atomically before PBKDF2, and the fifth failed attempt erases the
