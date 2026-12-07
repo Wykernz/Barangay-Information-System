@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+
 import { getSession } from "../api";
 import { offlinePreparationAvailable } from "./mobileAccess";
 import { loadResidents } from "../features/profiling/residentApi";
-import { loadHouseholds } from "../features/profiling/householdApi";
-import { loadHousingUnits } from "../features/profiling/householdApi";
+
+import {
+  loadHouseholds,
+  loadHousingUnits,
+} from "../features/profiling/householdApi";
+
 import { prepareLocationCommand } from "./locationCommand";
 import { loadPreparedLocationRevisions } from "./offlineRevisions";
+import OfflineLocationPreview from "./OfflineLocationPreview";
+
 import type { RecordRow } from "../demo/catalog";
+
 import {
   clearOfflineSnapshot,
   offlineSnapshotInfo,
@@ -18,7 +26,9 @@ import {
 } from "./offlineVault";
 
 const residentFields = ["id", "personId", "name", "purok", "status"];
+
 const householdFields = ["id", "personId", "name", "purok", "status"];
+
 function selectFields(row: RecordRow, fields: string[]): RecordRow {
   return Object.fromEntries(
     fields.map((field) => [field, row[field] ?? ""]),
@@ -28,11 +38,15 @@ function selectFields(row: RecordRow, fields: string[]): RecordRow {
 export function OfflinePreparation() {
   const [pin, setPin] = useState("");
   const [deviceLocked, setDeviceLocked] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [info, setInfo] = useState<{ owner: string; expiresAt: number } | null>(
-    null,
-  );
+
+  const [info, setInfo] = useState<{
+    owner: string;
+    expiresAt: number;
+  } | null>(null);
+
   useEffect(() => {
     void offlineSnapshotInfo()
       .then(setInfo)
@@ -40,8 +54,10 @@ export function OfflinePreparation() {
         setMessage("Offline storage is unavailable on this browser."),
       );
   }, []);
+
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (
       !offlinePreparationAvailable(
         window.isSecureContext,
@@ -51,53 +67,86 @@ export function OfflinePreparation() {
       setMessage(
         "Offline records require a browser-trusted HTTPS connection and encryption support.",
       );
+
       return;
     }
+
     if (!deviceLocked || !validOfflinePin(pin)) {
       setMessage(
         "Confirm the phone screen lock and enter an 8 to 16 digit PIN.",
       );
+
       return;
     }
+
     setBusy(true);
     setMessage("");
+
     const controller = new AbortController();
+
     try {
       const session = await getSession();
-      if (!session || session.health_only)
+
+      if (!session || session.health_only) {
         throw new Error("Staff registry access is required.");
+      }
+
       const [residents, households, housingUnits] = await Promise.all([
         loadResidents(controller.signal),
         loadHouseholds(controller.signal),
+
         loadHousingUnits(controller.signal).catch(() => [] as RecordRow[]),
       ]);
+
       const preparedRevisions = await loadPreparedLocationRevisions(
         housingUnits.map((row) => row.id),
         controller.signal,
       ).then(
-        (ids) => ({ ids, status: "available" as const }),
-        () => ({ ids: {}, status: "unavailable" as const }),
+        (ids) => ({
+          ids,
+          status: "available" as const,
+        }),
+
+        () => ({
+          ids: {},
+          status: "unavailable" as const,
+        }),
       );
-      // Revalidate after the read; a revoked session must not create a new copy.
+
+      // Revalidate after the read; a revoked session
+      // must not create a new offline copy.
       const current = await getSession();
+
       if (
         !current ||
         current.health_only ||
         current.username !== session.username
-      )
+      ) {
         throw new Error("Your staff session changed. Sign in again.");
+      }
+
       await saveOfflineSnapshot(session.username, pin, {
         residents: residents.map((row) => selectFields(row, residentFields)),
+
         households: households.map((row) => selectFields(row, householdFields)),
+
         housingUnits: housingUnits.map((row) =>
           selectFields(row, ["id", "personId"]),
         ),
+
         housingRevisionIds: preparedRevisions.ids,
+
         housingRevisionStatus: preparedRevisions.status,
       });
+
       setInfo(await offlineSnapshotInfo());
+
       setMessage(
-        `Offline copy saved: ${residents.length} residents, ${households.length} households and ${housingUnits.length} housing units for location collection.${preparedRevisions.status === "unavailable" ? " Current location revisions were unavailable; mapped corrections may conflict." : ""}`,
+        `Offline copy saved: ${residents.length} residents, ${households.length} households and ${housingUnits.length} housing units for location collection.${
+          preparedRevisions.status === "unavailable"
+            ? " Current location revisions were unavailable; mapped corrections may conflict."
+            : ""
+        }`,
       );
     } catch (error) {
       setMessage(
@@ -107,18 +156,24 @@ export function OfflinePreparation() {
       );
     } finally {
       controller.abort();
+
       setPin("");
       setBusy(false);
     }
   }
+
   async function remove() {
     await clearOfflineSnapshot();
+
     setInfo(null);
+
     setMessage("Offline copy removed from this browser.");
   }
+
   return (
     <section className="panel" aria-label="Offline records">
       <h2>Offline read-only records</h2>
+
       <p>
         Save a limited resident and household list for this staff account. A
         device screen lock is required. The copy expires within seven days and
@@ -127,6 +182,7 @@ export function OfflinePreparation() {
         coordinates, if collected, stay encrypted under the same seven-day
         limit.
       </p>
+
       <form onSubmit={(event) => void prepare(event)}>
         <label>
           <input
@@ -136,6 +192,7 @@ export function OfflinePreparation() {
           />{" "}
           This phone has a screen lock enabled
         </label>
+
         <label>
           Offline app PIN{" "}
           <input
@@ -149,21 +206,25 @@ export function OfflinePreparation() {
             onChange={(event) => setPin(event.target.value)}
           />
         </label>
+
         <button type="submit" disabled={busy}>
           {busy ? "Preparing copy..." : "Save offline copy"}
         </button>
       </form>
+
       {info && (
         <p>
           Copy for {info.owner}; expires{" "}
           {new Date(info.expiresAt).toLocaleString()}.
         </p>
       )}
+
       {info && (
         <button type="button" onClick={() => void remove()}>
           Remove offline copy
         </button>
       )}
+
       {message && <p role="status">{message}</p>}
     </section>
   );
@@ -171,81 +232,180 @@ export function OfflinePreparation() {
 
 export function OfflineRecords() {
   const [pin, setPin] = useState("");
-  const [info, setInfo] = useState<{ owner: string; expiresAt: number } | null>(
-    null,
-  );
+
+  const [info, setInfo] = useState<{
+    owner: string;
+    expiresAt: number;
+  } | null>(null);
+
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
+
   const [message, setMessage] = useState("");
+
+  const [unlocking, setUnlocking] = useState(false);
+
   const lockVersion = useRef(0);
+  const unlockInProgress = useRef(false);
+
   useEffect(() => {
     void offlineSnapshotInfo()
       .then(setInfo)
       .catch(() => setMessage("Offline storage is unavailable."));
   }, []);
+
+  // Invalidate asynchronous callbacks when
+  // the offline records screen is removed.
+  useEffect(() => {
+    return () => {
+      lockVersion.current += 1;
+    };
+  }, []);
+
+  function lockCopy() {
+    lockVersion.current += 1;
+
+    setSnapshot(null);
+    setPin("");
+    setMessage("");
+  }
+
   useEffect(() => {
     const checkExpiry = () => {
       if (info && Date.now() >= info.expiresAt) {
+        lockVersion.current += 1;
+
         setSnapshot(null);
         setInfo(null);
+        setPin("");
+
         void clearOfflineSnapshot();
+
         setMessage("Offline copy expired and was removed.");
       }
     };
+
     const visibility = () => {
       if (document.hidden) {
         lockVersion.current += 1;
+
         setSnapshot(null);
         setPin("");
+        setMessage("");
       } else {
         checkExpiry();
       }
     };
+
     const expiry = setInterval(checkExpiry, 30000);
+
     document.addEventListener("visibilitychange", visibility);
+
     return () => {
       document.removeEventListener("visibilitychange", visibility);
+
       clearInterval(expiry);
     };
   }, [info]);
+
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const version = lockVersion.current;
+
+    if (unlockInProgress.current || document.hidden || !info) {
+      return;
+    }
+
+    unlockInProgress.current = true;
+
+    setUnlocking(true);
+    setMessage("");
+
+    const version = ++lockVersion.current;
+
     try {
       const opened = await unlockOfflineSnapshot(pin);
-      if (document.hidden || version !== lockVersion.current)
+
+      if (document.hidden || version !== lockVersion.current) {
         throw new Error("Offline copy locked while the app was backgrounded.");
-      if (info && Date.now() >= info.expiresAt) {
-        await clearOfflineSnapshot();
+      }
+
+      if (Date.now() >= info.expiresAt) {
+        lockVersion.current += 1;
+
+        setSnapshot(null);
         setInfo(null);
+
+        await clearOfflineSnapshot();
+
         throw new Error("Offline copy expired and was removed.");
       }
+
       setSnapshot(opened);
       setMessage("");
     } catch (error) {
-      setInfo(await offlineSnapshotInfo().catch(() => null));
+      const currentInfo = await offlineSnapshotInfo().catch(() => null);
+
+      setInfo(currentInfo);
       setSnapshot(null);
+
       setMessage(
         error instanceof Error ? error.message : "Offline copy unavailable.",
       );
     } finally {
+      unlockInProgress.current = false;
+
+      setUnlocking(false);
       setPin("");
     }
   }
+
+  // Each rendered unlocked session receives its
+  // own version. Older callbacks cannot restore it.
+  const sessionVersion = lockVersion.current;
+
+  function sessionIsCurrent(): boolean {
+    return Boolean(
+      info &&
+      !document.hidden &&
+      sessionVersion === lockVersion.current &&
+      Date.now() < info.expiresAt,
+    );
+  }
+
+  function applyQueuedSnapshot(value: OfflineSnapshot): boolean {
+    if (!sessionIsCurrent()) {
+      return false;
+    }
+
+    setSnapshot((current) => {
+      if (!current || !sessionIsCurrent()) {
+        return current;
+      }
+
+      return value;
+    });
+
+    return true;
+  }
+
   return (
     <main className="status">
       <h1>Offline staff records</h1>
+
       <p>
         The barangay server is unavailable. Resident and household lists are
-        read-only and may be out of date. House coordinates can be queued for
-        review and upload after reconnection.
+        read-only and may be out of date. House coordinates can be previewed and
+        queued for review and upload after reconnection.
       </p>
+
       {!info && <p>No current offline copy is available.</p>}
+
       {info && !snapshot && (
         <form onSubmit={(event) => void unlock(event)}>
           <p>
             Copy for {info.owner}; expires{" "}
             {new Date(info.expiresAt).toLocaleString()}.
           </p>
+
           <label>
             Offline app PIN{" "}
             <input
@@ -255,23 +415,37 @@ export function OfflineRecords() {
               minLength={8}
               maxLength={16}
               value={pin}
+              disabled={unlocking}
               onChange={(event) => setPin(event.target.value)}
               required
             />
           </label>
-          <button type="submit">Unlock read-only copy</button>
+
+          <button type="submit" disabled={unlocking}>
+            {unlocking ? "Unlocking copy..." : "Unlock read-only copy"}
+          </button>
         </form>
       )}
+
       {snapshot && (
         <>
-          <button type="button" onClick={() => setSnapshot(null)}>
+          <button type="button" onClick={lockCopy}>
             Lock copy
           </button>
+
           <OfflineTable title="Residents" rows={snapshot.residents} />
+
           <OfflineTable title="Households" rows={snapshot.households} />
-          <OfflineLocationCapture snapshot={snapshot} onQueued={setSnapshot} />
+
+          <OfflineLocationCapture
+            key={sessionVersion}
+            snapshot={snapshot}
+            sessionIsCurrent={sessionIsCurrent}
+            onQueued={applyQueuedSnapshot}
+          />
         </>
       )}
+
       {message && <p role="alert">{message}</p>}
     </main>
   );
@@ -279,64 +453,104 @@ export function OfflineRecords() {
 
 function OfflineLocationCapture({
   snapshot,
+  sessionIsCurrent,
   onQueued,
 }: {
   snapshot: OfflineSnapshot;
-  onQueued: (value: OfflineSnapshot) => void;
+
+  sessionIsCurrent: () => boolean;
+
+  onQueued: (value: OfflineSnapshot) => boolean;
 }) {
   const [unit, setUnit] = useState("");
+
   const [latitude, setLatitude] = useState("");
+
   const [longitude, setLongitude] = useState("");
+
   const [source, setSource] = useState("");
   const [accuracy, setAccuracy] = useState("");
   const [pin, setPin] = useState("");
+
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
   const [gpsStatus, setGpsStatus] = useState("");
+
   const [collectionMethod, setCollectionMethod] = useState(
     "Offline staff coordinate entry",
   );
+
   const positionRequest = useRef(0);
+
+  const submissionInProgress = useRef(false);
+
   useEffect(() => {
     const visibility = () => {
-      if (document.hidden) positionRequest.current++;
+      if (document.hidden) {
+        positionRequest.current++;
+      }
     };
+
     document.addEventListener("visibilitychange", visibility);
+
     return () => {
       positionRequest.current++;
+
       document.removeEventListener("visibilitychange", visibility);
     };
   }, []);
+
   function editCoordinate(value: string, change: (value: string) => void) {
     positionRequest.current++;
+
     change(value);
+
     if (collectionMethod === "Offline browser device position") {
       setCollectionMethod("Offline staff coordinate entry");
+
       setAccuracy("");
-      if (source === "Browser device position") setSource("");
+
+      if (source === "Browser device position") {
+        setSource("");
+      }
+
       setGpsStatus(
         "Coordinates changed manually. Enter their source before queuing.",
       );
     }
   }
+
   function proposeDevicePosition() {
+    if (submissionInProgress.current || !sessionIsCurrent()) {
+      return;
+    }
+
     if (!window.isSecureContext || !navigator.geolocation) {
       setGpsStatus(
         "Device location needs a trusted HTTPS connection and browser geolocation support.",
       );
+
       return;
     }
+
     const request = ++positionRequest.current;
+
     setGpsStatus("Requesting one device position...");
+
     try {
       navigator.geolocation.getCurrentPosition(
         (value) => {
-          if (request !== positionRequest.current || document.hidden) return;
+          if (request !== positionRequest.current || !sessionIsCurrent()) {
+            return;
+          }
+
           const {
             latitude: lat,
             longitude: lon,
             accuracy: metres,
           } = value.coords;
+
           if (
             ![lat, lon, metres].every(Number.isFinite) ||
             Math.abs(lat) > 90 ||
@@ -347,97 +561,172 @@ function OfflineLocationCapture({
             setGpsStatus(
               "Device position was invalid. No coordinates were changed.",
             );
+
             return;
           }
+
           setLatitude(lat.toFixed(6));
           setLongitude(lon.toFixed(6));
           setAccuracy(metres.toFixed(2));
+
           setSource("Browser device position");
+
           setCollectionMethod("Offline browser device position");
+
           setGpsStatus(
-            `Device estimate proposed with browser-reported accuracy ±${Math.round(metres)} m. Review the exact house and queue explicitly.`,
+            `Device estimate proposed with browser-reported accuracy Â±${Math.round(
+              metres,
+            )} m. Review the exact house and queue explicitly.`,
           );
         },
+
         (failure) => {
-          if (request !== positionRequest.current || document.hidden) return;
+          if (request !== positionRequest.current || !sessionIsCurrent()) {
+            return;
+          }
+
           setGpsStatus(
             failure.code === 1
               ? "Location permission was denied. Enter known coordinates manually."
               : "Device position timed out or failed. Retry or enter known coordinates manually.",
           );
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0,
+        },
       );
     } catch {
-      if (request === positionRequest.current)
+      if (request === positionRequest.current && sessionIsCurrent()) {
         setGpsStatus(
           "Device location could not start. Enter known coordinates manually.",
         );
+      }
     }
   }
+
   async function collect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    // A ref prevents repeated submissions before
+    // React has rendered the disabled button.
+    if (submissionInProgress.current || !sessionIsCurrent()) {
+      return;
+    }
+
+    submissionInProgress.current = true;
+
+    // Prevent an older GPS request from changing
+    // the draft during encryption.
+    positionRequest.current++;
+
     setBusy(true);
     setMessage("");
+
     try {
+      if (!latitude.trim() || !longitude.trim()) {
+        throw new Error("Latitude and longitude are required.");
+      }
+
       const command = prepareLocationCommand({
         operationId: crypto.randomUUID(),
+
         housingUnit: unit,
+
         expectedLocation: snapshot.housingRevisionIds?.[unit] ?? null,
+
         longitude: Number(longitude),
+
         latitude: Number(latitude),
+
         source,
         collectionMethod,
         accuracy,
+
         queuedAt: new Date().toISOString(),
       });
+
       await queueLocationCommand(pin, command);
-      onQueued({
+
+      // The encrypted operation may have succeeded
+      // after the user locked the application.
+      // Never restore the previous unlocked session.
+      if (!sessionIsCurrent()) {
+        return;
+      }
+
+      const applied = onQueued({
         ...snapshot,
+
         queuedLocations: [...(snapshot.queuedLocations ?? []), command],
       });
+
+      if (!applied) {
+        return;
+      }
+
       setPin("");
+
       setMessage(
         "Encrypted house location queued. Reconnect for review and upload; this is not in the database.",
       );
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Location was not queued.",
-      );
+      if (sessionIsCurrent()) {
+        setMessage(
+          error instanceof Error ? error.message : "Location was not queued.",
+        );
+      }
     } finally {
-      setBusy(false);
+      submissionInProgress.current = false;
+
+      if (sessionIsCurrent()) {
+        setBusy(false);
+        setPin("");
+      }
     }
   }
+
   return (
     <section aria-label="Offline house location">
       <h2>Collect house coordinates</h2>
+
       <p>
         Select a prepared physical housing unit and enter its known WGS84
-        coordinates. The point is unverified. Existing mapped units may need
-        conflict review during upload.
+        coordinates. Review the offline coordinate preview before queuing. The
+        point is unverified. Existing mapped units may need conflict review
+        during upload.
       </p>
+
       {!snapshot.housingUnits?.length && (
         <p>No housing units were prepared for offline collection.</p>
       )}
+
       {snapshot.housingRevisionStatus !== "available" && (
         <p role="status">
           Current location revisions were unavailable when this copy was
           prepared. Existing mapped houses may conflict at upload.
         </p>
       )}
+
       <form onSubmit={(event) => void collect(event)}>
         <button type="button" disabled={busy} onClick={proposeDevicePosition}>
           Propose one device position
         </button>
+
         {gpsStatus && <p role="status">{gpsStatus}</p>}
+
         <label>
           Housing unit{" "}
           <select
             required
+            disabled={busy}
             value={unit}
             onChange={(event) => setUnit(event.target.value)}
           >
             <option value="">Select a house</option>
+
             {snapshot.housingUnits?.map((row) => (
               <option key={row.id} value={row.id}>
                 {row.personId}
@@ -445,6 +734,7 @@ function OfflineLocationCapture({
             ))}
           </select>
         </label>
+
         {unit && (
           <p role="status">
             {snapshot.housingRevisionIds?.[unit]
@@ -452,10 +742,12 @@ function OfflineLocationCapture({
               : "No current location revision was prepared for this house. An existing or newer point may cause an upload conflict."}
           </p>
         )}
+
         <label>
           Latitude{" "}
           <input
             required
+            disabled={busy}
             type="number"
             min="-90"
             max="90"
@@ -466,10 +758,12 @@ function OfflineLocationCapture({
             }
           />
         </label>
+
         <label>
           Longitude{" "}
           <input
             required
+            disabled={busy}
             type="number"
             min="-180"
             max="180"
@@ -480,19 +774,23 @@ function OfflineLocationCapture({
             }
           />
         </label>
+
         <label>
           Location source{" "}
           <input
             required
+            disabled={busy}
             maxLength={200}
             value={source}
             onChange={(event) => setSource(event.target.value)}
           />
         </label>
+
         <label>
           Accuracy in metres, if known{" "}
           <input
             type="number"
+            disabled={busy}
             min="0"
             max="999999.99"
             step="0.01"
@@ -500,10 +798,18 @@ function OfflineLocationCapture({
             onChange={(event) => setAccuracy(event.target.value)}
           />
         </label>
+
+        <OfflineLocationPreview
+          latitude={latitude}
+          longitude={longitude}
+          accuracy={accuracy}
+        />
+
         <label>
           Offline app PIN{" "}
           <input
             required
+            disabled={busy}
             type="password"
             inputMode="numeric"
             autoComplete="off"
@@ -513,13 +819,16 @@ function OfflineLocationCapture({
             onChange={(event) => setPin(event.target.value)}
           />
         </label>
-        <button disabled={busy || !snapshot.housingUnits?.length}>
-          Queue encrypted location
+
+        <button type="submit" disabled={busy || !snapshot.housingUnits?.length}>
+          {busy ? "Encrypting location..." : "Queue encrypted location"}
         </button>
       </form>
+
       {snapshot.queuedLocations?.length ? (
         <p>{snapshot.queuedLocations.length} location(s) awaiting upload.</p>
       ) : null}
+
       {message && <p role="status">{message}</p>}
     </section>
   );
@@ -531,6 +840,7 @@ function OfflineTable({ title, rows }: { title: string; rows: RecordRow[] }) {
       <h2>
         {title} ({rows.length})
       </h2>
+
       <div className="registry-table-scroll" tabIndex={0}>
         <table>
           <thead>
@@ -541,6 +851,7 @@ function OfflineTable({ title, rows }: { title: string; rows: RecordRow[] }) {
               <th>Status</th>
             </tr>
           </thead>
+
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
