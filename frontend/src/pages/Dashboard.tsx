@@ -194,20 +194,37 @@ export default function Dashboard() {
           >
             {stats.map(({ label, value, to, icon: Icon, note }) => (
               <Link className="overview-stat" to={to} key={label}>
-                <Icon size={22} aria-hidden="true" />
+                <div className="overview-stat-top">
+                  <span className="overview-stat-icon" aria-hidden="true">
+                    <Icon size={20} />
+                  </span>
+                  <ArrowRight
+                    size={15}
+                    className="overview-stat-arrow"
+                    aria-hidden="true"
+                  />
+                </div>
                 <span>{label}</span>
                 <strong>{value.toLocaleString("en-PH")}</strong>
                 <small>{note}</small>
               </Link>
             ))}
             <div className="overview-stat unavailable">
-              <Users size={22} aria-hidden="true" />
+              <div className="overview-stat-top">
+                <span className="overview-stat-icon" aria-hidden="true">
+                  <Users size={20} />
+                </span>
+              </div>
               <span>Registered families</span>
               <strong>—</strong>
               <small>Database family registry pending</small>
             </div>
             <div className="overview-stat unavailable">
-              <HeartHandshake size={22} aria-hidden="true" />
+              <div className="overview-stat-top">
+                <span className="overview-stat-icon" aria-hidden="true">
+                  <HeartHandshake size={20} />
+                </span>
+              </div>
               <span>Active 4Ps households</span>
               <strong>—</strong>
               <small>Verified program data pending</small>
