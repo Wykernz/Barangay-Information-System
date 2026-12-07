@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Workspace from "./Workspace";
-import HealthWorkspace from "./HealthWorkspace";
+import { MapPinned, ShieldCheck, UsersRound } from "lucide-react";
+import BarangayLogo from "./components/BarangayLogo";
 import { api, getSession, signIn } from "./api";
 import { clearOfflineSnapshot } from "./pwa/offlineVault";
 import { OfflineRecords } from "./pwa/OfflineRecords";
+
+const Workspace = lazy(() => import("./Workspace"));
+const HealthWorkspace = lazy(() => import("./HealthWorkspace"));
 
 function Login() {
   const queryClient = useQueryClient();
@@ -29,16 +32,32 @@ function Login() {
   return (
     <main className="login-layout">
       <section className="intro">
-        <span className="seal" aria-hidden="true">
-          P
-        </span>
+        <div className="intro-brand">
+          <span className="seal" aria-hidden="true">
+            <BarangayLogo size={38} />
+          </span>
+          <span className="tag">Staff access</span>
+        </div>
         <p className="eyebrow">PAYAHAN BARANGAY INFORMATION SYSTEM</p>
         <h1>
           A connected office.
           <br />A better served community.
         </h1>
         <p>A dedicated workspace for authorized barangay personnel.</p>
-        <span className="tag">Staff access</span>
+        <ul className="intro-highlights" aria-label="Platform capabilities">
+          <li>
+            <UsersRound size={16} aria-hidden="true" />
+            <span>Resident, family, and household registry</span>
+          </li>
+          <li>
+            <MapPinned size={16} aria-hidden="true" />
+            <span>GIS housing units and hazard layer mapping</span>
+          </li>
+          <li>
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>Role-scoped access and offline field capture</span>
+          </li>
+        </ul>
       </section>
       <section className="login-card" aria-labelledby="login-title">
         <p className="eyebrow">WELCOME BACK</p>
@@ -164,19 +183,35 @@ export default function App() {
     }
   }
   return session.data.health_only ? (
-    <main className="status">
-      <h1>Barangay Payahan · Healthcare administration</h1>
-      <p>Signed in as {session.data.display_name || session.data.username}</p>
-      <HealthWorkspace />
-      <p>Your account has access to Health only.</p>
-      {logoutError && <p role="alert">{logoutError}</p>}
-      <button onClick={logout}>Sign out</button>
-    </main>
+    <Suspense
+      fallback={
+        <main className="status" role="status">
+          Loading health workspace…
+        </main>
+      }
+    >
+      <main className="status">
+        <h1>Barangay Payahan · Healthcare administration</h1>
+        <p>Signed in as {session.data.display_name || session.data.username}</p>
+        <HealthWorkspace />
+        <p>Your account has access to Health only.</p>
+        {logoutError && <p role="alert">{logoutError}</p>}
+        <button onClick={logout}>Sign out</button>
+      </main>
+    </Suspense>
   ) : (
-    <Workspace
-      username={session.data.display_name || session.data.username}
-      logout={logout}
-      logoutError={logoutError}
-    />
+    <Suspense
+      fallback={
+        <main className="status" role="status">
+          Loading workspace…
+        </main>
+      }
+    >
+      <Workspace
+        username={session.data.display_name || session.data.username}
+        logout={logout}
+        logoutError={logoutError}
+      />
+    </Suspense>
   );
 }
