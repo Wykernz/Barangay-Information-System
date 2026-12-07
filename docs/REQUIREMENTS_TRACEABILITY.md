@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 P7.3/P7.4 audit and proposal: GIS_VALIDATION_PROPOSAL.md records
+the missing authoritative uncertainty/version workflow, proposed schema/API and
+acceptance cases. These numbered checkpoints are defined in IMPLEMENTATION_STATUS;
+this document previously described them without numbered acceptance contracts.
+No implementation credit added. Current regression: frontend 302 passed;
+backend 143 passed, 8 native GIS skipped. Native and official GIS gates remain.
+
 2026-12-07 offline geographic map milestone
 (P7.2/P8.3/P8.4/P10.2, GIS-002/GIS-007, NFR-SEC):
 

@@ -1,5 +1,14 @@
 # Implementation completion tracker
 
+2026-12-07 geographic validation audit: see GIS_VALIDATION_PROPOSAL.md.
+No application/schema/host changes. **76.25% (30.5/40), change 0 points**.
+Current checks: frontend 302 passed; backend 143 passed, 8 native GIS skipped;
+backend Ruff passed; production build/typecheck passed (571.88 kB chunk advisory).
+Frontend formatting flags four existing files: properties.css, properties.ts,
+PropertyExplorer.test.tsx and pwa.css. Initial sandbox test/build attempts failed
+before execution; broader execution reruns passed. Native GIS, official boundary,
+metric policy and proposal review remain pending. No browser/device acceptance rerun.
+
 2026-12-07 offline geographic map milestone:
 the unlocked offline house-location form now provides a
 lazy-loaded Leaflet geographic map using the existing

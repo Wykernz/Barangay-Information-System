@@ -1,5 +1,11 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 P7.3/P7.4 proposal remains pending: see GIS_VALIDATION_PROPOSAL.md
+for additive boundary/evidence models, API contracts, metric semantics and isolated
+runtime operations. No authoritative boundary or metric policy is inferred.
+No schema, system library, security setting or existing database change authorized
+by this audit. Review the concrete proposal before those implementation steps.
+
 2026-12-07 offline geographic map milestone:
 reuse the existing public, indicative Payahan boundary
 and Leaflet geographic renderer for the unlocked
