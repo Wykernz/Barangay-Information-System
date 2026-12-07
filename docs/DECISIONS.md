@@ -1,5 +1,15 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 boundary persistence preparation authorized: prepare concrete schema,
+constraints, permission and migration/rollback design for review; no model or
+migration changes yet. Implement pure approval eligibility, evidence consistency
+and staleness contracts only. Reuse the accepted classifier. Eligibility metadata
+is not authorization or proof of geometry validity. Include selection revision,
+scope, algorithm, metric and tolerance policies in validation context; UNKNOWN
+does not become authoritative merely because its context is current. Preserve
+existing location/offline contracts. Database enforcement, audit/concurrency and
+native acceptance remain pending explicit schema approval.
+
 2026-12-07 approved P7.3 application-only checkpoint: implement a pure decision
 policy, separate from spatial measurement. Require an explicit nonnegative metric
 tolerance argument (no production default); expand the uncertain band only.

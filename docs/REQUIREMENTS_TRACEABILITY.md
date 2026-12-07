@@ -1,5 +1,16 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 P7.3/P7.4, GIS-001/002/004/008, IAM-003/006 preparation:
+GIS_PERSISTENCE_DESIGN.md gives concrete proposed models, constraints/indexes,
+permissions, locking/audit/idempotency, migration/rollback and native acceptance
+matrix. `gis/validation_contracts.py` and `test_validation_contracts.py` add 52
+synthetic tests for approval metadata eligibility, evidence replay consistency
+and location/boundary/selection/algorithm/metric/tolerance context staleness.
+Focused including accepted classification: 112 passed; isolated backend: 255
+passed, 8 native GIS skipped. Database immutability/permissions/audit/concurrency
+and PostGIS geometry remain unimplemented, not represented as passing tests.
+No new weighted credit: 76.25% (30.5/40), change 0 points. P7.3/P7.4 remain 0.
+
 2026-12-07 P7.3 pure decision policy: `backend/gis/classification.py` and
 `test_classification.py` implement supplied-metric uncertainty decisions with
 explicit reasons, algorithm version and caller-selected conservative tolerance.

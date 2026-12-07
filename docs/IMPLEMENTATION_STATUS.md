@@ -1,5 +1,19 @@
 # Implementation completion tracker
 
+2026-12-07 boundary persistence/evidence preparation checkpoint:
+GIS_PERSISTENCE_DESIGN.md is a concrete schema/constraints/indexes/capabilities/
+locking/audit/migration/rollback proposal only. No models/migrations added or
+applied. Pure validation_contracts.py adds metadata eligibility, classifier replay
+consistency and full-context staleness; no persistence/authorization/native work.
+Validation: **52 new contract tests**; focused with accepted classification tests
+**112 passed in 0.61s**; isolated full backend **255 passed, 8 native GIS skipped
+in 709.19s**. No failed tests. The full run completed despite a tool-session timeout;
+its result was recovered. Ruff lint and changed-file formatting pass; seven known
+existing backend formatting issues remain separate. Frontend/build/mobile/native
+checks not rerun, unaffected or unavailable. No existing database or system changes.
+**76.25% (30.5/40), change 0 points**. No proposal/native acceptance credit;
+P7.3/P7.4 stay 0 pending authoritative/persistent acceptance. Stop for schema review.
+
 2026-12-07 P7.3 pure classification policy checkpoint:
 `backend/gis/classification.py` adds dependency-free supplied-metric decisions,
 reason codes, algorithm version and mandatory conservative tolerance.

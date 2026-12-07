@@ -1,5 +1,14 @@
 # Preliminary Architecture Proposal
 
+2026-12-07 boundary persistence preparation: GIS_PERSISTENCE_DESIGN.md proposes
+four protected tables (version, selection, activation history, validation evidence),
+database guards, capabilities, lock ordering and migration/rollback acceptance.
+No schema changes yet. `gis/validation_contracts.py` implements pure metadata
+eligibility, policy replay consistency and context staleness only; it has no
+authority to activate boundaries or persist evidence. Review is required before
+models/migrations. Existing location history, verification and offline UUIDs stay
+unchanged. Policy and selection revisions participate in staleness.
+
 2026-12-07 P7.3 decision component: `gis/classification.py` separates supplied
 metric measurements from pure classification with explicit reason, tolerance and
 algorithm version. It has no Django/native/database imports and is not wired to
