@@ -1,5 +1,64 @@
 # Implementation completion tracker
 
+2026-12-07 offline geographic map milestone:
+the unlocked offline house-location form now provides a
+lazy-loaded Leaflet geographic map using the existing
+allowlisted Payahan boundary dataset.
+
+Staff can pan, zoom, fit the boundary, review a GPS draft
+and its reported accuracy, or select a manual point.
+Manual map selection clears previous GPS accuracy and
+source, invalidates pending device-position callbacks,
+and requires explicit review and PIN-protected queueing.
+
+The coordinate-grid preview remains available during
+geographic module loading, module failure and missing
+boundary resources. Manual locking, backgrounding and
+session expiry retain the existing protected-copy rules.
+
+The boundary is indicative, not officially verified.
+No jurisdiction determination, survey accuracy claim,
+external map tile download or automatic record write
+is introduced.
+
+P7.2 moves from 0.5 to 1 for implemented manual pin
+selection and offline geographic preview.
+
+**76% (30.5/40), exact 76.25%, up 1.25 percentage points
+from 75% (30/40).** Phase 7 reaches 50% (2/4).
+
+P8.3 and P8.4 remain partial pending additional reviewed
+offline datasets, native spatial and physical-device
+acceptance. P10.2 remains partial pending native GIS
+and complete acceptance coverage.
+
+Validation:
+- Frontend TypeScript validation passed.
+- Changed-file formatting passed.
+- 302/302 frontend tests passed across 57 test files.
+- 37 additional frontend tests since the preceding milestone.
+- Full frontend regression completed in 63.82 seconds.
+- Lazy geographic module failure protection passed.
+- Production build passed in 7.65 seconds.
+- All four synthetic Chromium browser modes passed.
+- All 12 offline geographic browser checks passed.
+- Previous backend baseline: 143 passed, 8 native GIS skipped.
+- No backend changes or database migrations introduced.
+- No additional runtime dependencies introduced.
+
+The optimized production entry chunk is 571.88 kB,
+compared with 733.43 kB before geographic code splitting.
+The lazy geographic module is 4.56 kB, with shared
+geographic rendering code in a separate chunk.
+
+The existing 500 kB build advisory remains.
+
+Official boundary verification, approved offline map
+datasets, native PostGIS, physical Android/iPhone,
+managed screen-lock verification, live HTTPS LAN
+and backup/restore acceptance remain outstanding.
+
+
 Updated: 2026-12-07 (Asia/Manila).
 
 2026-12-07 offline location preview security and final validation:
@@ -284,7 +343,7 @@ The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 75% (30/40 credits).**
+**Offline-first PWA/GIS master-prompt implementation: 76% (30.5/40 credits; exact 76.25%).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 100% (4/4); dedicated manual sync center and field/status screens implemented.**
@@ -292,14 +351,14 @@ remain unavailable; this wording correction adds no implementation credit.
 
 **Phase 5 models/APIs: 75% (3/4); native spatial acceptance pending.**
 **Current Phase 6 registry integration: 88% (3.5/4); offline and native GIS acceptance pending.**
-**Phase 7 GPS/geofencing: 38% (1.5/4); native and official GIS acceptance pending.**
+**Phase 7 GPS/geofencing: 50% (2/4); authoritative uncertainty validation and boundary version revalidation remain pending.**
 
 2026-12-03 P7.1 moves 0.5 -> 1 for complete one-time browser permission,
 timeout, numeric accuracy and stale/exception handling in the property editor.
 Synthetic tests cover failure and manual fallback; physical Android/iOS and
 survey-accuracy acceptance remain pending. Overall moves 61% -> 63%
 (24.5 -> 25/40). The same browser exception guard covers view-only positioning.
-**Phase 8 offline data/maps: 50% (2/4); encrypted registry list and typed house-coordinate collection; map preview/native acceptance pending.**
+**Phase 8 offline data/maps: 50% (2/4); encrypted registry list, offline geographic preview and house-coordinate collection; additional reviewed datasets, native GIS and physical-device acceptance pending.**
 **Phase 10 security/QA/deployment: 50% (2/4); physical-device and rollout acceptance pending.**
 **Phase 9 synchronization: 75% (3/4); durable encrypted queue, protected batch upload, reachability gate and queued conflict review; automatic background retry remains pending.**
 
@@ -366,8 +425,8 @@ Tests, devices and production acceptance are reported separately below.
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
 | 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
-| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 0.5; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 1.5/4 | Existing map selection and coordinate validation; one-time browser GPS proposes an unverified draft with reported accuracy, permission/timeout/invalid/stale/exception handling and no autosave. Offline preview, official uncertainty validation and Polygon/MultiPolygon workflow remain absent |
-| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0.5 | 2/4 | Encrypted resident/household list plus queued housing coordinates and minimal unit references under seven-day PIN/expiry/revocation policy. Offline typed coordinate form survives restart; no offline map preview, packaged map dataset, device enforcement or native acceptance |
+| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 1; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 2/4 | Online and offline manual point selection, coordinate review, GPS accuracy visualization, stale callback protection and explicit unverified capture. Cached indicative geographic boundary supports offline preview. Authoritative uncertainty validation and boundary version revalidation remain absent |
+| 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0.5 | 2/4 | Encrypted resident/household list and restart-safe housing-location queue under seven-day PIN/expiry/revocation policy. Cached indicative boundary supports offline geographic selection and coordinate preview. Additional reviewed geographic datasets, managed device enforcement, native GIS and physical-device acceptance remain pending |
 | 9 Synchronization | P9.1 durable operation queue 1; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0.5; P9.4 conflict review/center 1 | 3/4 | Encrypted queue survives restart and retains operation UUID/expected revision; ordered manual batch stops at first error, readiness gates uploads, 409 compares protected current point and offers explicit retry or discard. No automatic background retry, native PostGIS acceptance or silent merge |
 | 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; native offline authorization acceptance remains pending |
 
@@ -408,6 +467,8 @@ acceptance remain outstanding even when unit tests pass.
 | 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | One-time offline device GPS proposal and accuracy feedback, with explicit PIN queueing and no autosave. Physical phone and offline map preview remain pending. |
 | 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Cache only protected current revision UUIDs for prepared units so offline corrections carry their expected revision. Native GIS/mobile acceptance and offline map preview remain pending. |
 | 2026-12-06 | 75%; 30/40 | 75%; 30/40; change 0 | Atomically reserve offline PIN attempts before decryption; five wrong PINs erase the copy and unlock UI. Managed device and physical acceptance remain pending. |
+
+| 2026-12-07 | 75%; 30/40 | 76%; 30.5/40; exact 76.25%; Phase 7 50% | Offline geographic rendering, manual pin selection, GPS accuracy preview, session protection and resource fallback pass automated and synthetic browser checks. P7.2 reaches full implementation credit; official, native and physical-device acceptance remain pending. |
 
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation

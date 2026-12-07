@@ -1,5 +1,56 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 offline geographic map milestone
+(P7.2/P8.3/P8.4/P10.2, GIS-002/GIS-007, NFR-SEC):
+
+`OfflineCaptureMap.tsx` loads the geographic renderer
+only after an explicit staff action and retains
+`OfflineLocationPreview.tsx` during loading or failure.
+
+`OfflineGeographicMap.tsx` reuses the existing
+`GeographicMap.tsx` renderer and validated Payahan
+boundary contract without an external tile provider.
+
+`OfflineRecords.tsx` integrates manual geographic
+selection with the existing encrypted capture form.
+Manual selection clears stale GPS accuracy and source,
+invalidates pending GPS callbacks and does not queue
+a location automatically.
+
+The existing service-worker public-shell allowlist
+precaches the boundary and emitted application assets.
+No private API response, resident record or external
+map tile is added to the shell cache.
+
+Verification evidence:
+- `OfflineGeographicMap.test.tsx`: 16 tests.
+- `OfflineCaptureMap.test.tsx`: 12 tests.
+- `OfflineGeographicIntegration.test.tsx`: 8 tests.
+- `OfflineCaptureMapFailure.test.tsx`: 1 test.
+- `scripts/offline_geographic_browser_checks.mjs`:
+  12 synthetic Chromium geographic checks.
+- Full frontend regression: 302/302 tests passed.
+- All four synthetic Chromium browser modes passed.
+- TypeScript and production build passed.
+
+Browser coverage includes offline cached resources,
+lazy rendering, GPS accuracy visualization, zoom,
+panning, manual selection, 320px/390px layouts,
+observed external-resource exclusion, session locking,
+missing-boundary fallback and resource recovery.
+
+P7.2 moves 0.5 -> 1. Phase 7 reaches 2/4.
+P8.3, P8.4 and P10.2 retain partial credit.
+
+Overall implementation: 76% (30.5/40), exact 76.25%,
+up 1.25 percentage points from 75%.
+
+Official boundary verification, authoritative uncertainty
+classification, boundary version revalidation, additional
+reviewed offline layers, native PostGIS and physical
+mobile acceptance remain outstanding.
+
+
 2026-12-06 P8.2/NFR-SEC offline PIN hardening: `offlineVault.ts` now reserves
 each unlock attempt atomically before key derivation and erases the envelope
 on the fifth failed PIN; successful unlock only resets the same envelope.

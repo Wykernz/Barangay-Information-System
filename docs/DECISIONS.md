@@ -1,5 +1,42 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 offline geographic map milestone:
+reuse the existing public, indicative Payahan boundary
+and Leaflet geographic renderer for the unlocked
+offline house-location form.
+
+The geographic module loads on explicit request.
+The coordinate-grid preview remains available during
+loading and geographic resource failures.
+
+Use the existing build-time public-shell allowlist.
+Do not cache external map-provider tiles, private
+API responses, resident records or protected
+housing-location responses in the service worker.
+
+Manual map selection is an unverified staff draft.
+Clear previous device accuracy and source, invalidate
+pending GPS callbacks and require explicit staff
+review and PIN-protected queueing.
+
+Do not infer official barangay membership, survey
+accuracy, legal jurisdiction or physical house
+verification from the indicative boundary.
+
+Preserve the approved seven-day encrypted offline
+policy, session locking, expected revision, operation
+UUID and explicit synchronization rules.
+
+This records implementation within the existing
+offline-first GIS scope. It does not approve new
+datasets, accuracy thresholds, background uploads,
+production deployment or stakeholder acceptance.
+
+OPN-008, OPN-009 and OPN-021 remain unresolved.
+Physical-device, managed screen-lock and native
+PostGIS acceptance remain outstanding.
+
+
 2026-12-06 offline PIN concurrency decision: reserve each unlock attempt in
 the encrypted copy's IndexedDB read/write transaction before PBKDF2 work.
 The fifth failed attempt erases the copy; a sixth simultaneous reservation

@@ -2,6 +2,7 @@
  * Run --icons-only to rasterize the existing SVG branding before the first build.
  */
 import assert from "node:assert/strict";
+import { checkOfflineGeographicMap } from "./offline_geographic_browser_checks.mjs";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -647,6 +648,14 @@ try {
       Array.from(document.querySelectorAll('[aria-label="Offline house location"] button')).find(el => el.textContent.includes('Propose one device position')).click();
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('Device estimate proposed') && Array.from(document.querySelectorAll('[aria-label=\"Offline house location\"] input')).some(el => el.value === '8.50')"), "offline GPS draft with reported accuracy");
+
+    await checkOfflineGeographicMap({
+      command,
+      evaluate,
+      eventually,
+      origin,
+    });
+
     await evaluate(`(() => {
       const form = document.querySelector('[aria-label="Offline house location"] form');
       const set = (selector, value) => { const el = form.querySelector(selector); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); };
