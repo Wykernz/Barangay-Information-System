@@ -7,7 +7,6 @@ import {
   HeartPulse,
   House,
   LayoutDashboard,
-  LogOut,
   MapPinned,
   Settings2,
   Users,
@@ -122,6 +121,7 @@ export default function Workspace({
   logout: () => void;
   logoutError: string;
 }) {
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard, "WORKSPACE"],
     ["/field", "Field workspace", ClipboardList],
@@ -146,29 +146,24 @@ export default function Workspace({
   return (
     <DemoProvider emptyProfiling persistResidents persistHouseholds>
       <ProfilingProvider empty persist>
-        <div className="workspace staff-shell">
+        <div
+          className={`workspace staff-shell${sidebarExpanded ? " sidebar-expanded" : ""}`}
+        >
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <StaffNavigation links={links} />
+          <StaffNavigation
+            links={links}
+            username={username}
+            logout={logout}
+            sidebarExpanded={sidebarExpanded}
+            toggleSidebar={() => setSidebarExpanded((value) => !value)}
+          />
           <div className="main-column">
             <header>
               <div className="office-heading">
-                <strong>Barangay Information Management System</strong>
-                <span>Administration office</span>
-              </div>
-              <div className="account-menu">
-                <span className="avatar" aria-hidden="true">
-                  {username.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="account-name">
-                  {username}
-                  <small>Staff account</small>
-                </span>
-                <button className="secondary" onClick={logout}>
-                  <LogOut size={16} aria-hidden="true" />
-                  Sign out
-                </button>
+                <strong>CivicOS</strong>
+                <span>Barangay Intelligence Platform</span>
               </div>
             </header>
             <main id="main-content" className="content" tabIndex={-1}>
@@ -289,7 +284,7 @@ export default function Workspace({
               </Routes>
             </main>
             <footer className="workspace-footer">
-              BIMS · Staff workspace{" "}
+              CivicOS · Staff workspace{" "}
               <details className="system-status">
                 <summary>Sample records · System information</summary>
                 <p>

@@ -27,11 +27,11 @@ export function ProfileDialog({
         <div className="person-form-masthead">
           <div className="person-form-brand">
             <House size={32} aria-hidden="true" />
-            <strong>BIMS</strong>
+            <strong>CivicOS</strong>
             <span>
               Barangay Payahan
               <br />
-              Information Management System
+              Barangay Intelligence Platform
             </span>
           </div>
           <div className="person-form-breadcrumb">

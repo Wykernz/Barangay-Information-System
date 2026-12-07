@@ -3,21 +3,77 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d6b5f" />
-    <title>Payahan BIMS · Connection unavailable</title>
+    <meta name="theme-color" content="#163a5f" />
+    <title>CivicOS · Connection unavailable</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter,
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        color: #0f172a;
+        background: #f1f5f9;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        place-items: center;
+      }
+      main {
+        width: min(100%, 620px);
+        padding: clamp(24px, 5vw, 40px);
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+      }
+      h1 {
+        color: #163a5f;
+        font-size: clamp(24px, 4vw, 32px);
+        letter-spacing: -0.03em;
+      }
+      p {
+        color: #64748b;
+        line-height: 1.65;
+      }
+      a {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        margin-top: 12px;
+        padding: 0 16px;
+        border-radius: 7px;
+        background: #0f766e;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #0d9488;
+        outline-offset: 3px;
+      }
+    </style>
   </head>
   <body>
     <main>
-      <h1>Barangay Payahan BIMS</h1>
+      <h1>CivicOS · Barangay Intelligence Platform</h1>
       <p>
         The application shell is unavailable. Reconnect to the barangay server
-        and reopen BIMS.
+        and reopen CivicOS.
       </p>
       <p>
         Staff sign-in and records require the server. Offline record collection
         and synchronization are not enabled yet.
       </p>
-      <a href="/">Try opening BIMS again</a>
+      <a href="/">Try opening CivicOS again</a>
     </main>
   </body>
 </html>

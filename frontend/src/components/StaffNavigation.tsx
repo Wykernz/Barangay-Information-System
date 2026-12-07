@@ -1,19 +1,39 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, type LucideIcon } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import BarangayLogo from "./BarangayLogo";
+import { useTheme } from "../ThemeProvider";
 
 export type NavigationItem = [string, string, LucideIcon, string?];
 
 export default function StaffNavigation({
   links,
+  username,
+  logout,
+  sidebarExpanded,
+  toggleSidebar,
 }: {
   links: NavigationItem[];
+  username: string;
+  logout: () => void;
+  sidebarExpanded: boolean;
+  toggleSidebar: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
+  const { theme, toggleTheme } = useTheme();
   const previous = useRef(pathname);
   const select = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -64,10 +84,23 @@ export default function StaffNavigation({
       <Link className="brand" to="/" onClick={select}>
         <BarangayLogo size={56} />
         <span className="brand-copy">
-          <strong>BIMS</strong>
-          <span>Barangay Information System</span>
+          <strong>CivicOS</strong>
+          <span>Barangay Intelligence Platform</span>
         </span>
       </Link>
+      <button
+        className="sidebar-expand"
+        type="button"
+        onClick={toggleSidebar}
+        aria-label={`${sidebarExpanded ? "Collapse" : "Expand"} sidebar`}
+        aria-expanded={sidebarExpanded}
+      >
+        {sidebarExpanded ? (
+          <ChevronLeft size={17} aria-hidden="true" />
+        ) : (
+          <ChevronRight size={17} aria-hidden="true" />
+        )}
+      </button>
       <button
         ref={toggle}
         type="button"
@@ -104,6 +137,32 @@ export default function StaffNavigation({
         <br />
         Community. Records. Service.
       </p>
+      <div className="sidebar-bottom">
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          {theme === "dark" ? (
+            <Sun size={18} aria-hidden="true" />
+          ) : (
+            <Moon size={18} aria-hidden="true" />
+          )}
+          <span>Appearance</span>
+        </button>
+        <div className="sidebar-profile" title={username}>
+          <span className="avatar" aria-hidden="true">
+            {username.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="sidebar-profile-name">{username}</span>
+        </div>
+        <button className="sidebar-signout" type="button" onClick={logout}>
+          <LogOut size={17} aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
+      </div>
     </aside>
   );
 }

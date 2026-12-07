@@ -621,6 +621,15 @@ and security decisions require their specialist owner, not only the software tea
 
 2026-11-19 user authorized a professional UI/UX refresh of the existing staff interface (NFR-ACC / NFR-MNT). Use a consistent slate/teal palette, local system fonts, icon navigation with text labels, responsive summary cards and readable tables/forms. Preserve existing routes, validation, permissions and synthetic-data boundaries. No external assets or new runtime dependencies; visual choices are reversible implementation details.
 
+2026-12-07 user authorized a CivicOS visual redesign of the existing React
+staff interface. Use the CivicOS name, navy/teal palette, light-first theme with
+an optional dark-mode toggle, collapsible accessible navigation, and responsive
+enterprise-style cards, tables, forms, and GIS presentation. Preserve every
+existing BIMS route, API integration, permission, validation, data source, and
+workflow; do not invent dashboard metrics or GIS providers. This supersedes
+earlier palette/branding choices for the visual layer only. No backend, schema,
+or runtime dependency changes.
+
 2026-11-22 Housing Units UI increment (PRO-006, PRO-007, GIS-005): use the
 existing HousingUnit and HouseholdOccupancy endpoints for the directory,
 creation form, and current assignment summary. Display only label, generated
@@ -656,6 +665,7 @@ recorded; never block saving solely because one is unknown. Explain overview
 API failures by authentication, authorization, network, or server status so
 staff can identify the next step. No change to server authorization or stored
 record semantics.
+
 # Household history safeguard (2026-11-23)
 
 Under PRO-006, existing membership and occupancy segments retain their original

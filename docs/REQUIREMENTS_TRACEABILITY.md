@@ -1,5 +1,16 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 NFR-ACC/NFR-MNT CivicOS visual redesign: restyled the existing React
+shell and shared UI with navy/teal design tokens, a light-first theme toggle,
+responsive collapsible navigation, and themed forms, tables, dashboard cards,
+and GIS controls. Existing routes remain those in `frontend/src/Workspace.tsx`:
+overview, field and location sync, health, resident/household/family/housing
+registries, GIS/property explorer, setup-only services/forms, reports, audit,
+and settings. Existing API calls, permissions, data, and action callbacks are
+preserved; overview metrics remain sourced from the existing endpoint and
+unavailable values remain unavailable. PWA install/offline identity now displays
+CivicOS. No backend, schema, API, or dependency changes.
+
 2026-12-06 P8.2/NFR-SEC offline PIN hardening: `offlineVault.ts` now reserves
 each unlock attempt atomically before key derivation and erases the envelope
 on the fifth failed PIN; successful unlock only resets the same envelope.

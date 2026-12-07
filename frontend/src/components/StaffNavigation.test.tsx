@@ -4,23 +4,30 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { House, Users } from "lucide-react";
 import StaffNavigation from "./StaffNavigation";
+import { ThemeProvider } from "../ThemeProvider";
 afterEach(cleanup);
 function page() {
   render(
-    <MemoryRouter>
-      <StaffNavigation
-        links={[
-          ["/", "Overview", House],
-          ["/residents", "Residents", Users],
-        ]}
-      />
-      <main id="main-content" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<h1>Overview</h1>} />
-          <Route path="/residents" element={<h1>Resident registry</h1>} />
-        </Routes>
-      </main>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <MemoryRouter>
+        <StaffNavigation
+          links={[
+            ["/", "Overview", House],
+            ["/residents", "Residents", Users],
+          ]}
+          username="Synthetic staff"
+          logout={() => {}}
+          sidebarExpanded={false}
+          toggleSidebar={() => {}}
+        />
+        <main id="main-content" tabIndex={-1}>
+          <Routes>
+            <Route path="/" element={<h1>Overview</h1>} />
+            <Route path="/residents" element={<h1>Resident registry</h1>} />
+          </Routes>
+        </main>
+      </MemoryRouter>
+    </ThemeProvider>,
   );
 }
 test("Escape closes navigation and returns focus to the disclosure button", () => {
@@ -66,4 +73,17 @@ test("selecting the current page returns focus to content instead of a hidden li
   fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
   fireEvent.click(screen.getByRole("link", { name: "Overview" }));
   expect(document.activeElement).toBe(document.getElementById("main-content"));
+});
+
+test("theme toggle switches between dark and light appearance", () => {
+  page();
+  expect(document.documentElement.dataset.theme).toBe("light");
+  const themeToggle = screen.getByRole("button", {
+    name: "Switch to dark mode",
+  });
+  fireEvent.click(themeToggle);
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(
+    screen.getByRole("button", { name: "Switch to light mode" }),
+  ).toBeTruthy();
 });

@@ -14,7 +14,7 @@ export class AppErrorBoundary extends Component<Props, State> {
     // Do not expose record data in the fallback. Browser diagnostics retain the
     // component stack for local troubleshooting until centralized logging exists.
     console.error(
-      "BIMS interface rendering failed",
+      "CivicOS interface rendering failed",
       error,
       info.componentStack,
     );
