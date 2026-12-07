@@ -13,11 +13,28 @@ const ThemeContext = createContext<{
   toggleTheme: () => void;
 } | null>(null);
 
+const STORAGE_KEY = "bims-theme";
+
+function readStoredTheme(): Theme {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage access failures in restricted browser contexts.
+  }
+  return "light";
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>(readStoredTheme);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage access failures.
+    }
   }, [theme]);
 
   return (
