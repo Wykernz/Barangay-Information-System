@@ -1,5 +1,14 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 native GIS gate preparation (GIS-001/004/008, NFR-SEC, P7.3/P7.4):
+scripts/inspect_gis_archive.py reads bounded ZIP/PE metadata without extraction;
+scripts/gis_acceptance_plan.py renders the 15 approval-gated stages without an
+executor. scripts/test_gis_preflight.py: 18 static tests pass. Exact runtime,
+provenance/dependency and migration source-review findings in GIS_NATIVE_ENVIRONMENT.
+No native acceptance or geometry execution; existing 49 native skips remain
+historical. No completion credit: 76.25% (30.5/40), change 0 points. Approval
+needed for an isolated host/package set and subsequent native execution/migrations.
+
 2026-12-07 GIS-001/002/004/008, IAM-003/006, P7.3/P7.4 source schema checkpoint:
 four additive models in gis/boundary_models.py, migration 0002 and SQL companions
 define protected FKs, checks/indexes/capabilities, immutable history, approved-only

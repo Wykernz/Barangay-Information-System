@@ -1,5 +1,29 @@
 # Implementation completion tracker
 
+2026-12-07 native GIS environment preparation:
+static ZIP/PE inspection and an inert acceptance-plan renderer are validated;
+see GIS_NATIVE_ENVIRONMENT.md. No archive extraction, new native library loading,
+PostgreSQL startup, software/feature change or migration execution occurred.
+Archive SHA256 matches prior local record. Core dependency libnghttp2-14.dll is
+absent; Brotli DLLs are confined to GUI directory, not core bin. All eight
+overlapping PostgreSQL DLL hashes differ; bundled OpenSSL declares 3.0.7 versus
+installed 3.5.7. Primary archive libraries lack embedded certificate tables.
+GDAL/GEOS candidates 3.13.1/3.15.1 exceed Django 5.2's listed tested matrix;
+current Windows package is not recommended for standalone execution.
+Smart App Control configured enforcement is retained. No approved alternative
+host exists yet; separate Debian 13 VM/host and signed-package resolution are
+recommended, subject to explicit approval.
+
+New static/planner tests: **18 passed, 0 skipped, 0 failures**. Initial default-temp
+setup encountered 5 sandbox errors; workspace-local temp rerun passed. New-script
+lint/format and whitespace checks passed. Migration 0002 source review identified
+unqualified search_path, actor-binding/scope and precision/privilege gaps; SQL is
+unchanged and still unexecuted. No additional GIS application layer implemented.
+Historical application baseline remains **274 backend passed, 302 frontend passed,
+49 native GIS skipped**, not rerun in this no-runtime checkpoint. None of the
+native acceptance stages passed. **76.25% (30.5/40), change 0 points**. Stop for
+environment/provenance approval before any extraction, installation or execution.
+
 2026-12-07 additive GIS schema source checkpoint:
 implemented BoundaryVersion, BoundarySelection, BoundaryActivation and
 LocationGeographicValidation in gis/boundary_models.py, discovered via models.py.

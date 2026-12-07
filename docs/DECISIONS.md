@@ -1,5 +1,15 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 infrastructure inspection only: user requires explicit approval before
+native archive extraction/execution, installation, machine changes or new runtime
+startup. Static inspection identifies an incomplete core dependency closure and
+conflicting DLLs in the downloaded Windows bundle; do not execute it standalone.
+Prepare metadata tools and a no-execution staged plan; retain Smart App Control
+and download markings. Recommend a separately approved Debian 13 development
+VM/host with authenticated package resolution; no host/provisioning authorization
+is inferred. Migration SQL hardening, actor binding, runtime privileges and native
+acceptance remain gates. See GIS_NATIVE_ENVIRONMENT.md for source review findings.
+
 2026-12-07 approved GIS schema source checkpoint: implement the four reviewed
 models and additive migration/trigger source, without applying them to any
 existing database. Preserve HousingLocation and offline contracts. Use finite

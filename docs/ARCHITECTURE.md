@@ -1,5 +1,12 @@
 # Preliminary Architecture Proposal
 
+2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static
+archive/PE inspection, Windows restrictions, candidate Debian development host
+and migration 0002 source risks. No runtime provisioned. The Windows ZIP has a
+missing core curl dependency and DLL conflicts; do not execute it standalone.
+An inert 15-stage acceptance plan creates no runtime or database connections.
+Keep infrastructure/native validation separate from new application layers.
+
 2026-12-07 additive GIS schema source now exists in gis/boundary_models.py and
 migration 0002 with frozen forward/reverse SQL companions. Four protected models,
 explicit capabilities and row/history/audit guards are implemented as source;
