@@ -14,37 +14,67 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link, Route, Routes, useParams } from "react-router-dom";
-import {
-  HousingUnitDetail,
-  HousingUnitDirectory,
-} from "./features/housing/HousingRegistry";
-import ActivityLog from "./features/audit/ActivityLog";
-import FamilyRegistry from "./features/profiling/FamilyRegistry";
 import { DemoProvider, useDemo } from "./demo/store";
 import { catalog } from "./demo/catalog";
-import RecordPage from "./components/RecordPage";
-import ModuleReadiness from "./components/ModuleReadiness";
-import {
-  PrintableFormDetail,
-  PrintableFormDirectory,
-} from "./features/forms/PrintableForms";
-import Dashboard from "./pages/Dashboard";
-import Reports from "./pages/Reports";
-import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
-import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
 import "./styles/workspace.css";
-import {
-  ProfilingProvider,
-  ProfilingPage,
-} from "./features/profiling/Profiling";
+import { ProfilingProvider } from "./features/profiling/Profiling";
 
+const HousingUnitDetail = lazy(() =>
+  import("./features/housing/HousingRegistry").then((m) => ({
+    default: m.HousingUnitDetail,
+  })),
+);
+const HousingUnitDirectory = lazy(() =>
+  import("./features/housing/HousingRegistry").then((m) => ({
+    default: m.HousingUnitDirectory,
+  })),
+);
+const ActivityLog = lazy(() => import("./features/audit/ActivityLog"));
+const FamilyRegistry = lazy(
+  () => import("./features/profiling/FamilyRegistry"),
+);
+const RecordPage = lazy(() => import("./components/RecordPage"));
+const ModuleReadiness = lazy(() => import("./components/ModuleReadiness"));
+const PrintableFormDetail = lazy(() =>
+  import("./features/forms/PrintableForms").then((m) => ({
+    default: m.PrintableFormDetail,
+  })),
+);
+const PrintableFormDirectory = lazy(() =>
+  import("./features/forms/PrintableForms").then((m) => ({
+    default: m.PrintableFormDirectory,
+  })),
+);
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Reports = lazy(() => import("./pages/Reports"));
+const HealthWorkspace = lazy(() => import("./HealthWorkspace"));
+const FieldWorkspace = lazy(() => import("./features/field/FieldWorkspace"));
+const LocationSync = lazy(() =>
+  import("./features/field/FieldWorkspace").then((m) => ({
+    default: m.LocationSync,
+  })),
+);
+const ProfilingPage = lazy(() =>
+  import("./features/profiling/Profiling").then((m) => ({
+    default: m.ProfilingPage,
+  })),
+);
 const MapPage = lazy(() => import("./pages/MapPage"));
 const PropertyExplorer = lazy(() => import("./features/gis/PropertyExplorer"));
 
+function RouteFallback({ label = "Loading module…" }: { label?: string }) {
+  return (
+    <div className="route-loading" role="status" aria-live="polite">
+      <span className="route-loading-spinner" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 function GisRoute({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<p role="status">Loading map...</p>}>
+    <Suspense fallback={<RouteFallback label="Loading map…" />}>
       {children}
     </Suspense>
   );
@@ -183,105 +213,107 @@ export default function Workspace({
                   separately.
                 </span>
               </div>
-              <Routes>
-                {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/field" element={<FieldWorkspace />} />
-                <Route
-                  path="/field/sync"
-                  element={
-                    <main className="field-workspace">
-                      <h1>Location sync</h1>
-                      <LocationSync />
-                    </main>
-                  }
-                />
-                {["residents", "households", "housing"].map((key) => (
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/field" element={<FieldWorkspace />} />
                   <Route
-                    key={key}
-                    path={`/${key}/*`}
+                    path="/field/sync"
                     element={
-                      <Routes>
-                        <Route
-                          index
-                          element={
-                            <HouseholdProfileRoute
-                              key={`${key}-list`}
-                              module={key}
-                            />
-                          }
-                        />
-                        <Route
-                          path=":id"
-                          element={
-                            <HouseholdProfileRoute
-                              key={`${key}-detail`}
-                              module={key}
-                            />
-                          }
-                        />
-                      </Routes>
+                      <main className="field-workspace">
+                        <h1>Location sync</h1>
+                        <LocationSync />
+                      </main>
                     }
                   />
-                ))}
-                {Object.keys(catalog)
-                  .filter(
-                    (key) =>
-                      ![
-                        "residents",
-                        "households",
-                        "housing",
-                        "surveys",
-                        "appointments",
-                        "cases",
-                        "services",
-                        "users",
-                      ].includes(key),
-                  )
-                  .map((key) => (
+                  {["residents", "households", "housing"].map((key) => (
                     <Route
                       key={key}
-                      path={`/${key}`}
-                      element={<RecordPage key={key} module={key} />}
+                      path={`/${key}/*`}
+                      element={
+                        <Routes>
+                          <Route
+                            index
+                            element={
+                              <HouseholdProfileRoute
+                                key={`${key}-list`}
+                                module={key}
+                              />
+                            }
+                          />
+                          <Route
+                            path=":id"
+                            element={
+                              <HouseholdProfileRoute
+                                key={`${key}-detail`}
+                                module={key}
+                              />
+                            }
+                          />
+                        </Routes>
+                      }
                     />
                   ))}
-                <Route
-                  path="/gis"
-                  element={
-                    <GisRoute>
-                      <MapPage />
-                    </GisRoute>
-                  }
-                />
-                <Route
-                  path="/gis/properties"
-                  element={
-                    <GisRoute>
-                      <PropertyExplorer />
-                    </GisRoute>
-                  }
-                />
-                <Route path="/health" element={<HealthWorkspace />} />
-                <Route path="/families" element={<FamilyRegistry />} />
-                <Route
-                  path="/social-assistance"
-                  element={<ModuleReadiness module="social-assistance" />}
-                />
-                <Route path="/forms" element={<PrintableFormDirectory />} />
-                <Route path="/forms/:id" element={<PrintableFormDetail />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/audit" element={<Audit />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route
-                  path="*"
-                  element={
-                    <section className="empty-state">
-                      <h1>Page not found</h1>
-                      <Link to="/">Return to overview</Link>
-                    </section>
-                  }
-                />
-              </Routes>
+                  {Object.keys(catalog)
+                    .filter(
+                      (key) =>
+                        ![
+                          "residents",
+                          "households",
+                          "housing",
+                          "surveys",
+                          "appointments",
+                          "cases",
+                          "services",
+                          "users",
+                        ].includes(key),
+                    )
+                    .map((key) => (
+                      <Route
+                        key={key}
+                        path={`/${key}`}
+                        element={<RecordPage key={key} module={key} />}
+                      />
+                    ))}
+                  <Route
+                    path="/gis"
+                    element={
+                      <GisRoute>
+                        <MapPage />
+                      </GisRoute>
+                    }
+                  />
+                  <Route
+                    path="/gis/properties"
+                    element={
+                      <GisRoute>
+                        <PropertyExplorer />
+                      </GisRoute>
+                    }
+                  />
+                  <Route path="/health" element={<HealthWorkspace />} />
+                  <Route path="/families" element={<FamilyRegistry />} />
+                  <Route
+                    path="/social-assistance"
+                    element={<ModuleReadiness module="social-assistance" />}
+                  />
+                  <Route path="/forms" element={<PrintableFormDirectory />} />
+                  <Route path="/forms/:id" element={<PrintableFormDetail />} />
+                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/audit" element={<Audit />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route
+                    path="*"
+                    element={
+                      <section className="empty-state">
+                        <h1>Page not found</h1>
+                        <Link to="/">Return to overview</Link>
+                      </section>
+                    }
+                  />
+                </Routes>
+              </Suspense>
             </main>
             <footer className="workspace-footer">
               Payahan · Staff workspace{" "}
