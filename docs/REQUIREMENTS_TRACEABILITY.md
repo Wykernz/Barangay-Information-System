@@ -1,5 +1,15 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 GIS-001/002/004/008, IAM-003/006, P7.3/P7.4 source schema checkpoint:
+four additive models in gis/boundary_models.py, migration 0002 and SQL companions
+define protected FKs, checks/indexes/capabilities, immutable history, approved-only
+selection and deferred audit/history guards. See GIS_SCHEMA_SOURCE_CHECKPOINT.md.
+121 focused passed/41 native skipped; full backend results in IMPLEMENTATION_STATUS.
+Forty-one new native tests are prepared, not passed. Independent source/rollback-unit
+and PostgreSQL scalar checks do not validate GIS model state or trigger execution.
+No migration applied, production geometry/tolerance supplied or weighted credit
+awarded. Overall remains 76.25% (30.5/40), change 0; P7.3/P7.4 native gates remain.
+
 2026-12-07 P7.3/P7.4, GIS-001/002/004/008, IAM-003/006 preparation:
 GIS_PERSISTENCE_DESIGN.md gives concrete proposed models, constraints/indexes,
 permissions, locking/audit/idempotency, migration/rollback and native acceptance

@@ -1,5 +1,13 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 approved GIS schema source checkpoint: implement the four reviewed
+models and additive migration/trigger source, without applying them to any
+existing database. Preserve HousingLocation and offline contracts. Use finite
+numeric bounds plus explicit nullable branches; cross-row/history/audit checks
+belong in PostgreSQL triggers. Native generation/state comparison and execution
+require the unavailable GDAL/GEOS/PostGIS runtime; report blocked checks plainly.
+No permission assignments, real geometry, tolerance defaults or runtime grants.
+
 2026-12-07 boundary persistence preparation authorized: prepare concrete schema,
 constraints, permission and migration/rollback design for review; no model or
 migration changes yet. Implement pure approval eligibility, evidence consistency

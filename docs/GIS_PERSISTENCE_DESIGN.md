@@ -1,5 +1,10 @@
 # Boundary persistence and evidence: concrete review design
 
+Implementation note (2026-12-07): the approved additive model/migration source
+now exists; see GIS_SCHEMA_SOURCE_CHECKPOINT.md for actual source safeguards,
+test results and remaining limitations. This document preserves the reviewed
+design. No native migration execution or operational validation has occurred.
+
 2026-12-07 (Asia/Manila). **Proposal only; no models/migrations applied or added.**
 Baseline c89d62f on feature/geographic-validation. Native runtime remains pending.
 

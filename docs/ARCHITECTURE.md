@@ -1,5 +1,13 @@
 # Preliminary Architecture Proposal
 
+2026-12-07 additive GIS schema source now exists in gis/boundary_models.py and
+migration 0002 with frozen forward/reverse SQL companions. Four protected models,
+explicit capabilities and row/history/audit guards are implemented as source;
+no migration execution or operational API. HousingLocation is unchanged.
+See GIS_SCHEMA_SOURCE_CHECKPOINT.md for native GDAL blocker, scalar/source tests,
+decimal coercion limits and guarded rollback. Native acceptance and runtime grants
+remain pending; source code alone does not make authoritative GIS operational.
+
 2026-12-07 boundary persistence preparation: GIS_PERSISTENCE_DESIGN.md proposes
 four protected tables (version, selection, activation history, validation evidence),
 database guards, capabilities, lock ordering and migration/rollback acceptance.

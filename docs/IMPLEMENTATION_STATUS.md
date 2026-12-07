@@ -1,5 +1,34 @@
 # Implementation completion tracker
 
+2026-12-07 additive GIS schema source checkpoint:
+implemented BoundaryVersion, BoundarySelection, BoundaryActivation and
+LocationGeographicValidation in gis/boundary_models.py, discovered via models.py.
+Migration 0002 plus frozen forward/reverse SQL add the protected schema and
+approval/snapshot/history/audit/immutability guards. Source only: **no migration
+execution**, no HousingLocation record changes, no operational API or native
+spatial adapter. SQL guards include explicit capabilities without automatic grants
+and server-stamped transaction audit evidence; runtime privilege setup is pending.
+See GIS_SCHEMA_SOURCE_CHECKPOINT.md for complete commands, limits and rollback.
+
+Final validation: **274 backend passed, 49 native GIS skipped in 29.92s**
+(8 existing + 41 new native tests), **121 focused passed, 41 skipped in 0.69s**;
+**302 frontend passed across 57 files in 23.94s**. No failed test cases. The
+earlier source run passed 274/48 before the final native audit-stamp test.
+Ruff lint, changed-file formatting, isolated migration lint/format and whitespace
+checks passed. Seven pre-existing backend formatting issues remain unchanged.
+GDAL startup probe failed before connecting to any database; actual migration
+autodetection/state comparison, sqlmigrate and native SQL execution remain blocked.
+Source AST comparison and rollback-unit checks passed; PostgreSQL scalar tests
+confirm NULL/nonfinite/typmod semantics in a disposable non-GIS cluster only.
+Frontend build/browser/physical-mobile checks not rerun. No installer/system work,
+bims_dev access, geometry seed or capability assignment performed.
+
+**76.25% (30.5/40), change 0 percentage points**; no native or production credit.
+P7.3/P7.4 authoritative/persistent acceptance, approved boundary and metric/tolerance,
+restricted runtime grants, native runtime and physical-device acceptance remain
+outstanding. Stop after source checkpoint; native migration acceptance requires
+separate review/authorization.
+
 2026-12-07 boundary persistence/evidence preparation checkpoint:
 GIS_PERSISTENCE_DESIGN.md is a concrete schema/constraints/indexes/capabilities/
 locking/audit/migration/rollback proposal only. No models/migrations added or
