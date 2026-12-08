@@ -868,3 +868,23 @@ digests, transactional audit events, and append-only history.
 No official Payahan geometry was introduced.
 Scope-specific authorization, trusted policy configuration,
 and concurrent operation acceptance remain outstanding.
+
+### Geographic validation persistence — 2026-12-08
+
+Geographic classification is separate from staff verification
+and residency classification.
+
+Validation evidence is append-only and tied to the exact
+location revision, boundary selection revision, boundary
+version, algorithm, and measurement policies.
+
+Boundary changes invalidate evidence freshness without
+deleting historical records.
+
+Diagnostic evidence follows the existing database guard
+contract. Missing inputs use the missing diagnostic, while
+unusable measurement evidence uses the type diagnostic.
+
+No production tolerance or official boundary was invented.
+Missing active boundaries return an UNKNOWN validation
+response without creating unsupported authoritative evidence.

@@ -645,3 +645,24 @@ Acceptance:
 Official weighted GIS upgrade completion remains 76.25%.
 Geographic validation persistence, version revalidation,
 API integration, and physical-device acceptance remain pending.
+
+### Geographic validation services — 2026-12-08
+
+Implemented server-side geographic classification persistence,
+immutable validation evidence, explicit permission enforcement,
+operation replay, and location and boundary revision freshness
+checks.
+
+Native acceptance:
+- Focused geographic validation: 23 passed in 6.50 seconds.
+- Full backend regression: 427 passed in 15.80 seconds.
+- Zero failures and zero skips.
+- Ruff and whitespace checks passed.
+- Disposable database stopped successfully.
+
+Official weighted upgrade completion remains 76.25% pending
+API integration and full checkpoint acceptance.
+
+Automatic bulk revalidation, scope-specific authorization,
+concurrency acceptance, trusted fallback policy, and physical
+device integration remain outstanding.

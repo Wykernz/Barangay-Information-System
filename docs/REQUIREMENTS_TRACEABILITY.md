@@ -567,3 +567,22 @@ accuracy, authoritative classification persistence, or
 complete production authorization.
 
 No additional weighted checkpoint credit is claimed.
+
+### Geographic validation service acceptance — 2026-12-08
+
+Native PostGIS acceptance verifies geographic classification,
+evidence persistence, authorization, operation replay,
+transactional audit rollback, boundary replacement,
+reactivation, and deactivation.
+
+Focused acceptance: 23 passed.
+Full backend regression: 427 passed.
+
+Supports P7.3 geographic uncertainty validation and P7.4
+version revalidation at the service layer.
+
+API integration, consistent freshness reads, location
+replacement acceptance, trusted fallback policy, and full
+authorization acceptance remain outstanding.
+
+No additional weighted checkpoint credit is claimed yet.
