@@ -555,3 +555,15 @@ Boundary approval, persisted classification evidence,
 authorization, and version revalidation remain outstanding.
 
 No additional weighted checkpoint credit is claimed.
+
+### Boundary lifecycle acceptance — 2026-12-08
+
+Boundary lifecycle services passed 17 focused native tests
+and the full regression of 404 backend tests.
+
+This supports boundary management and geographic validation
+implementation. It does not establish official boundary
+accuracy, authoritative classification persistence, or
+complete production authorization.
+
+No additional weighted checkpoint credit is claimed.

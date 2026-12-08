@@ -855,3 +855,16 @@ not an official barangay boundary requirement.
 Synthetic fixtures do not establish official Payahan geometry.
 Further numerical acceptance and approved tolerance policy
 remain necessary before authoritative production classification.
+
+### Transactional boundary lifecycle services — 2026-12-08
+
+Boundary lifecycle operations use explicit database-backed
+GIS capabilities rather than implicit superuser permissions.
+
+Boundary decisions preserve immutable geometry and provenance.
+Activation uses revision tokens, operation UUIDs, request
+digests, transactional audit events, and append-only history.
+
+No official Payahan geometry was introduced.
+Scope-specific authorization, trusted policy configuration,
+and concurrent operation acceptance remain outstanding.

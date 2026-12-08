@@ -628,3 +628,20 @@ Acceptance:
 The official weighted GIS upgrade completion remains 76.25%.
 Authoritative validation persistence and version revalidation
 are not yet implemented.
+
+### Boundary lifecycle services — 2026-12-08
+
+Implemented transactional boundary registration, approval,
+rejection, activation, deactivation, explicit capability
+checks, operation replay, and activation history.
+
+Acceptance:
+- Boundary service tests: 17 passed.
+- Full native backend regression: 404 passed in 19.99 seconds.
+- Zero failures and zero skips.
+- Ruff and whitespace checks passed.
+- Disposable database cluster stopped successfully.
+
+Official weighted GIS upgrade completion remains 76.25%.
+Geographic validation persistence, version revalidation,
+API integration, and physical-device acceptance remain pending.
