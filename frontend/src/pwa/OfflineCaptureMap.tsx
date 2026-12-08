@@ -149,11 +149,14 @@ export default function OfflineCaptureMap({
         </MapErrorBoundary>
       )}
 
-      <OfflineLocationPreview
-        latitude={latitude}
-        longitude={longitude}
-        accuracy={accuracy}
-      />
+      <details open={!showGeographicMap}>
+        <summary>Coordinate grid fallback</summary>
+        <OfflineLocationPreview
+          latitude={latitude}
+          longitude={longitude}
+          accuracy={accuracy}
+        />
+      </details>
     </section>
   );
 }

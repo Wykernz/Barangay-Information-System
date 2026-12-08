@@ -196,6 +196,11 @@ export function OfflinePreparation() {
           This phone has a screen lock enabled
         </label>
 
+        <h3 className="field-step">3 / Save securely for synchronization</h3>
+        <p className="field-save-note">
+          Saving here encrypts the draft on this device. Upload and verification
+          happen separately.
+        </p>
         <label>
           Offline app PIN{" "}
           <input
@@ -759,19 +764,23 @@ function OfflineLocationCapture({
       className="field-geotagging"
       aria-label="Offline house location"
     >
+      <p className="eyebrow">FIELD CAPTURE / ENCRYPTED ON THIS DEVICE</p>
       <h2>Collect house coordinates</h2>
       <p>
         Field geotagging: encrypted local capture. Upload requires a reachable
         server and an authorized staff session.
       </p>
 
-      <p>
-        Select a prepared physical housing unit. Enter known WGS84 coordinates,
-        request a device position or select a location on the local geographic
-        map. Review the proposed location before queuing. The point is
-        unverified. Existing mapped units may need conflict review during
-        upload.
-      </p>
+      <details className="field-instructions">
+        <summary>Capture guidance and limitations</summary>{" "}
+        <p>
+          Select a prepared physical housing unit. Enter known WGS84
+          coordinates, request a device position or select a location on the
+          local geographic map. Review the proposed location before queuing. The
+          point is unverified. Existing mapped units may need conflict review
+          during upload.
+        </p>
+      </details>
 
       {!snapshot.housingUnits?.length && (
         <p>No housing units were prepared for offline collection.</p>
@@ -785,12 +794,7 @@ function OfflineLocationCapture({
       )}
 
       <form onSubmit={(event) => void collect(event)}>
-        <button type="button" disabled={busy} onClick={proposeDevicePosition}>
-          Propose one device position
-        </button>
-
-        {gpsStatus && <p role="status">{gpsStatus}</p>}
-
+        <h3 className="field-step">1 / Select property</h3>
         <label>
           Housing unit{" "}
           <select
@@ -834,6 +838,13 @@ function OfflineLocationCapture({
               : "No current location revision was prepared for this house. An existing or newer point may cause an upload conflict."}
           </p>
         )}
+
+        <h3 className="field-step">2 / Capture &amp; review coordinates</h3>
+        <button type="button" disabled={busy} onClick={proposeDevicePosition}>
+          Propose one device position
+        </button>
+
+        {gpsStatus && <p role="status">{gpsStatus}</p>}
 
         <label>
           Latitude{" "}
@@ -900,6 +911,11 @@ function OfflineLocationCapture({
           onPosition={selectMapPosition}
         />
 
+        <h3 className="field-step">3 / Save securely for synchronization</h3>
+        <p className="field-save-note">
+          Encrypt this draft on this device. Upload and verification happen
+          separately.
+        </p>
         <label>
           Offline app PIN{" "}
           <input

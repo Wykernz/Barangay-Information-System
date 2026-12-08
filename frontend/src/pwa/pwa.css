@@ -96,3 +96,83 @@
     display: none;
   }
 }
+.field-geotagging {
+  border: 1px solid #b9cec6;
+  border-radius: 12px;
+  background: #f8fbf9;
+  padding: 20px;
+  margin-block: 18px;
+}
+.field-geotagging > h2 {
+  font-size: 24px;
+  margin: 4px 0 12px;
+  color: #173f38;
+}
+.field-geotagging > p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.field-geotagging form {
+  background: white;
+  padding: 18px;
+  border: 1px solid #d4e2dc;
+  border-radius: 8px;
+}
+.field-step {
+  margin: 12px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #d4e2dc;
+  color: #0d6b5f;
+  font-size: 15px;
+}
+.field-step:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.field-geotagging input,
+.field-geotagging select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.field-geotagging button {
+  min-height: 48px;
+  white-space: normal;
+}
+.field-geotagging label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.field-save-note {
+  font-size: 12px;
+  margin: 0;
+  color: #49635b;
+}
+.field-property-summary {
+  border-radius: 6px;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .field-geotagging {
+    padding: 12px;
+  }
+  .field-geotagging form {
+    padding: 12px;
+  }
+}
+.field-instructions {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.field-instructions summary,
+.field-geotagging [aria-label="Offline location review"] > details > summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #49635b;
+  font-size: 12px;
+}
+.field-geotagging [aria-label="Offline geographic map"] {
+  padding: 12px;
+}
+.field-geotagging [aria-label="Offline location review"] h3 {
+  font-size: 16px;
+}

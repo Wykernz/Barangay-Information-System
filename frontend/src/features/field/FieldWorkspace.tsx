@@ -491,7 +491,10 @@ export default function FieldWorkspace() {
       <p>
         <Link to="/field/sync">Open the full location sync screen</Link>
       </p>
-      <LocationSync />
+      <details className="panel">
+        <summary>Review local queue and synchronization</summary>
+        <LocationSync />
+      </details>
       {query.isPending && <p role="status">Loading database summary…</p>}
       {query.isError && (
         <section className="panel" role="alert">

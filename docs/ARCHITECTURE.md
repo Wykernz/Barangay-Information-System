@@ -462,3 +462,10 @@ Requires approval: major scaffolding, finalized schemas, real-data migration,
 coordinate collection, case workflow, retention automation, deployment topology,
 production internet exposure controls, and production procurement.
 
+
+2026-12-08 GIS frontend redesign: a compact header and four summary cards precede
+a responsive directory/map/details workspace. Existing protected APIs and service
+contracts are composed without backend changes. OSM is still the sole online
+basemap; boundary provenance and pending official validation remain visible.
+Offline form steps and expandable previews are presentation-only changes.
+See GIS_WORKSPACE_REDESIGN.md.

@@ -131,7 +131,7 @@ export default function Workspace({
     ["/households", "Households", UsersRound],
     ["/families", "Families", UsersRound],
     ["/housing", "Housing units", House],
-    ["/gis", "Housing map", MapPinned],
+    ["/gis/properties", "Housing map", MapPinned],
     [
       "/social-assistance",
       "Social assistance",

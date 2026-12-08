@@ -302,9 +302,7 @@ test("admin sees why assignment is disabled when server location storage is miss
   });
   expect((button as HTMLButtonElement).disabled).toBe(true);
   expect(
-    screen.getByText(
-      /After that, the admin can place and save house pins here without changing code/,
-    ),
+    screen.getByText(/Location saving is unavailable on this server/),
   ).toBeTruthy();
 });
 
@@ -323,7 +321,7 @@ test("outdated backend shows recovery instructions and retry loads the map", asy
   page("/gis");
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
-    expect.stringContaining("Restart the backend"),
+    expect.stringContaining("The map service is unavailable"),
   );
   expect(screen.queryByText("Loading map configuration…")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Retry map" }));

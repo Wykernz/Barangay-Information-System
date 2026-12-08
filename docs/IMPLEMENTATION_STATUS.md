@@ -1,3 +1,21 @@
+# GIS workspace visual redesign checkpoint (2026-12-08)
+
+Frontend-only redesign: compact header and four loaded-data cards, one responsive
+property directory/map/details workspace, visible authorized property actions,
+expandable reports/display options and numbered touch field capture with a
+collapsible fallback preview. The sidebar opens the property workspace; existing
+household deep links remain available. See [GIS_WORKSPACE_REDESIGN.md](GIS_WORKSPACE_REDESIGN.md).
+
+Completion: **76% rounded (76.25%, 30.5/40), previous 76.25%, change 0 points**
+for the ten-phase offline-first scope. No additional acceptance credit claimed.
+Final frontend suite: **309/309 tests, 57 files**, single worker, 80.77s.
+TypeScript and runner-loader production build pass; existing >500 kB bundle
+warning remains. Changed-source Prettier check passes. All four final Chromium modes passed; responsive/property/offline geographic checks
+cover seven widths (320-1440px) without document overflow. Screenshots and
+remaining limitations are recorded in the redesign handoff. No backend changes.
+Official boundary, authoritative validation/native GIS and physical Android/iOS
+acceptance remain pending. No merge or push.
+
 # GIS frontend finalization checkpoint (2026-12-08)
 
 Frontend-only work on feature/gis-interface-finalization; see

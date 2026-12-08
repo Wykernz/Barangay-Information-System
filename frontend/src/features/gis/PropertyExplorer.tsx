@@ -553,14 +553,14 @@ export default function PropertyExplorer() {
     ["Physical properties", summary.total],
     ["Geotagged properties", summary.recorded],
     ["Without recorded locations", summary.unmapped],
-    ["Verified locations", summary.verified],
-    ["Unverified locations", summary.pending],
     [
       "Geographic coverage",
       summary.recordedPercent === null ? null : summary.recordedPercent + "%",
     ],
   ];
   const additionalMetrics = [
+    ["Verified locations", summary.verified],
+    ["Unverified locations", summary.pending],
     ["Active properties", summary.active],
     ["Linked households", summary.households],
     ["Without household links", summary.withoutHousehold],
@@ -572,25 +572,30 @@ export default function PropertyExplorer() {
   ];
   return (
     <div className="property-explorer">
-      <div className="page-heading">
+      <header className="gis-command-header">
         <div>
-          <p className="eyebrow">GEOGRAPHIC INFORMATION</p>
-          <h1>Geographic Information System</h1>
-          <p>
-            Barangay Payahan, Calbayog City, Samar. Physical properties and
-            linked records.
-          </p>
+          <p className="eyebrow">BARANGAY PAYAHAN / GEOGRAPHIC INFORMATION</p>
+          <h1>Property workspace</h1>
+          <span className="muted">Calbayog City, Samar</span>
         </div>
-        <Link to="/gis">Household map and location entry</Link>
-      </div>
-      <p role="status">
-        {online
-          ? "Browser online. Database reachability is checked when loading or saving."
-          : "Browser offline. Street tiles unavailable. Use prepared records for offline capture."}
-      </p>
-      <button onClick={() => setRefresh((v) => v + 1)}>
-        Refresh properties
-      </button>
+        <div className="gis-header-actions">
+          <span className="gis-connection" role="status">
+            {online
+              ? "Browser online / server checked on request"
+              : "Offline / prepared capture available"}
+          </span>
+          <button
+            className="secondary"
+            onClick={() => setRefresh((v) => v + 1)}
+          >
+            Refresh properties
+          </button>
+          <Link to="/field" className="gis-action-link">
+            Field workspace
+          </Link>
+          <Link to="/gis">Household map</Link>
+        </div>
+      </header>
       {error ? (
         <p role="alert">{error}</p>
       ) : !data ? (
@@ -608,776 +613,846 @@ export default function PropertyExplorer() {
               </div>
             ))}
           </section>
-          <details className="panel">
-            <summary>Additional property and mapping counts</summary>
-            <div className="property-metrics">
-              {additionalMetrics.map(([label, value]) => (
-                <div key={String(label)}>
-                  <span>{label}</span>
-                  <strong>{value ?? "Unavailable"}</strong>
-                </div>
-              ))}
-            </div>
-          </details>
-          <p className="muted">
-            Geographic coverage counts properties with any current recorded
-            location divided by all loaded physical properties. Rejected,
-            invalid and conflicting records are included in coverage and require
-            review; they have no map marker. Verified and unverified counts
-            describe usable locations only.
-          </p>
-          <p>
-            Mapping completion:{" "}
-            {summary.percent === null ? "Unavailable" : `${summary.percent}%`}.
-            Summary covers all loaded database properties; filters affect only
-            the map and directory.
-          </p>
-          {!data.configuration.gis_enabled && (
-            <p role="status">
-              GIS storage is disabled. Location coverage and verification counts
-              are unknown.
+          {(!data.configuration.gis_enabled || data.locationError) && (
+            <p className="gis-availability" role="status">
+              Location service unavailable. Property records remain available;
+              location coverage is unknown.
             </p>
           )}
-          <p className="muted">
-            Loaded {loadedAt} (Asia/Manila). Counts describe this loaded view;
-            refresh to check for changes.
-          </p>
-          {data.configuration.gis_enabled && (
-            <section className="panel" aria-label="Database property coverage">
-              <h2>Database property coverage</h2>
-              {serverSummary ? (
-                <>
-                  <p>
-                    {serverSummary.mapped} of {serverSummary.total} physical
-                    properties mapped (
-                    {serverSummary.mapping_percent === null
-                      ? "Unavailable"
-                      : `${serverSummary.mapping_percent}%`}
-                    ); {serverSummary.review} need location review.
-                  </p>
-                  <p className="muted">
-                    Other current states: {serverSummary.unmapped} unmapped,{" "}
-                    {serverSummary.verified} verified, {serverSummary.pending}{" "}
-                    pending, and {serverSummary.rejected} rejected. Counts share
-                    one database query and may differ from the loaded view above
-                    if records changed during loading.
-                  </p>
-                </>
-              ) : serverSummaryError ? (
-                <p role="status">
-                  Database coverage is unavailable. Check read permissions or
-                  connection; loaded property records remain available above.
-                </p>
-              ) : (
-                <p role="status">Loading database coverage…</p>
-              )}
-            </section>
+          {boundaryError && (
+            <p className="gis-availability" role="status">
+              {boundaryError}
+            </p>
           )}
-          {data.configuration.gis_enabled && (
-            <details
-              className="panel"
-              aria-label="Recorded GIS registry breakdown"
+          <div className="gis-working-grid">
+            <section
+              className="panel property-filters"
+              aria-label="Property filters"
             >
-              <summary>Recorded registry breakdown</summary>
-              <p className="muted">
-                Counts use each record's stored classification or purok label,
-                including Not recorded. They do not classify boundaries or share
-                one database snapshot. Property counts include all housing
-                units; household and family counts use active records, and
-                resident counts exclude archived profiles.
-              </p>
-              {registryBreakdown ? (
-                <>
-                  <CountBreakdown
-                    title="Property classifications"
-                    rows={registryBreakdown.property_types}
-                  />
-                  <CountBreakdown
-                    title="Properties by recorded purok"
-                    rows={registryBreakdown.property_puroks}
-                  />
-                  <CountBreakdown
-                    title="Households by recorded purok"
-                    rows={registryBreakdown.household_puroks}
-                  />
-                  <CountBreakdown
-                    title="Families by recorded household purok"
-                    rows={registryBreakdown.family_puroks}
-                  />
-                  <CountBreakdown
-                    title="Resident profiles by recorded purok"
-                    rows={registryBreakdown.resident_puroks}
-                  />
-                </>
-              ) : registryBreakdownError ? (
-                <p role="status">
-                  Registry breakdown unavailable. Check permissions or
-                  connection; no counts were inferred.
-                </p>
-              ) : (
-                <p role="status">Loading recorded registry breakdown...</p>
-              )}
-            </details>
-          )}
-          {data.locationError && (
-            <p role="alert">
-              Location revisions could not be read. Coverage is unknown; no
-              cached or sample locations are substituted.
-            </p>
-          )}
-          {data.households.some((h) => h.occupancy_conflict) && (
-            <p role="status">
-              Some households have conflicting housing assignments. Review them
-              in the household registry; no property link was inferred.
-            </p>
-          )}
-          <details className="panel">
-            <summary>Stored property types · loaded view</summary>
-            {Object.keys(summary.types).length ? (
-              <dl>
-                {Object.entries(summary.types).map(([label, count]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{count}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p>No property types recorded in this view.</p>
-            )}
-          </details>
-          <details className="panel">
-            <summary>Unavailable geographic datasets and metrics</summary>
-            <p>
-              Official purok boundaries, building footprints, road layers,
-              outside/near-boundary counts and geofence-derived statistics are
-              unavailable until reviewed data and authoritative spatial
-              validation exist. The recorded-purok counts above are labels in
-              staff records, not polygon classifications.
-            </p>
-            <p>
-              Official area:{" "}
-              {boundary?.metadata.official_area_m2 ?? "Not recorded"} m².
-              Calculated area:{" "}
-              {boundary?.metadata.calculated_area_m2 ?? "Not recorded"} m².
-              Calculated perimeter:{" "}
-              {boundary?.metadata.calculated_perimeter_m ?? "Not recorded"} m.
-            </p>
-          </details>
-          <section
-            className="panel property-filters"
-            aria-label="Property filters"
-          >
-            <label>
-              Search properties
-              <input
-                value={filters.search}
-                onChange={(e) =>
-                  setFilters({ ...filters, search: e.target.value })
-                }
-                placeholder="Reference, label, house number or linked household"
-              />
-            </label>
-            <label>
-              Property status
-              <select
-                value={filters.status}
-                onChange={(e) =>
-                  setFilters({ ...filters, status: e.target.value })
-                }
-              >
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </label>
-            <label>
-              Property classification
-              <select
-                value={filters.type}
-                onChange={(e) =>
-                  setFilters({ ...filters, type: e.target.value })
-                }
-              >
-                <option value="all">All classifications</option>
-                {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Location status
-              <select
-                value={filters.location}
-                onChange={(e) =>
-                  setFilters({ ...filters, location: e.target.value })
-                }
-              >
-                {[
-                  "all",
-                  "mapped",
-                  "unmapped",
-                  "verified",
-                  "unverified",
-                  "rejected",
-                  "conflict",
-                  "invalid",
-                  "unknown",
-                ].map((value) => (
-                  <option key={value} value={value}>
-                    {value === "all" ? "All locations" : value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Household links
-              <select
-                value={filters.linked}
-                onChange={(e) =>
-                  setFilters({ ...filters, linked: e.target.value })
-                }
-              >
-                <option value="all">All properties</option>
-                <option value="linked">With household links</option>
-                <option value="unlinked">Without household links</option>
-              </select>
-            </label>
-          </section>
-          <p className="muted">
-            Search uses recorded property and household references and labels.
-            Household-head search is unavailable from this API.
-          </p>
-          {boundaryError && <p role="status">{boundaryError}</p>}
-          {boundary && (
-            <p>
-              {boundaryLabel(boundary.metadata)} ·{" "}
-              {boundary.metadata.boundary_version}. Shading is visual context,
-              not geofence validation.
-            </p>
-          )}
-          <div ref={container} className="property-map-workspace">
-            <div className="toolbar property-map-toolbar">
               <label>
+                Search properties
                 <input
-                  type="checkbox"
-                  checked={streetVisible}
-                  onChange={(event) => {
-                    setStreetVisible(event.target.checked);
-                    setTileError(false);
-                  }}
+                  value={filters.search}
+                  onChange={(e) =>
+                    setFilters({ ...filters, search: e.target.value })
+                  }
+                  placeholder="Reference, label, house number or linked household"
                 />
-                Online street map
               </label>
               <label>
-                Recorded property purok
+                Property status
                 <select
-                  value={filters.purok}
+                  value={filters.status}
                   onChange={(e) =>
-                    setFilters({ ...filters, purok: e.target.value })
+                    setFilters({ ...filters, status: e.target.value })
                   }
                 >
-                  <option value="all">All recorded puroks</option>
-                  {[
-                    ...new Set(
-                      properties.map(
-                        (row) => row.purok_sitio?.trim() || "Not recorded",
-                      ),
-                    ),
-                  ]
-                    .sort((a, b) => a.localeCompare(b))
-                    .map((label) => (
-                      <option key={label} value={label}>
-                        {label}
-                      </option>
-                    ))}
+                  <option value="all">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
                 </select>
               </label>
-              <button
-                onClick={() => {
-                  if (map && boundary)
-                    map.fitBounds(L.geoJSON(boundary).getBounds(), {
-                      padding: [24, 24],
-                      maxZoom: 18,
-                    });
-                }}
-                disabled={!boundary}
-              >
-                Fit boundary
-              </button>
-              <button onClick={() => void fullscreen()}>
-                Toggle fullscreen
-              </button>
-              <button onClick={showPosition} disabled={!map}>
-                Show my position · view only
-              </button>
               <label>
-                <input
-                  type="checkbox"
-                  checked={clusters}
-                  onChange={(e) => setClusters(e.target.checked)}
-                />{" "}
-                Group nearby markers
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={mask && Boolean(boundary)}
-                  disabled={!boundary}
-                  onChange={(e) => setMask(e.target.checked)}
-                />{" "}
-                Shade outside displayed boundary
-              </label>
-            </div>
-            <GeographicMap
-              configuration={data.configuration}
-              provider={
-                streetVisible
-                  ? data.configuration.providers.find(
-                      (p) =>
-                        p.id === "street" &&
-                        !p.engine &&
-                        p.available !== false &&
-                        p.url ===
-                          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                    )
-                  : undefined
-              }
-              households={emptyHouseholds}
-              selected={undefined}
-              draft={draft}
-              draftAccuracyM={
-                collectionMethod === "Browser device position" &&
-                accuracy !== ""
-                  ? Number(accuracy)
-                  : null
-              }
-              editing={editing}
-              boundary={boundary}
-              onSelect={ignore}
-              onPosition={(position) => {
-                positionRequest.current++;
-                setGpsStatus("");
-                setAccuracy("");
-                setCollectionMethod("Staff map selection");
-                setLatitudeInput(String(position.latitude));
-                setLongitudeInput(String(position.longitude));
-                setCoordinateError("");
-                if (source === "Browser device position") setSource("");
-                setDraft(position);
-              }}
-              onTileError={() => setTileError(true)}
-              onMapReady={setMap}
-              renderOverlay={render}
-              mapLabel="Barangay Payahan property map"
-            />
-            <p className="property-legend">
-              Legend: teal = verified location; amber = unverified location;
-              blue = selected; numbered circle = grouped properties. Unmapped,
-              rejected, invalid or unknown locations have no marker. Group
-              centers are navigation aids, not property coordinates.
-            </p>
-            {tileError && (
-              <p role="alert">
-                OpenStreetMap tiles are unavailable. Turn off Online street map
-                to use the boundary alone; coordinates and property records
-                remain available.
-              </p>
-            )}
-            {fullscreenError && <p role="status">{fullscreenError}</p>}
-            {positionStatus && <p role="status">{positionStatus}</p>}
-          </div>
-          <div className="property-directory-layout">
-            <section className="panel">
-              <h2>Property directory ({visible.length})</h2>
-              {visible.length ? (
-                <ul className="property-directory">
-                  {visible.map((p) => (
-                    <li key={p.id}>
-                      <button
-                        onClick={() => select(p.id)}
-                        aria-pressed={p.id === selectedId}
-                      >
-                        {p.label} · {p.reference}
-                      </button>
-                      <span>
-                        {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
-                        {p.locationState} · {p.households.length} household
-                        links
-                      </span>
-                    </li>
+                Property classification
+                <select
+                  value={filters.type}
+                  onChange={(e) =>
+                    setFilters({ ...filters, type: e.target.value })
+                  }
+                >
+                  <option value="all">All classifications</option>
+                  {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
                   ))}
-                </ul>
-              ) : (
-                <p>No properties match these filters.</p>
-              )}
+                </select>
+              </label>
+              <label>
+                Location status
+                <select
+                  value={filters.location}
+                  onChange={(e) =>
+                    setFilters({ ...filters, location: e.target.value })
+                  }
+                >
+                  {[
+                    "all",
+                    "mapped",
+                    "unmapped",
+                    "verified",
+                    "unverified",
+                    "rejected",
+                    "conflict",
+                    "invalid",
+                    "unknown",
+                  ].map((value) => (
+                    <option key={value} value={value}>
+                      {value === "all" ? "All locations" : value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Household links
+                <select
+                  value={filters.linked}
+                  onChange={(e) =>
+                    setFilters({ ...filters, linked: e.target.value })
+                  }
+                >
+                  <option value="all">All properties</option>
+                  <option value="linked">With household links</option>
+                  <option value="unlinked">Without household links</option>
+                </select>
+              </label>
             </section>
-            <section className="panel" aria-label="Selected physical property">
-              <h2>{selected?.label ?? "Select a physical property"}</h2>
-              {selected ? (
-                <>
-                  <p>
-                    {selected.reference} ·{" "}
-                    {selected.is_active ? "Active" : "Inactive"}
-                  </p>
-                  <p>House number: {selected.house_number || "Not recorded"}</p>
-                  <p>Address: {selected.address_text || "Not recorded"}</p>
-                  <p>
-                    Recorded purok: {selected.purok_sitio || "Not recorded"}
-                  </p>
-                  <p>
-                    Classification:{" "}
-                    {PROPERTY_TYPES[selected.property_type] ?? "Not recorded"}
-                  </p>
-                  <p>Location: {selected.locationState}</p>
-                  <GeographicValidationStatus />
-                  {selected.location && (
+            <div ref={container} className="property-map-workspace">
+              <div className="toolbar property-map-toolbar">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={streetVisible}
+                    onChange={(event) => {
+                      setStreetVisible(event.target.checked);
+                      setTileError(false);
+                    }}
+                  />
+                  Online street map
+                </label>
+                <label>
+                  Recorded property purok
+                  <select
+                    value={filters.purok}
+                    onChange={(e) =>
+                      setFilters({ ...filters, purok: e.target.value })
+                    }
+                  >
+                    <option value="all">All recorded puroks</option>
+                    {[
+                      ...new Set(
+                        properties.map(
+                          (row) => row.purok_sitio?.trim() || "Not recorded",
+                        ),
+                      ),
+                    ]
+                      .sort((a, b) => a.localeCompare(b))
+                      .map((label) => (
+                        <option key={label} value={label}>
+                          {label}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <button
+                  onClick={() => {
+                    if (map && boundary)
+                      map.fitBounds(L.geoJSON(boundary).getBounds(), {
+                        padding: [24, 24],
+                        maxZoom: 18,
+                      });
+                  }}
+                  disabled={!boundary}
+                >
+                  Fit to barangay
+                </button>
+                <button onClick={() => void fullscreen()}>
+                  Toggle fullscreen
+                </button>
+                <button onClick={showPosition} disabled={!map}>
+                  Show my position · view only
+                </button>
+                <details className="map-display-options">
+                  <summary>Map display options</summary>{" "}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={clusters}
+                      onChange={(e) => setClusters(e.target.checked)}
+                    />{" "}
+                    Group nearby markers
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={mask && Boolean(boundary)}
+                      disabled={!boundary}
+                      onChange={(e) => setMask(e.target.checked)}
+                    />{" "}
+                    Shade outside displayed boundary
+                  </label>
+                </details>
+              </div>
+              <GeographicMap
+                configuration={data.configuration}
+                provider={
+                  streetVisible
+                    ? data.configuration.providers.find(
+                        (p) =>
+                          p.id === "street" &&
+                          !p.engine &&
+                          p.available !== false &&
+                          p.url ===
+                            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                      )
+                    : undefined
+                }
+                households={emptyHouseholds}
+                selected={undefined}
+                draft={draft}
+                draftAccuracyM={
+                  collectionMethod === "Browser device position" &&
+                  accuracy !== ""
+                    ? Number(accuracy)
+                    : null
+                }
+                editing={editing}
+                boundary={boundary}
+                onSelect={ignore}
+                onPosition={(position) => {
+                  positionRequest.current++;
+                  setGpsStatus("");
+                  setAccuracy("");
+                  setCollectionMethod("Staff map selection");
+                  setLatitudeInput(String(position.latitude));
+                  setLongitudeInput(String(position.longitude));
+                  setCoordinateError("");
+                  if (source === "Browser device position") setSource("");
+                  setDraft(position);
+                }}
+                onTileError={() => setTileError(true)}
+                onMapReady={setMap}
+                renderOverlay={render}
+                mapLabel="Barangay Payahan property map"
+              />
+              <p className="property-legend">
+                <span>
+                  <i className="legend-dot verified" />
+                  Verified
+                </span>
+                <span>
+                  <i className="legend-dot pending" />
+                  Unverified
+                </span>
+                <span>
+                  <i className="legend-dot selected" />
+                  Selected
+                </span>
+                <span>Grouped properties</span>
+                <small>
+                  No marker: unmapped or unusable location. Groups are
+                  navigation aids.
+                </small>
+              </p>
+              <p className="map-boundary-note">
+                &copy;{" "}
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  OpenStreetMap contributors
+                </a>{" "}
+                / Online street basemap
+              </p>
+              {boundary && (
+                <p className="map-boundary-note">
+                  {boundaryLabel(boundary.metadata)} /{" "}
+                  {boundary.metadata.boundary_version} / Indicative only, not
+                  geographic validation.
+                </p>
+              )}
+              {tileError && (
+                <p role="alert">
+                  OpenStreetMap tiles are unavailable. Turn off Online street
+                  map to use the boundary alone; coordinates and property
+                  records remain available.
+                </p>
+              )}
+              {fullscreenError && <p role="status">{fullscreenError}</p>}
+              {positionStatus && <p role="status">{positionStatus}</p>}
+            </div>
+            <div className="property-directory-layout">
+              <section className="panel">
+                <h2>Property directory ({visible.length})</h2>
+                {visible.length ? (
+                  <ul className="property-directory">
+                    {visible.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          onClick={() => select(p.id)}
+                          aria-pressed={p.id === selectedId}
+                          aria-label={`${p.reference} ${p.label}`}
+                        >
+                          <strong>{p.reference}</strong>
+                          <span>{p.label}</span>
+                        </button>
+                        <span>
+                          {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
+                          {p.locationState} /{" "}
+                          {p.location?.verification_status ?? "Not verified"} /{" "}
+                          {p.households.length} household links
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No properties match these filters.</p>
+                )}
+              </section>
+              <section
+                className="panel"
+                aria-label="Selected physical property"
+              >
+                <p className="eyebrow">PROPERTY DETAILS</p>
+                <h2>{selected?.label ?? "Select a physical property"}</h2>
+                {selected ? (
+                  <>
                     <p>
-                      {selected.location.latitude},{" "}
-                      {selected.location.longitude} · {selected.location.source}{" "}
-                      · Accuracy{" "}
-                      {selected.location.accuracy_m ?? "not recorded"} m
+                      {selected.reference} ·{" "}
+                      {selected.is_active ? "Active" : "Inactive"}
                     </p>
-                  )}
-                  {selectedRevision && (
-                    <dl className="property-record-metadata">
-                      <div>
-                        <dt>Collection method</dt>
-                        <dd>
-                          {selectedRevision.collection_method || "Not recorded"}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Recorded date</dt>
-                        <dd>{selectedRevision.created_at}</dd>
-                      </div>
-                      <div>
-                        <dt>Staff verification</dt>
-                        <dd>{selectedRevision.verification_status}</dd>
-                      </div>
-                      <div>
-                        <dt>Recorded by</dt>
-                        <dd>Unavailable from the current API</dd>
-                      </div>
-                    </dl>
-                  )}
-                  {!visible.some((p) => p.id === selected.id) && (
-                    <p>This selection is hidden by the current filters.</p>
-                  )}
-                  <Link to={`/housing/${selected.id}`}>
-                    Open housing unit record
-                  </Link>
-                  {saveError && <p role="alert">{saveError}</p>}
-                  {saveMessage && <p role="status">{saveMessage}</p>}
-                  {conflictReview && (
-                    <section
-                      className="panel"
-                      aria-label="Location conflict review"
+                    <Link
+                      className="gis-property-link"
+                      to={`/housing/${selected.id}`}
                     >
-                      <h3>Review changed location</h3>
-                      {verificationConflictRevision ? (
-                        <p>
-                          Attempted verification of revision:{" "}
-                          {verificationConflictRevision}
-                        </p>
-                      ) : (
-                        <p>
-                          Proposed house point:{" "}
-                          {draft
-                            ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
-                            : "Unavailable"}
-                        </p>
-                      )}
-                      {conflictReview.state === "unavailable" ? (
-                        <p>
-                          Current database location could not be read. Check
-                          permissions and connection before retrying.
-                        </p>
-                      ) : conflictReview.snapshot.count > 1 ? (
-                        <p>
-                          Multiple current revisions need administrator review.
-                          No revision was selected for retry.
-                        </p>
-                      ) : conflictReview.snapshot.revision ? (
-                        <p>
-                          Current database point:{" "}
-                          {revisionCoordinates(
-                            conflictReview.snapshot.revision,
-                          )}{" "}
-                          · {conflictReview.snapshot.revision.source} ·{" "}
-                          {conflictReview.snapshot.revision.verification_status}
-                        </p>
-                      ) : (
-                        <p>
-                          No current database point was returned. Refresh before
-                          starting a new correction.
-                        </p>
-                      )}
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => {
-                          setConflictReview(null);
-                          setVerificationConflictRevision(null);
-                          setSaveError("");
-                          setEditing(false);
-                          setDraft(null);
-                          setRefresh((value) => value + 1);
-                        }}
-                      >
-                        {verificationConflictRevision
-                          ? "Refresh property after conflict"
-                          : "Discard draft and refresh property"}
-                      </button>
-                    </section>
-                  )}
-                  {data.configuration.can_edit_properties &&
-                    selected.is_active &&
-                    ["mapped", "unmapped", "rejected", "invalid"].includes(
-                      selected.locationState,
-                    ) && (
-                      <div className="property-location-editor">
-                        {!editing ? (
-                          <button
-                            disabled={saving}
-                            onClick={() => {
-                              positionRequest.current++;
-                              setCollectionMethod("Staff map selection");
-                              setLatitudeInput(
-                                selected.location
-                                  ? String(selected.location.latitude)
-                                  : "",
-                              );
-                              setLongitudeInput(
-                                selected.location
-                                  ? String(selected.location.longitude)
-                                  : "",
-                              );
-                              setCoordinateError("");
-                              setDraft(
-                                selected.location
-                                  ? {
-                                      latitude: selected.location.latitude,
-                                      longitude: selected.location.longitude,
-                                    }
-                                  : null,
-                              );
-                              setSaveError("");
-                              setEditing(true);
-                            }}
-                          >
-                            {selected.currentRevisionId
-                              ? "Correct property location"
-                              : "Map property location"}
-                          </button>
-                        ) : (
-                          <div>
-                            <p>
-                              Click the map or drag the proposed point. Review
-                              the coordinates and source before saving. The
-                              displayed boundary is not a jurisdiction check.
-                            </p>
-                            <GeographicValidationStatus pending />
-                            <p>Collection method: {collectionMethod}</p>
-                            <p>
-                              Proposed coordinates:{" "}
-                              {draft
-                                ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
-                                : "Choose a point on the map"}
-                            </p>
-                            <p>
-                              Place the pin at the house, or enter its known
-                              WGS84 coordinates and preview the point before
-                              saving.
-                            </p>
-                            <label>
-                              House latitude
-                              <input
-                                type="number"
-                                min="-90"
-                                max="90"
-                                step="any"
-                                value={latitudeInput}
-                                onChange={(event) =>
-                                  setLatitudeInput(event.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              House longitude
-                              <input
-                                type="number"
-                                min="-180"
-                                max="180"
-                                step="any"
-                                value={longitudeInput}
-                                onChange={(event) =>
-                                  setLongitudeInput(event.target.value)
-                                }
-                              />
-                            </label>
+                      View Property
+                    </Link>
+                    {data.configuration.can_edit_properties &&
+                      selected.is_active &&
+                      ["mapped", "unmapped", "rejected", "invalid"].includes(
+                        selected.locationState,
+                      ) && (
+                        <div className="property-location-editor">
+                          {!editing ? (
                             <button
-                              type="button"
-                              className="secondary"
-                              onClick={previewCoordinates}
                               disabled={saving}
+                              onClick={() => {
+                                positionRequest.current++;
+                                setCollectionMethod("Staff map selection");
+                                setLatitudeInput(
+                                  selected.location
+                                    ? String(selected.location.latitude)
+                                    : "",
+                                );
+                                setLongitudeInput(
+                                  selected.location
+                                    ? String(selected.location.longitude)
+                                    : "",
+                                );
+                                setCoordinateError("");
+                                setDraft(
+                                  selected.location
+                                    ? {
+                                        latitude: selected.location.latitude,
+                                        longitude: selected.location.longitude,
+                                      }
+                                    : null,
+                                );
+                                setSaveError("");
+                                setEditing(true);
+                              }}
                             >
-                              Preview typed coordinates
+                              {selected.currentRevisionId
+                                ? "Update Location"
+                                : "Record Location"}
                             </button>
-                            {coordinateError && (
-                              <p role="alert">{coordinateError}</p>
-                            )}
-                            <button
-                              type="button"
-                              className="secondary"
-                              disabled={saving}
-                              onClick={useDevicePosition}
-                            >
-                              Propose device position
-                            </button>
-                            {gpsStatus && <p role="status">{gpsStatus}</p>}
-                            <label>
-                              Location source
-                              <input
-                                value={source}
-                                onChange={(event) =>
-                                  setSource(event.target.value)
-                                }
-                                maxLength={200}
-                              />
-                            </label>
-                            <label>
-                              Accuracy in meters (optional)
-                              <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={accuracy}
-                                onChange={(event) =>
-                                  setAccuracy(event.target.value)
-                                }
-                              />
-                            </label>
-                            <div className="toolbar">
-                              <button
-                                disabled={
-                                  !draftMatchesInput ||
-                                  !source.trim() ||
-                                  saving ||
-                                  Boolean(conflictReview)
-                                }
-                                onClick={() => void saveLocation()}
-                              >
-                                Save unverified location
-                              </button>
+                          ) : (
+                            <div>
+                              <p>
+                                Click the map or drag the proposed point. Review
+                                the coordinates and source before saving. The
+                                displayed boundary is not a jurisdiction check.
+                              </p>
+                              <GeographicValidationStatus pending />
+                              <p>Collection method: {collectionMethod}</p>
+                              <p>
+                                Proposed coordinates:{" "}
+                                {draft
+                                  ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
+                                  : "Choose a point on the map"}
+                              </p>
+                              <p>
+                                Place the pin at the house, or enter its known
+                                WGS84 coordinates and preview the point before
+                                saving.
+                              </p>
                               <label>
-                                Offline app PIN
+                                House latitude
                                 <input
-                                  type="password"
-                                  inputMode="numeric"
-                                  autoComplete="off"
-                                  value={queuePin}
+                                  type="number"
+                                  min="-90"
+                                  max="90"
+                                  step="any"
+                                  value={latitudeInput}
                                   onChange={(event) =>
-                                    setQueuePin(event.target.value)
+                                    setLatitudeInput(event.target.value)
                                   }
-                                  minLength={8}
-                                  maxLength={16}
+                                />
+                              </label>
+                              <label>
+                                House longitude
+                                <input
+                                  type="number"
+                                  min="-180"
+                                  max="180"
+                                  step="any"
+                                  value={longitudeInput}
+                                  onChange={(event) =>
+                                    setLongitudeInput(event.target.value)
+                                  }
                                 />
                               </label>
                               <button
                                 type="button"
                                 className="secondary"
-                                disabled={
-                                  !draftMatchesInput ||
-                                  !source.trim() ||
-                                  queuePin.length < 8 ||
-                                  saving ||
-                                  Boolean(conflictReview)
-                                }
-                                onClick={() => void saveForUpload()}
+                                onClick={previewCoordinates}
+                                disabled={saving}
                               >
-                                Queue encrypted location
+                                Preview typed coordinates
                               </button>
+                              {coordinateError && (
+                                <p role="alert">{coordinateError}</p>
+                              )}
                               <button
+                                type="button"
                                 className="secondary"
                                 disabled={saving}
-                                onClick={() => {
-                                  positionRequest.current++;
-                                  if (conflictReview)
-                                    setRefresh((value) => value + 1);
-                                  setConflictReview(null);
-                                  setVerificationConflictRevision(null);
-                                  setSaveError("");
-                                  setGpsStatus("");
-                                  setEditing(false);
-                                  setDraft(null);
-                                  setSource("");
-                                  setAccuracy("");
-                                  setCollectionMethod("Staff map selection");
-                                  setLatitudeInput("");
-                                  setLongitudeInput("");
-                                  setCoordinateError("");
-                                }}
+                                onClick={useDevicePosition}
                               >
-                                Cancel
+                                Propose device position
                               </button>
+                              {gpsStatus && <p role="status">{gpsStatus}</p>}
+                              <label>
+                                Location source
+                                <input
+                                  value={source}
+                                  onChange={(event) =>
+                                    setSource(event.target.value)
+                                  }
+                                  maxLength={200}
+                                />
+                              </label>
+                              <label>
+                                Accuracy in meters (optional)
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={accuracy}
+                                  onChange={(event) =>
+                                    setAccuracy(event.target.value)
+                                  }
+                                />
+                              </label>
+                              <div className="toolbar">
+                                <button
+                                  disabled={
+                                    !draftMatchesInput ||
+                                    !source.trim() ||
+                                    saving ||
+                                    Boolean(conflictReview)
+                                  }
+                                  onClick={() => void saveLocation()}
+                                >
+                                  Save unverified location
+                                </button>
+                                <label>
+                                  Offline app PIN
+                                  <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    value={queuePin}
+                                    onChange={(event) =>
+                                      setQueuePin(event.target.value)
+                                    }
+                                    minLength={8}
+                                    maxLength={16}
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  className="secondary"
+                                  disabled={
+                                    !draftMatchesInput ||
+                                    !source.trim() ||
+                                    queuePin.length < 8 ||
+                                    saving ||
+                                    Boolean(conflictReview)
+                                  }
+                                  onClick={() => void saveForUpload()}
+                                >
+                                  Queue encrypted location
+                                </button>
+                                <button
+                                  className="secondary"
+                                  disabled={saving}
+                                  onClick={() => {
+                                    positionRequest.current++;
+                                    if (conflictReview)
+                                      setRefresh((value) => value + 1);
+                                    setConflictReview(null);
+                                    setVerificationConflictRevision(null);
+                                    setSaveError("");
+                                    setGpsStatus("");
+                                    setEditing(false);
+                                    setDraft(null);
+                                    setSource("");
+                                    setAccuracy("");
+                                    setCollectionMethod("Staff map selection");
+                                    setLatitudeInput("");
+                                    setLongitudeInput("");
+                                    setCoordinateError("");
+                                  }}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                        {selected.location?.verification_status ===
-                          "unverified" &&
-                          !editing && (
-                            <button
-                              disabled={saving || Boolean(conflictReview)}
-                              onClick={() => void verifyLocation()}
-                            >
-                              Verify current location
-                            </button>
                           )}
-                      </div>
+                          {selected.location?.verification_status ===
+                            "unverified" &&
+                            !editing && (
+                              <button
+                                disabled={saving || Boolean(conflictReview)}
+                                onClick={() => void verifyLocation()}
+                              >
+                                Verify current location
+                              </button>
+                            )}
+                        </div>
+                      )}
+                    <p>
+                      House number: {selected.house_number || "Not recorded"}
+                    </p>
+                    <p>Address: {selected.address_text || "Not recorded"}</p>
+                    <p>
+                      Recorded purok: {selected.purok_sitio || "Not recorded"}
+                    </p>
+                    <p>
+                      Classification:{" "}
+                      {PROPERTY_TYPES[selected.property_type] ?? "Not recorded"}
+                    </p>
+                    <p>Location: {selected.locationState}</p>
+                    <GeographicValidationStatus />
+                    {selected.location && (
+                      <p>
+                        {selected.location.latitude},{" "}
+                        {selected.location.longitude} ·{" "}
+                        {selected.location.source} · Accuracy{" "}
+                        {selected.location.accuracy_m ?? "not recorded"} m
+                      </p>
                     )}
-                  <PropertyRelations
-                    key={selected.id}
-                    households={selected.households}
-                  />
-                  {data.configuration.gis_enabled &&
-                    data.locations !== null && (
-                      <PropertyLocationHistory
-                        key={`${selected.id}-${refresh}`}
-                        propertyId={selected.id}
-                      />
+                    {selectedRevision && (
+                      <dl className="property-record-metadata">
+                        <div>
+                          <dt>Collection method</dt>
+                          <dd>
+                            {selectedRevision.collection_method ||
+                              "Not recorded"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Recorded date</dt>
+                          <dd>{selectedRevision.created_at}</dd>
+                        </div>
+                        <div>
+                          <dt>Staff verification</dt>
+                          <dd>{selectedRevision.verification_status}</dd>
+                        </div>
+                        <div>
+                          <dt>Recorded by</dt>
+                          <dd>Unavailable from the current API</dd>
+                        </div>
+                      </dl>
                     )}
-                </>
-              ) : (
-                <p>
-                  Choose a marker or a directory entry. Properties without
-                  coordinates remain available in the directory.
-                </p>
-              )}
-              {selectedId && !selected && (
-                <p role="status">
-                  The requested property is not present in the authorized
-                  directory.
-                </p>
-              )}
-              {clusterIds.length > 0 && (
-                <>
-                  <h3>Selected marker group</h3>
-                  <ul>
-                    {clusterIds.map((id) => (
-                      <li key={id}>
-                        <button onClick={() => select(id)}>
-                          {properties.find((p) => p.id === id)?.label ?? id}
+                    {!visible.some((p) => p.id === selected.id) && (
+                      <p>This selection is hidden by the current filters.</p>
+                    )}
+                    {saveError && <p role="alert">{saveError}</p>}
+                    {saveMessage && <p role="status">{saveMessage}</p>}
+                    {conflictReview && (
+                      <section
+                        className="panel"
+                        aria-label="Location conflict review"
+                      >
+                        <h3>Review changed location</h3>
+                        {verificationConflictRevision ? (
+                          <p>
+                            Attempted verification of revision:{" "}
+                            {verificationConflictRevision}
+                          </p>
+                        ) : (
+                          <p>
+                            Proposed house point:{" "}
+                            {draft
+                              ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
+                              : "Unavailable"}
+                          </p>
+                        )}
+                        {conflictReview.state === "unavailable" ? (
+                          <p>
+                            Current database location could not be read. Check
+                            permissions and connection before retrying.
+                          </p>
+                        ) : conflictReview.snapshot.count > 1 ? (
+                          <p>
+                            Multiple current revisions need administrator
+                            review. No revision was selected for retry.
+                          </p>
+                        ) : conflictReview.snapshot.revision ? (
+                          <p>
+                            Current database point:{" "}
+                            {revisionCoordinates(
+                              conflictReview.snapshot.revision,
+                            )}{" "}
+                            · {conflictReview.snapshot.revision.source} ·{" "}
+                            {
+                              conflictReview.snapshot.revision
+                                .verification_status
+                            }
+                          </p>
+                        ) : (
+                          <p>
+                            No current database point was returned. Refresh
+                            before starting a new correction.
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => {
+                            setConflictReview(null);
+                            setVerificationConflictRevision(null);
+                            setSaveError("");
+                            setEditing(false);
+                            setDraft(null);
+                            setRefresh((value) => value + 1);
+                          }}
+                        >
+                          {verificationConflictRevision
+                            ? "Refresh property after conflict"
+                            : "Discard draft and refresh property"}
                         </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
+                      </section>
+                    )}
+                    <PropertyRelations
+                      key={selected.id}
+                      households={selected.households}
+                    />
+                    {data.configuration.gis_enabled &&
+                      data.locations !== null && (
+                        <PropertyLocationHistory
+                          key={`${selected.id}-${refresh}`}
+                          propertyId={selected.id}
+                        />
+                      )}
+                  </>
+                ) : (
+                  <p>
+                    Choose a marker or a directory entry. Properties without
+                    coordinates remain available in the directory.
+                  </p>
+                )}
+                {selectedId && !selected && (
+                  <p role="status">
+                    The requested property is not present in the authorized
+                    directory.
+                  </p>
+                )}
+                {clusterIds.length > 0 && (
+                  <>
+                    <h3>Selected marker group</h3>
+                    <ul>
+                      {clusterIds.map((id) => (
+                        <li key={id}>
+                          <button onClick={() => select(id)}>
+                            {properties.find((p) => p.id === id)?.label ?? id}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
+            </div>
           </div>
+          <details className="gis-supporting-reports">
+            <summary>
+              Coverage details, data availability &amp; registry reports
+            </summary>{" "}
+            <p className="muted">
+              Search uses recorded property and household references and labels.
+              Household-head search is unavailable from this API.
+            </p>
+            {boundary && (
+              <p>
+                {boundaryLabel(boundary.metadata)} ·{" "}
+                {boundary.metadata.boundary_version}. Shading is visual context,
+                not geofence validation.
+              </p>
+            )}
+            <details className="panel">
+              <summary>Additional property and mapping counts</summary>
+              <div className="property-metrics">
+                {additionalMetrics.map(([label, value]) => (
+                  <div key={String(label)}>
+                    <span>{label}</span>
+                    <strong>{value ?? "Unavailable"}</strong>
+                  </div>
+                ))}
+              </div>
+            </details>
+            <p className="muted">
+              Geographic coverage counts properties with any current recorded
+              location divided by all loaded physical properties. Rejected,
+              invalid and conflicting records are included in coverage and
+              require review; they have no map marker. Verified and unverified
+              counts describe usable locations only.
+            </p>
+            <p>
+              Mapping completion:{" "}
+              {summary.percent === null ? "Unavailable" : `${summary.percent}%`}
+              . Summary covers all loaded database properties; filters affect
+              only the map and directory.
+            </p>
+            {!data.configuration.gis_enabled && (
+              <p role="status">
+                GIS storage is disabled. Location coverage and verification
+                counts are unknown.
+              </p>
+            )}
+            <p className="muted">
+              Loaded {loadedAt} (Asia/Manila). Counts describe this loaded view;
+              refresh to check for changes.
+            </p>
+            {data.configuration.gis_enabled && (
+              <section
+                className="panel"
+                aria-label="Database property coverage"
+              >
+                <h2>Database property coverage</h2>
+                {serverSummary ? (
+                  <>
+                    <p>
+                      {serverSummary.mapped} of {serverSummary.total} physical
+                      properties mapped (
+                      {serverSummary.mapping_percent === null
+                        ? "Unavailable"
+                        : `${serverSummary.mapping_percent}%`}
+                      ); {serverSummary.review} need location review.
+                    </p>
+                    <p className="muted">
+                      Other current states: {serverSummary.unmapped} unmapped,{" "}
+                      {serverSummary.verified} verified, {serverSummary.pending}{" "}
+                      pending, and {serverSummary.rejected} rejected. Counts
+                      share one database query and may differ from the loaded
+                      view above if records changed during loading.
+                    </p>
+                  </>
+                ) : serverSummaryError ? (
+                  <p role="status">
+                    Database coverage is unavailable. Check read permissions or
+                    connection; loaded property records remain available above.
+                  </p>
+                ) : (
+                  <p role="status">Loading database coverage…</p>
+                )}
+              </section>
+            )}
+            {data.configuration.gis_enabled && (
+              <details
+                className="panel"
+                aria-label="Recorded GIS registry breakdown"
+              >
+                <summary>Recorded registry breakdown</summary>
+                <p className="muted">
+                  Counts use each record's stored classification or purok label,
+                  including Not recorded. They do not classify boundaries or
+                  share one database snapshot. Property counts include all
+                  housing units; household and family counts use active records,
+                  and resident counts exclude archived profiles.
+                </p>
+                {registryBreakdown ? (
+                  <>
+                    <CountBreakdown
+                      title="Property classifications"
+                      rows={registryBreakdown.property_types}
+                    />
+                    <CountBreakdown
+                      title="Properties by recorded purok"
+                      rows={registryBreakdown.property_puroks}
+                    />
+                    <CountBreakdown
+                      title="Households by recorded purok"
+                      rows={registryBreakdown.household_puroks}
+                    />
+                    <CountBreakdown
+                      title="Families by recorded household purok"
+                      rows={registryBreakdown.family_puroks}
+                    />
+                    <CountBreakdown
+                      title="Resident profiles by recorded purok"
+                      rows={registryBreakdown.resident_puroks}
+                    />
+                  </>
+                ) : registryBreakdownError ? (
+                  <p role="status">
+                    Registry breakdown unavailable. Check permissions or
+                    connection; no counts were inferred.
+                  </p>
+                ) : (
+                  <p role="status">Loading recorded registry breakdown...</p>
+                )}
+              </details>
+            )}
+            {data.locationError && (
+              <p role="alert">
+                Location revisions could not be read. Coverage is unknown; no
+                cached or sample locations are substituted.
+              </p>
+            )}
+            {data.households.some((h) => h.occupancy_conflict) && (
+              <p role="status">
+                Some households have conflicting housing assignments. Review
+                them in the household registry; no property link was inferred.
+              </p>
+            )}
+            <details className="panel">
+              <summary>Stored property types · loaded view</summary>
+              {Object.keys(summary.types).length ? (
+                <dl>
+                  {Object.entries(summary.types).map(([label, count]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{count}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p>No property types recorded in this view.</p>
+              )}
+            </details>
+            <details className="panel">
+              <summary>Unavailable geographic datasets and metrics</summary>
+              <p>
+                Official purok boundaries, building footprints, road layers,
+                outside/near-boundary counts and geofence-derived statistics are
+                unavailable until reviewed data and authoritative spatial
+                validation exist. The recorded-purok counts above are labels in
+                staff records, not polygon classifications.
+              </p>
+              <p>
+                Official area:{" "}
+                {boundary?.metadata.official_area_m2 ?? "Not recorded"} m².
+                Calculated area:{" "}
+                {boundary?.metadata.calculated_area_m2 ?? "Not recorded"} m².
+                Calculated perimeter:{" "}
+                {boundary?.metadata.calculated_perimeter_m ?? "Not recorded"} m.
+              </p>
+            </details>
+          </details>
         </>
       )}
     </div>

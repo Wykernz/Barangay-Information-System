@@ -132,7 +132,7 @@ export default function MapPage() {
             : undefined;
           setConfigurationError(
             status === 404
-              ? "The running backend does not have the GIS endpoints. Restart the backend, then retry the map."
+              ? "The map service is unavailable. Contact your administrator if retrying does not help."
               : "Cannot load the map service. Check your connection and sign-in, then retry the map.",
           );
         } else {
@@ -204,7 +204,7 @@ export default function MapPage() {
   }
   return (
     <>
-      <div className="gis-page-heading">
+      <div className="gis-page-heading gis-command-header">
         <div>
           <p className="eyebrow">GEOGRAPHIC INFORMATION</p>
           <h1>Housing map</h1>
@@ -215,7 +215,9 @@ export default function MapPage() {
             Barangay Payahan, Calbayog City, Samar · Staff housing locations
           </p>
         </div>
-        <span>Authorized staff workspace</span>
+        <Link className="gis-action-link" to="/gis/properties">
+          Property workspace
+        </Link>
       </div>
       {error && (
         <p role="alert" className="error">
@@ -324,8 +326,8 @@ export default function MapPage() {
           )}
           {!configuration.gis_enabled && (
             <p role="status">
-              Database mapping requires PostGIS, GDAL and GEOS. Locations cannot
-              be saved yet.
+              Location saving is currently unavailable. You can still browse the
+              map and records.
             </p>
           )}
           {boundary?.metadata && (
@@ -468,7 +470,7 @@ export default function MapPage() {
                         </button>
                         <p role="status">
                           {!configuration.gis_enabled
-                            ? "Location saving is not configured on this server. Complete the one-time PostGIS setup first. After that, the admin can place and save house pins here without changing code."
+                            ? "Location saving is unavailable on this server. Contact your administrator."
                             : "Your account needs location capture and correction permissions to assign this house."}
                         </p>
                       </div>

@@ -808,3 +808,7 @@ Dates must advance; same-day history rewriting is rejected. Family household lin
 are immutable; archive instead of delete. Existing households/memberships are not
 backfilled or automatically classified. New households receive an empty Family 1.
 Production real-data, privacy and unresolved head/co-head decisions remain pending.
+
+
+## 2026-12-08 GIS workspace redesign
+User authorizes frontend-only map-first desktop and touch field redesign. Preserve API, permission, revision, encrypted offline and explicit sync contracts. Loaded coverage stays distinct from server usable-location coverage. OSM only; indicative boundary remains unapproved. No backend changes, merge or push. No new domain assumptions.

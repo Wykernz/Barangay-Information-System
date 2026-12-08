@@ -383,3 +383,13 @@ appropriate test role before running the database suite. Do not point Django's
 test database at the operational database. Filtering with `-m 'not django_db'`
 does not exclude Django TestCase classes and therefore does not bypass this
 requirement. This is a test setup failure, not a passing backend suite.
+
+### GIS workspace review (2026-12-08)
+
+Open **Housing map** in the staff sidebar for the property workspace
+(`/gis/properties`). Use **Field workspace** to prepare the encrypted offline copy;
+after unlocking offline records, use **Collect house coordinates**. Local saving
+queues an unverified operation; the **Location sync** route performs explicit
+review/upload after reconnection. Existing household map deep links still work.
+See [GIS_WORKSPACE_REDESIGN.md](GIS_WORKSPACE_REDESIGN.md) for screenshot paths and
+validation limits. Do not use synthetic browser fixtures as real staff records.

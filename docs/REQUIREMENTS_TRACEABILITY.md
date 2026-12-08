@@ -520,3 +520,9 @@ empty Family 1 without backfilling existing records. See `FAMILY_REGISTRY.md`.
 Migration applied locally. Family/resident PostgreSQL rollback checks pass;
 Django checks, migration consistency, OpenAPI validation, Ruff and frontend
 TypeScript pass. Separate pytest DB setup remains blocked by CREATEDB privileges.
+
+2026-12-08 user-approved frontend GIS redesign traces GIS-002/003/004/007/008,
+PRO-004/005, IAM-003 and NFR-ACC-001. Map-first directory/map/details composition,
+four loaded-data cards, authorized action labels and touch offline capture reuse
+existing contracts. See GIS_WORKSPACE_REDESIGN.md for scope, evidence and limits.
+No backend change or additional production acceptance is claimed.

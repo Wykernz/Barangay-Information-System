@@ -397,10 +397,13 @@ try {
         `property explorer fits ${width}px`,
       );
       if (width === 1280) {
-        await evaluate("document.querySelector('.property-map-workspace').scrollIntoView()");
+        await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
         await evaluate("new Promise(done => setTimeout(done, 400))");
         const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
         await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
+      if (width >= 1280) {
+        assert.ok(await evaluate("(() => { const map = document.querySelector('.property-map-workspace').getBoundingClientRect(); const directory = document.querySelector('.property-directory').getBoundingClientRect(); const detail = document.querySelector('[aria-label=\"Selected physical property\"]').getBoundingClientRect(); return directory.right <= map.left + 2 && detail.left >= map.right - 2 && map.width > directory.width; })()"), "desktop map sits between directory and details");
       }
       const paths = await evaluate(
         "document.querySelectorAll('.property-map-workspace svg path').length",
@@ -432,6 +435,12 @@ try {
           ),
         "protected property revision history",
       );
+      if (width === 1280) {
+        await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
+        await delay(350);
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
       assert.ok(
         await evaluate(
           "document.body.textContent.includes('2 active family groups')",
@@ -507,7 +516,7 @@ try {
       );
       if (width === 390) {
         await evaluate(
-          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Correct property location').click()",
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Update Location').click()",
         );
         await evaluate(
           "const input = Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Location source')).querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Synthetic browser capture'); input.dispatchEvent(new Event('input', { bubbles: true }))",
@@ -564,7 +573,7 @@ try {
           "restored shared-property details",
         );
         await evaluate(
-          "Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Fit boundary').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Fit to barangay').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
         );
         await eventually(
           () =>
@@ -665,6 +674,9 @@ try {
         await evaluate("document.querySelector('[aria-label=\"Offline geographic map\"]').scrollIntoView()");
         const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
         await writeFile(resolve(root, ".local/gis-mobile-geotagging-390.png"), Buffer.from(shot.data, "base64"));
+        const clip = await evaluate("(() => { const r = document.querySelector('[aria-label=\"Offline house location\"]').getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, scale: 1 }; })()");
+        const fieldShot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip });
+        await writeFile(resolve(root, ".local/gis-mobile-field-workspace-390.png"), Buffer.from(fieldShot.data, "base64"));
       },
     });
 
