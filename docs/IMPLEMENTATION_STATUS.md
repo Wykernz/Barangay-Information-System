@@ -608,3 +608,23 @@ zero skips. Static GIS regression: 163 passed.
 
 The official weighted GIS upgrade completion remains 76.25%.
 No additional functional checkpoint credit is claimed.
+
+### Native geographic measurement engine — 2026-12-08
+
+Implemented the PostGIS measurement adapter for strict
+polygon containment and spheroidal boundary distance in metres.
+
+Supports Polygon and MultiPolygon geometry, interior holes,
+coordinate validation, and integration with the existing
+geographic uncertainty classifier.
+
+Acceptance:
+- Measurement tests: 20 passed.
+- Full native backend regression: 387 passed in 16.17 seconds.
+- Zero failures and zero skips.
+- Ruff and whitespace checks passed.
+- Disposable database cluster stopped successfully.
+
+The official weighted GIS upgrade completion remains 76.25%.
+Authoritative validation persistence and version revalidation
+are not yet implemented.

@@ -544,3 +544,14 @@ enabled protection triggers, and 367 passing backend tests.
 This evidence supports GIS persistence and database integrity.
 It does not establish authoritative geographic classification,
 official boundary validity, or physical-device acceptance.
+
+### Geographic measurement evidence — 2026-12-08
+
+Native PostGIS measurement adapter implemented and tested.
+Twenty measurement tests and 387 full backend tests passed.
+
+This provides partial implementation evidence for P7.3.
+Boundary approval, persisted classification evidence,
+authorization, and version revalidation remain outstanding.
+
+No additional weighted checkpoint credit is claimed.

@@ -839,3 +839,19 @@ the previous SQL functions would weaken security protections.
 Fresh-install and empty-schema upgrade acceptance passed.
 Production rollback requires a reviewed backup and recovery
 procedure. Populated-schema upgrade testing remains pending.
+
+### Native geographic measurement adapter — 2026-12-08
+
+Use PostGIS strict geometry containment and spheroidal
+geography distance to the complete polygon boundary.
+
+Restrict the current adapter to local geographic extents.
+Reject unsupported geometry rather than silently returning
+unreliable measurements.
+
+The one-degree extent limit is an implementation restriction,
+not an official barangay boundary requirement.
+
+Synthetic fixtures do not establish official Payahan geometry.
+Further numerical acceptance and approved tolerance policy
+remain necessary before authoritative production classification.
