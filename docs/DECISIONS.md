@@ -1,5 +1,83 @@
 # Requirements and Architecture Decision Register
 
+2026-12-07 infrastructure inspection only: user requires explicit approval before
+native archive extraction/execution, installation, machine changes or new runtime
+startup. Static inspection identifies an incomplete core dependency closure and
+conflicting DLLs in the downloaded Windows bundle; do not execute it standalone.
+Prepare metadata tools and a no-execution staged plan; retain Smart App Control
+and download markings. Recommend a separately approved Debian 13 development
+VM/host with authenticated package resolution; no host/provisioning authorization
+is inferred. Migration SQL hardening, actor binding, runtime privileges and native
+acceptance remain gates. See GIS_NATIVE_ENVIRONMENT.md for source review findings.
+
+2026-12-07 approved GIS schema source checkpoint: implement the four reviewed
+models and additive migration/trigger source, without applying them to any
+existing database. Preserve HousingLocation and offline contracts. Use finite
+numeric bounds plus explicit nullable branches; cross-row/history/audit checks
+belong in PostgreSQL triggers. Native generation/state comparison and execution
+require the unavailable GDAL/GEOS/PostGIS runtime; report blocked checks plainly.
+No permission assignments, real geometry, tolerance defaults or runtime grants.
+
+2026-12-07 boundary persistence preparation authorized: prepare concrete schema,
+constraints, permission and migration/rollback design for review; no model or
+migration changes yet. Implement pure approval eligibility, evidence consistency
+and staleness contracts only. Reuse the accepted classifier. Eligibility metadata
+is not authorization or proof of geometry validity. Include selection revision,
+scope, algorithm, metric and tolerance policies in validation context; UNKNOWN
+does not become authoritative merely because its context is current. Preserve
+existing location/offline contracts. Database enforcement, audit/concurrency and
+native acceptance remain pending explicit schema approval.
+
+2026-12-07 approved P7.3 application-only checkpoint: implement a pure decision
+policy, separate from spatial measurement. Require an explicit nonnegative metric
+tolerance argument (no production default); expand the uncertain band only.
+Missing/unapproved inputs and invalid legacy measurements cannot yield geographic
+claims. No API/model/offline contract changes, native installation or migrations.
+Production metric/tolerance policy and authoritative spatial adapter remain pending.
+
+2026-12-07 P7.3/P7.4 proposal remains pending: see GIS_VALIDATION_PROPOSAL.md
+for additive boundary/evidence models, API contracts, metric semantics and isolated
+runtime operations. No authoritative boundary or metric policy is inferred.
+No schema, system library, security setting or existing database change authorized
+by this audit. Review the concrete proposal before those implementation steps.
+
+2026-12-07 offline geographic map milestone:
+reuse the existing public, indicative Payahan boundary
+and Leaflet geographic renderer for the unlocked
+offline house-location form.
+
+The geographic module loads on explicit request.
+The coordinate-grid preview remains available during
+loading and geographic resource failures.
+
+Use the existing build-time public-shell allowlist.
+Do not cache external map-provider tiles, private
+API responses, resident records or protected
+housing-location responses in the service worker.
+
+Manual map selection is an unverified staff draft.
+Clear previous device accuracy and source, invalidate
+pending GPS callbacks and require explicit staff
+review and PIN-protected queueing.
+
+Do not infer official barangay membership, survey
+accuracy, legal jurisdiction or physical house
+verification from the indicative boundary.
+
+Preserve the approved seven-day encrypted offline
+policy, session locking, expected revision, operation
+UUID and explicit synchronization rules.
+
+This records implementation within the existing
+offline-first GIS scope. It does not approve new
+datasets, accuracy thresholds, background uploads,
+production deployment or stakeholder acceptance.
+
+OPN-008, OPN-009 and OPN-021 remain unresolved.
+Physical-device, managed screen-lock and native
+PostGIS acceptance remain outstanding.
+
+
 2026-12-06 offline PIN concurrency decision: reserve each unlock attempt in
 the encrypted copy's IndexedDB read/write transaction before PBKDF2 work.
 The fifth failed attempt erases the copy; a sixth simultaneous reservation
@@ -715,3 +793,98 @@ Dates must advance; same-day history rewriting is rejected. Family household lin
 are immutable; archive instead of delete. Existing households/memberships are not
 backfilled or automatically classified. New households receive an empty Family 1.
 Production real-data, privacy and unresolved head/co-head decisions remain pending.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+Preserve the local Django application label `gis` because
+existing migrations, model references and permission checks
+depend on it.
+
+Register only the local GIS application when GIS is enabled.
+Continue using GeoDjango spatial libraries and the PostGIS
+database backend without registering `django.contrib.gis`
+as a separate installed application.
+
+Both startup modes passed automated regression tests.
+
+The isolated Debian WSL environment is used for native
+GIS acceptance. Existing Windows development data is preserved.
+
+This decision does not authorize production deployment or
+application migration execution.
+
+See `GIS_NATIVE_STARTUP.md`.
+
+## Native GIS regression acceptance (2026-12-08)
+
+Preserve the existing location API and permission contracts.
+Correct HTTP method tuple declarations without changing
+endpoint behavior or authorization requirements.
+
+Use schema-qualified SQL relations and fixed function
+search paths for geographic persistence guards.
+
+The tested native dependency versions are accepted for
+isolated development only. Production compatibility and
+previously applied migration compatibility remain open.
+
+### Preserve published GIS migration compatibility — 2026-12-08
+
+Preserve migration 0002 without modification. Introduce
+state-only migration 0003 and corrective migration 0004.
+
+Migration 0004 is intentionally irreversible because restoring
+the previous SQL functions would weaken security protections.
+
+Fresh-install and empty-schema upgrade acceptance passed.
+Production rollback requires a reviewed backup and recovery
+procedure. Populated-schema upgrade testing remains pending.
+
+### Native geographic measurement adapter — 2026-12-08
+
+Use PostGIS strict geometry containment and spheroidal
+geography distance to the complete polygon boundary.
+
+Restrict the current adapter to local geographic extents.
+Reject unsupported geometry rather than silently returning
+unreliable measurements.
+
+The one-degree extent limit is an implementation restriction,
+not an official barangay boundary requirement.
+
+Synthetic fixtures do not establish official Payahan geometry.
+Further numerical acceptance and approved tolerance policy
+remain necessary before authoritative production classification.
+
+### Transactional boundary lifecycle services — 2026-12-08
+
+Boundary lifecycle operations use explicit database-backed
+GIS capabilities rather than implicit superuser permissions.
+
+Boundary decisions preserve immutable geometry and provenance.
+Activation uses revision tokens, operation UUIDs, request
+digests, transactional audit events, and append-only history.
+
+No official Payahan geometry was introduced.
+Scope-specific authorization, trusted policy configuration,
+and concurrent operation acceptance remain outstanding.
+
+### Geographic validation persistence — 2026-12-08
+
+Geographic classification is separate from staff verification
+and residency classification.
+
+Validation evidence is append-only and tied to the exact
+location revision, boundary selection revision, boundary
+version, algorithm, and measurement policies.
+
+Boundary changes invalidate evidence freshness without
+deleting historical records.
+
+Diagnostic evidence follows the existing database guard
+contract. Missing inputs use the missing diagnostic, while
+unusable measurement evidence uses the type diagnostic.
+
+No production tolerance or official boundary was invented.
+Missing active boundaries return an UNKNOWN validation
+response without creating unsupported authoritative evidence.

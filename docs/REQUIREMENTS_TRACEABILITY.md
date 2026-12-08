@@ -1,5 +1,101 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-07 native GIS gate preparation (GIS-001/004/008, NFR-SEC, P7.3/P7.4):
+scripts/inspect_gis_archive.py reads bounded ZIP/PE metadata without extraction;
+scripts/gis_acceptance_plan.py renders the 15 approval-gated stages without an
+executor. scripts/test_gis_preflight.py: 18 static tests pass. Exact runtime,
+provenance/dependency and migration source-review findings in GIS_NATIVE_ENVIRONMENT.
+No native acceptance or geometry execution; existing 49 native skips remain
+historical. No completion credit: 76.25% (30.5/40), change 0 points. Approval
+needed for an isolated host/package set and subsequent native execution/migrations.
+
+2026-12-07 GIS-001/002/004/008, IAM-003/006, P7.3/P7.4 source schema checkpoint:
+four additive models in gis/boundary_models.py, migration 0002 and SQL companions
+define protected FKs, checks/indexes/capabilities, immutable history, approved-only
+selection and deferred audit/history guards. See GIS_SCHEMA_SOURCE_CHECKPOINT.md.
+121 focused passed/41 native skipped; full backend results in IMPLEMENTATION_STATUS.
+Forty-one new native tests are prepared, not passed. Independent source/rollback-unit
+and PostgreSQL scalar checks do not validate GIS model state or trigger execution.
+No migration applied, production geometry/tolerance supplied or weighted credit
+awarded. Overall remains 76.25% (30.5/40), change 0; P7.3/P7.4 native gates remain.
+
+2026-12-07 P7.3/P7.4, GIS-001/002/004/008, IAM-003/006 preparation:
+GIS_PERSISTENCE_DESIGN.md gives concrete proposed models, constraints/indexes,
+permissions, locking/audit/idempotency, migration/rollback and native acceptance
+matrix. `gis/validation_contracts.py` and `test_validation_contracts.py` add 52
+synthetic tests for approval metadata eligibility, evidence replay consistency
+and location/boundary/selection/algorithm/metric/tolerance context staleness.
+Focused including accepted classification: 112 passed; isolated backend: 255
+passed, 8 native GIS skipped. Database immutability/permissions/audit/concurrency
+and PostGIS geometry remain unimplemented, not represented as passing tests.
+No new weighted credit: 76.25% (30.5/40), change 0 points. P7.3/P7.4 remain 0.
+
+2026-12-07 P7.3 pure decision policy: `backend/gis/classification.py` and
+`test_classification.py` implement supplied-metric uncertainty decisions with
+explicit reasons, algorithm version and caller-selected conservative tolerance.
+See GIS_CLASSIFICATION_POLICY.md for contracts and acceptance limits. Synthetic
+tests do not establish native PostGIS, Polygon/MultiPolygon or official boundary
+acceptance. P7.3 remains 0 weighted credit pending authoritative adapter/integration;
+P7.4 remains 0. Overall stays 76.25% (30.5/40), change 0 points.
+
+2026-12-07 P7.3/P7.4 audit and proposal: GIS_VALIDATION_PROPOSAL.md records
+the missing authoritative uncertainty/version workflow, proposed schema/API and
+acceptance cases. These numbered checkpoints are defined in IMPLEMENTATION_STATUS;
+this document previously described them without numbered acceptance contracts.
+No implementation credit added. Current regression: frontend 302 passed;
+backend 143 passed, 8 native GIS skipped. Native and official GIS gates remain.
+
+2026-12-07 offline geographic map milestone
+(P7.2/P8.3/P8.4/P10.2, GIS-002/GIS-007, NFR-SEC):
+
+`OfflineCaptureMap.tsx` loads the geographic renderer
+only after an explicit staff action and retains
+`OfflineLocationPreview.tsx` during loading or failure.
+
+`OfflineGeographicMap.tsx` reuses the existing
+`GeographicMap.tsx` renderer and validated Payahan
+boundary contract without an external tile provider.
+
+`OfflineRecords.tsx` integrates manual geographic
+selection with the existing encrypted capture form.
+Manual selection clears stale GPS accuracy and source,
+invalidates pending GPS callbacks and does not queue
+a location automatically.
+
+The existing service-worker public-shell allowlist
+precaches the boundary and emitted application assets.
+No private API response, resident record or external
+map tile is added to the shell cache.
+
+Verification evidence:
+- `OfflineGeographicMap.test.tsx`: 16 tests.
+- `OfflineCaptureMap.test.tsx`: 12 tests.
+- `OfflineGeographicIntegration.test.tsx`: 8 tests.
+- `OfflineCaptureMapFailure.test.tsx`: 1 test.
+- `scripts/offline_geographic_browser_checks.mjs`:
+  12 synthetic Chromium geographic checks.
+- Full frontend regression: 302/302 tests passed.
+- All four synthetic Chromium browser modes passed.
+- TypeScript and production build passed.
+
+Browser coverage includes offline cached resources,
+lazy rendering, GPS accuracy visualization, zoom,
+panning, manual selection, 320px/390px layouts,
+observed external-resource exclusion, session locking,
+missing-boundary fallback and resource recovery.
+
+P7.2 moves 0.5 -> 1. Phase 7 reaches 2/4.
+P8.3, P8.4 and P10.2 retain partial credit.
+
+Overall implementation: 76% (30.5/40), exact 76.25%,
+up 1.25 percentage points from 75%.
+
+Official boundary verification, authoritative uncertainty
+classification, boundary version revalidation, additional
+reviewed offline layers, native PostGIS and physical
+mobile acceptance remain outstanding.
+
+
 2026-12-06 P8.2/NFR-SEC offline PIN hardening: `offlineVault.ts` now reserves
 each unlock attempt atomically before key derivation and erases the envelope
 on the fifth failed PIN; successful unlock only resets the same envelope.
@@ -403,3 +499,90 @@ empty Family 1 without backfilling existing records. See `FAMILY_REGISTRY.md`.
 Migration applied locally. Family/resident PostgreSQL rollback checks pass;
 Django checks, migration consistency, OpenAPI validation, Ruff and frontend
 TypeScript pass. Separate pytest DB setup remains blocked by CREATEDB privileges.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+GIS-001..008 / NFR-MNT / NFR-DAT:
+
+Native GIS infrastructure and Django application startup
+have passed synthetic validation.
+
+Implementation references:
+
+- `backend/config/settings.py`
+- `backend/config/test_gis_startup.py`
+- `docs/GIS_NATIVE_STARTUP.md`
+
+Executed regression evidence: two startup tests passed.
+Both Django system-check modes reported no issues.
+
+This evidence covers initialization only.
+Native persistence, migration integrity, geographic
+classification and official boundary acceptance remain pending.
+
+No requirement is promoted to fully verified by this checkpoint.
+
+## Native GIS regression acceptance (2026-12-08)
+
+GIS-001..008 / NFR-MNT / NFR-DAT:
+
+All 367 backend tests passed against the isolated native
+PostgreSQL/PostGIS environment. All 32 migrations applied.
+
+See `GIS_NATIVE_ACCEPTANCE.md`.
+
+Authoritative geographic measurement, boundary revalidation,
+restricted runtime-role acceptance and physical-device
+acceptance remain outstanding.
+
+### Native migration compatibility evidence — 2026-12-08
+
+Fresh installation and historical empty-schema upgrade passed
+with 33 migrations, ten hardened SQL functions, fourteen
+enabled protection triggers, and 367 passing backend tests.
+
+This evidence supports GIS persistence and database integrity.
+It does not establish authoritative geographic classification,
+official boundary validity, or physical-device acceptance.
+
+### Geographic measurement evidence — 2026-12-08
+
+Native PostGIS measurement adapter implemented and tested.
+Twenty measurement tests and 387 full backend tests passed.
+
+This provides partial implementation evidence for P7.3.
+Boundary approval, persisted classification evidence,
+authorization, and version revalidation remain outstanding.
+
+No additional weighted checkpoint credit is claimed.
+
+### Boundary lifecycle acceptance — 2026-12-08
+
+Boundary lifecycle services passed 17 focused native tests
+and the full regression of 404 backend tests.
+
+This supports boundary management and geographic validation
+implementation. It does not establish official boundary
+accuracy, authoritative classification persistence, or
+complete production authorization.
+
+No additional weighted checkpoint credit is claimed.
+
+### Geographic validation service acceptance — 2026-12-08
+
+Native PostGIS acceptance verifies geographic classification,
+evidence persistence, authorization, operation replay,
+transactional audit rollback, boundary replacement,
+reactivation, and deactivation.
+
+Focused acceptance: 23 passed.
+Full backend regression: 427 passed.
+
+Supports P7.3 geographic uncertainty validation and P7.4
+version revalidation at the service layer.
+
+API integration, consistent freshness reads, location
+replacement acceptance, trusted fallback policy, and full
+authorization acceptance remain outstanding.
+
+No additional weighted checkpoint credit is claimed yet.

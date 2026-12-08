@@ -1,5 +1,38 @@
 # Preliminary Architecture Proposal
 
+2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static
+archive/PE inspection, Windows restrictions, candidate Debian development host
+and migration 0002 source risks. No runtime provisioned. The Windows ZIP has a
+missing core curl dependency and DLL conflicts; do not execute it standalone.
+An inert 15-stage acceptance plan creates no runtime or database connections.
+Keep infrastructure/native validation separate from new application layers.
+
+2026-12-07 additive GIS schema source now exists in gis/boundary_models.py and
+migration 0002 with frozen forward/reverse SQL companions. Four protected models,
+explicit capabilities and row/history/audit guards are implemented as source;
+no migration execution or operational API. HousingLocation is unchanged.
+See GIS_SCHEMA_SOURCE_CHECKPOINT.md for native GDAL blocker, scalar/source tests,
+decimal coercion limits and guarded rollback. Native acceptance and runtime grants
+remain pending; source code alone does not make authoritative GIS operational.
+
+2026-12-07 boundary persistence preparation: GIS_PERSISTENCE_DESIGN.md proposes
+four protected tables (version, selection, activation history, validation evidence),
+database guards, capabilities, lock ordering and migration/rollback acceptance.
+No schema changes yet. `gis/validation_contracts.py` implements pure metadata
+eligibility, policy replay consistency and context staleness only; it has no
+authority to activate boundaries or persist evidence. Review is required before
+models/migrations. Existing location history, verification and offline UUIDs stay
+unchanged. Policy and selection revisions participate in staleness.
+
+2026-12-07 P7.3 decision component: `gis/classification.py` separates supplied
+metric measurements from pure classification with explicit reason, tolerance and
+algorithm version. It has no Django/native/database imports and is not wired to
+capture APIs. See GIS_CLASSIFICATION_POLICY.md. Future boundary activation must
+require approved versions and explicit approval/activation permissions. Protect
+evidence from unauthorized edits/deletion; staleness includes location revision,
+active boundary and applicable algorithm versions. Staff verification, residency,
+ownership and offline idempotency remain independent and unchanged.
+
 2026-12-06 offline PIN reservation: each unlock now reserves an attempt in an
 IndexedDB read/write transaction before expensive PBKDF2 work. Parallel
 attempts serialize at the store, so a stale failed-attempt write cannot

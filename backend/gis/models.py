@@ -5,6 +5,13 @@ from django.db import models
 
 from common.models import RecordedByModel
 
+from .boundary_models import (  # noqa: F401
+    BoundaryActivation,
+    BoundarySelection,
+    BoundaryVersion,
+    LocationGeographicValidation,
+)
+
 
 class HousingLocation(RecordedByModel):
     """A point revision; absence of a row means the housing unit is unmapped."""

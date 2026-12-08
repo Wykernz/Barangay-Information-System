@@ -11,9 +11,10 @@ import {
 
 import { prepareLocationCommand } from "./locationCommand";
 import { loadPreparedLocationRevisions } from "./offlineRevisions";
-import OfflineLocationPreview from "./OfflineLocationPreview";
+import OfflineCaptureMap from "./OfflineCaptureMap";
 
 import type { RecordRow } from "../demo/catalog";
+import type { Position } from "../features/gis/api";
 
 import {
   clearOfflineSnapshot,
@@ -93,6 +94,7 @@ export function OfflinePreparation() {
 
       const [residents, households, housingUnits] = await Promise.all([
         loadResidents(controller.signal),
+
         loadHouseholds(controller.signal),
 
         loadHousingUnits(controller.signal).catch(() => [] as RecordRow[]),
@@ -245,6 +247,7 @@ export function OfflineRecords() {
   const [unlocking, setUnlocking] = useState(false);
 
   const lockVersion = useRef(0);
+
   const unlockInProgress = useRef(false);
 
   useEffect(() => {
@@ -469,10 +472,13 @@ function OfflineLocationCapture({
   const [longitude, setLongitude] = useState("");
 
   const [source, setSource] = useState("");
+
   const [accuracy, setAccuracy] = useState("");
+
   const [pin, setPin] = useState("");
 
   const [message, setMessage] = useState("");
+
   const [busy, setBusy] = useState(false);
 
   const [gpsStatus, setGpsStatus] = useState("");
@@ -502,6 +508,10 @@ function OfflineLocationCapture({
   }, []);
 
   function editCoordinate(value: string, change: (value: string) => void) {
+    if (submissionInProgress.current || !sessionIsCurrent()) {
+      return;
+    }
+
     positionRequest.current++;
 
     change(value);
@@ -519,6 +529,47 @@ function OfflineLocationCapture({
         "Coordinates changed manually. Enter their source before queuing.",
       );
     }
+  }
+
+  function selectMapPosition(position: Position) {
+    // Reject map callbacks from a locked,
+    // expired or currently submitting session.
+    if (submissionInProgress.current || !sessionIsCurrent()) {
+      return;
+    }
+
+    const { latitude: lat, longitude: lon } = position;
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lon) > 180
+    ) {
+      return;
+    }
+
+    // Invalidate any outstanding device
+    // geolocation request.
+    positionRequest.current++;
+
+    setLatitude(lat.toFixed(6));
+
+    setLongitude(lon.toFixed(6));
+
+    // A manually selected position must not
+    // inherit another location's accuracy.
+    setAccuracy("");
+
+    setSource("");
+
+    setCollectionMethod("Offline staff coordinate entry");
+
+    setMessage("");
+
+    setGpsStatus(
+      "Location selected on the geographic map. Enter its source and review the coordinates before queuing.",
+    );
   }
 
   function proposeDevicePosition() {
@@ -566,7 +617,9 @@ function OfflineLocationCapture({
           }
 
           setLatitude(lat.toFixed(6));
+
           setLongitude(lon.toFixed(6));
+
           setAccuracy(metres.toFixed(2));
 
           setSource("Browser device position");
@@ -574,7 +627,7 @@ function OfflineLocationCapture({
           setCollectionMethod("Offline browser device position");
 
           setGpsStatus(
-            `Device estimate proposed with browser-reported accuracy Â±${Math.round(
+            `Device estimate proposed with browser-reported accuracy ±${Math.round(
               metres,
             )} m. Review the exact house and queue explicitly.`,
           );
@@ -594,7 +647,9 @@ function OfflineLocationCapture({
 
         {
           enableHighAccuracy: true,
+
           timeout: 10000,
+
           maximumAge: 0,
         },
       );
@@ -610,16 +665,16 @@ function OfflineLocationCapture({
   async function collect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // A ref prevents repeated submissions before
-    // React has rendered the disabled button.
+    // Prevent repeated submissions before
+    // React renders the disabled button.
     if (submissionInProgress.current || !sessionIsCurrent()) {
       return;
     }
 
     submissionInProgress.current = true;
 
-    // Prevent an older GPS request from changing
-    // the draft during encryption.
+    // Prevent an older GPS request from
+    // changing the draft during encryption.
     positionRequest.current++;
 
     setBusy(true);
@@ -642,7 +697,9 @@ function OfflineLocationCapture({
         latitude: Number(latitude),
 
         source,
+
         collectionMethod,
+
         accuracy,
 
         queuedAt: new Date().toISOString(),
@@ -650,9 +707,9 @@ function OfflineLocationCapture({
 
       await queueLocationCommand(pin, command);
 
-      // The encrypted operation may have succeeded
-      // after the user locked the application.
-      // Never restore the previous unlocked session.
+      // An encrypted operation may complete
+      // after the user locks the application.
+      // Never restore the previous session.
       if (!sessionIsCurrent()) {
         return;
       }
@@ -693,10 +750,11 @@ function OfflineLocationCapture({
       <h2>Collect house coordinates</h2>
 
       <p>
-        Select a prepared physical housing unit and enter its known WGS84
-        coordinates. Review the offline coordinate preview before queuing. The
-        point is unverified. Existing mapped units may need conflict review
-        during upload.
+        Select a prepared physical housing unit. Enter known WGS84 coordinates,
+        request a device position or select a location on the local geographic
+        map. Review the proposed location before queuing. The point is
+        unverified. Existing mapped units may need conflict review during
+        upload.
       </p>
 
       {!snapshot.housingUnits?.length && (
@@ -799,10 +857,13 @@ function OfflineLocationCapture({
           />
         </label>
 
-        <OfflineLocationPreview
+        <OfflineCaptureMap
           latitude={latitude}
           longitude={longitude}
           accuracy={accuracy}
+          disabled={busy}
+          sessionIsCurrent={sessionIsCurrent}
+          onPosition={selectMapPosition}
         />
 
         <label>
