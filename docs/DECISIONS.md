@@ -793,3 +793,24 @@ Dates must advance; same-day history rewriting is rejected. Family household lin
 are immutable; archive instead of delete. Existing households/memberships are not
 backfilled or automatically classified. New households receive an empty Family 1.
 Production real-data, privacy and unresolved head/co-head decisions remain pending.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+Preserve the local Django application label `gis` because
+existing migrations, model references and permission checks
+depend on it.
+
+Register only the local GIS application when GIS is enabled.
+Continue using GeoDjango spatial libraries and the PostGIS
+database backend without registering `django.contrib.gis`
+as a separate installed application.
+
+Both startup modes passed automated regression tests.
+
+The isolated Debian WSL environment is used for native
+GIS acceptance. Existing Windows development data is preserved.
+
+This decision does not authorize production deployment or
+application migration execution.
+
+See `GIS_NATIVE_STARTUP.md`.

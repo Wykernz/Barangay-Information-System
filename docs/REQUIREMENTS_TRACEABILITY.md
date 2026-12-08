@@ -499,3 +499,25 @@ empty Family 1 without backfilling existing records. See `FAMILY_REGISTRY.md`.
 Migration applied locally. Family/resident PostgreSQL rollback checks pass;
 Django checks, migration consistency, OpenAPI validation, Ruff and frontend
 TypeScript pass. Separate pytest DB setup remains blocked by CREATEDB privileges.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+GIS-001..008 / NFR-MNT / NFR-DAT:
+
+Native GIS infrastructure and Django application startup
+have passed synthetic validation.
+
+Implementation references:
+
+- `backend/config/settings.py`
+- `backend/config/test_gis_startup.py`
+- `docs/GIS_NATIVE_STARTUP.md`
+
+Executed regression evidence: two startup tests passed.
+Both Django system-check modes reported no issues.
+
+This evidence covers initialization only.
+Native persistence, migration integrity, geographic
+classification and official boundary acceptance remain pending.
+
+No requirement is promoted to fully verified by this checkpoint.

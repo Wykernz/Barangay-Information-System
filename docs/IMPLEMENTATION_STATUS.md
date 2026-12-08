@@ -565,3 +565,23 @@ acceptance remain outstanding even when unit tests pass.
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation
 handoff, and include the percentage and limitations in the final response.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+Native GIS infrastructure and both Django startup modes
+have passed synthetic validation.
+
+The duplicate GIS application label was corrected without
+changing models, migrations or database schema.
+
+Two automated startup regression tests passed in 2.88s.
+Ruff linting and formatting checks passed.
+
+Overall progress remains **76.25% (30.5/40)**.
+Change: 0 percentage points.
+
+No additional weighted checkpoint is claimed.
+Native migration acceptance, authoritative uncertainty
+validation and boundary version revalidation remain pending.
+
+See `GIS_NATIVE_STARTUP.md` for the validation report.
