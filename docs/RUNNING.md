@@ -1,3 +1,20 @@
+## Current GIS and field interface (2026-12-08)
+
+Open /gis/properties for the Geographic Information System, or follow the existing
+Property explorer link from /gis. Only OpenStreetMap street tiles are used online;
+turn off Online street map for boundary-only viewing. No ArcGIS browser key is
+needed. See [GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md) for
+current metrics, screenshots and executed checks. Overall weighted implementation
+is 76.25%; older dated estimates below are historical.
+
+For field work, sign in while connected and prepare the authorized encrypted copy
+in /field. When the server is unavailable, unlock Offline staff records with the
+existing app PIN and select Geotagging. Select a prepared property, propose GPS or
+manual coordinates, review the point/source/accuracy, and explicitly queue it.
+Reconnect and use /field/sync to unlock, review and upload; conflicts stay queued.
+Public OpenStreetMap tiles are never prepared for offline use. Device GPS, trusted
+LAN HTTPS and physical Android/iOS acceptance remain pending.
+
 # Run BIMS on Windows
 
 Upgrade status (2026-11-29): the user now targets an offline-first PWA and trusted

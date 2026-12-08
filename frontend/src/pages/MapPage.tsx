@@ -37,7 +37,6 @@ export default function MapPage() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [providerId, setProviderId] = useState("street");
   const [tileError, setTileError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Position | null>(null);
@@ -47,7 +46,11 @@ export default function MapPage() {
   const selectedId = params.get("household");
   const selected = households.find((row) => row.id === selectedId);
   const provider = configuration?.providers.find(
-    (item) => item.id === providerId,
+    (item) =>
+      item.id === "street" &&
+      !item.engine &&
+      item.available !== false &&
+      item.url === "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
   );
   const centerOutsideBoundary =
     configuration &&
@@ -111,7 +114,6 @@ export default function MapPage() {
       .then((config) => {
         configured = true;
         if (active) setConfiguration(config);
-        if (active) setProviderId(config.default_provider ?? "street");
         return fetch(config.boundary_url);
       })
       .then(async (response) => {
@@ -306,72 +308,18 @@ export default function MapPage() {
                 Show Payahan boundary
               </button>
             )}
-            <label>
-              Map layer{" "}
-              <select
-                value={providerId}
-                onChange={(event) => {
-                  setProviderId(event.target.value);
-                  setTileError(false);
-                }}
-              >
-                {configuration.providers.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.id}
-                    disabled={item.available === false}
-                  >
-                    {item.label}
-                    {item.url || (item.engine === "esri" && item.available)
-                      ? ""
-                      : " — setup required"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span>
-              {provider?.offline
-                ? "Local offline tiles"
-                : "Online tiles — internet required"}
-            </span>
+            <span>OpenStreetMap street map (internet required)</span>
           </div>
-          {configuration.providers.some(
-            (item) => item.id === "hybrid" && item.available === false,
-          ) && (
+          {!provider && (
             <p role="status">
-              Hybrid imagery and labels are ready for setup. An administrator
-              must configure a licensed ArcGIS browser key; the street map
-              remains available.
+              Street map unavailable. The local boundary and manual coordinates
+              remain available.
             </p>
           )}
-          {!provider?.url && provider?.engine !== "esri" && (
+          {tileError && (
             <p role="status">
-              Satellite tiles require a licensed provider or licensed local tile
-              package. Ask your administrator to configure this layer.
-            </p>
-          )}
-          {provider?.note && <p role="status">{provider.note}</p>}
-          {tileError && provider?.engine === "esri" && (
-            <div role="alert">
-              <p>
-                Hybrid could not load. Check the ArcGIS key's validity,
-                expiration, basemap permissions and allowed website settings.
-              </p>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setProviderId("street");
-                  setTileError(false);
-                }}
-              >
-                Use Street map
-              </button>
-            </div>
-          )}
-          {tileError && provider?.engine !== "esri" && (
-            <p role="status">
-              Some tiles could not load. Check connectivity, provider access or
-              local coverage.
+              Street tiles could not load. The boundary and manual location
+              capture remain available.
             </p>
           )}
           {!configuration.gis_enabled && (
@@ -401,9 +349,7 @@ export default function MapPage() {
               households={households}
               selected={selected}
               draft={draft}
-              editing={
-                editing && !saving && (provider?.max_native_zoom ?? 0) >= 18
-              }
+              editing={editing && !saving}
               boundary={boundary}
               boundaryFocus={boundaryFocus}
               hazard={
@@ -496,7 +442,6 @@ export default function MapPage() {
                     </p>
                   )}
                   {configuration.can_edit &&
-                    (provider?.max_native_zoom ?? 0) >= 18 &&
                     selected.housing_unit &&
                     selected.is_active &&
                     !selected.occupancy_conflict &&

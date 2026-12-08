@@ -2,7 +2,9 @@
   background: #eaf4f0;
   border-bottom: 1px solid #cbded6;
   color: #173f38;
-  padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left));
+  padding: calc(10px + env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) 10px
+    max(20px, env(safe-area-inset-left));
   font-size: 13px;
 }
 .pwa-status-line {
@@ -35,9 +37,58 @@
 .pwa-update {
   font-weight: 600;
 }
+.field-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+.field-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b9cec6;
+  border-radius: 4px;
+  color: #173f38;
+  background: #f5faf7;
+}
+.field-geotagging {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 16px;
+}
+.field-geotagging form {
+  display: grid;
+  gap: 12px;
+}
+.field-geotagging label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field-geotagging input,
+.field-geotagging select,
+.field-geotagging button {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.field-geotagging :focus-visible,
+.field-navigation a:focus-visible {
+  outline: 3px solid #245dba;
+  outline-offset: 3px;
+}
+.field-property-summary {
+  border-left: 3px solid #0d6b5f;
+  background: #f5faf7;
+  padding: 12px;
+}
 @media (max-width: 600px) {
   .pwa-status {
-    padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+    padding: calc(10px + env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right)) 10px
+      max(12px, env(safe-area-inset-left));
   }
 }
 @media print {

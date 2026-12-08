@@ -353,7 +353,7 @@ try {
         if (window.__positionDenied) fail({ code: 1 }); else ok({ coords: { latitude: 0, longitude: 0, accuracy: 25 } }); }
     } });`,
     });
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
       await command("Emulation.setDeviceMetricsOverride", {
         width,
         height: 950,
@@ -396,6 +396,12 @@ try {
         await evaluate(`document.documentElement.scrollWidth <= ${width} + 1`),
         `property explorer fits ${width}px`,
       );
+      if (width === 1280) {
+        await evaluate("document.querySelector('.property-map-workspace').scrollIntoView()");
+        await evaluate("new Promise(done => setTimeout(done, 400))");
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
       const paths = await evaluate(
         "document.querySelectorAll('.property-map-workspace svg path').length",
       );
@@ -589,7 +595,7 @@ try {
       }
     }
     console.log(
-      "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
+      "PASS: property explorer at seven widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
     );
   } else if (offlineRecords) {
     await command("Network.enable");
@@ -654,6 +660,12 @@ try {
       evaluate,
       eventually,
       origin,
+      capture: async (width) => {
+        if (width !== 390) return;
+        await evaluate("document.querySelector('[aria-label=\"Offline geographic map\"]').scrollIntoView()");
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-mobile-geotagging-390.png"), Buffer.from(shot.data, "base64"));
+      },
     });
 
     await evaluate(`(() => {
@@ -816,7 +828,7 @@ try {
     })`), true, "foreground expiry must erase the local copy");
     console.log("PASS: encrypted offline queue and correction revision, bounded retry/conflict review, five-attempt PIN erasure, revocation and expiry purge.");
   } else if (responsive) {
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
       await command("Emulation.setDeviceMetricsOverride", {
         width,
         height: 900,
@@ -954,7 +966,7 @@ try {
       }
     }
     console.log(
-      "PASS: synthetic authenticated routes at 320/390/768/1280px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
+      "PASS: synthetic authenticated routes at 320/375/390/768/1024/1280/1440px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
     );
   } else {
     await command("Page.navigate", { url: origin });

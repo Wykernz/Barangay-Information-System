@@ -26,6 +26,7 @@ import PropertyLocationHistory from "./PropertyLocationHistory";
 import type { Position } from "./api";
 import { prepareLocationCommand } from "../../pwa/locationCommand";
 import { queueLocationCommand } from "../../pwa/offlineVault";
+import GeographicValidationStatus from "./GeographicValidationStatus";
 import "./properties.css";
 
 const ignore = () => {};
@@ -56,6 +57,16 @@ function CountBreakdown({
   );
 }
 export default function PropertyExplorer() {
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("property");
   const [data, setData] = useState<PropertyData | null>(null);
@@ -64,7 +75,7 @@ export default function PropertyExplorer() {
   const [boundary, setBoundary] = useState<Boundary | null>(null);
   const [boundaryError, setBoundaryError] = useState("");
   const [map, setMap] = useState<L.Map | null>(null);
-  const [providerId, setProviderId] = useState("street");
+  const [streetVisible, setStreetVisible] = useState(true);
   const [tileError, setTileError] = useState(false);
   const [clusters, setClusters] = useState(true);
   const [mask, setMask] = useState(false);
@@ -198,7 +209,6 @@ export default function PropertyExplorer() {
         setLoadedAt(
           new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
         );
-        setProviderId(value.configuration.default_provider ?? "street");
         if (value.configuration.gis_enabled) {
           void loadServerPropertySummary(controller.signal)
             .then((summary) => {
@@ -250,6 +260,9 @@ export default function PropertyExplorer() {
     [properties, data],
   );
   const selected = properties.find((row) => row.id === selectedId);
+  const selectedRevision = data?.locations?.find(
+    (revision) => revision.id === selected?.currentRevisionId,
+  );
   const draftMatchesInput = Boolean(
     draft &&
     latitudeInput.trim() &&
@@ -538,13 +551,22 @@ export default function PropertyExplorer() {
   }
   const metrics = [
     ["Physical properties", summary.total],
+    ["Geotagged properties", summary.recorded],
+    ["Without recorded locations", summary.unmapped],
+    ["Verified locations", summary.verified],
+    ["Unverified locations", summary.pending],
+    [
+      "Geographic coverage",
+      summary.recordedPercent === null ? null : summary.recordedPercent + "%",
+    ],
+  ];
+  const additionalMetrics = [
     ["Active properties", summary.active],
     ["Linked households", summary.households],
     ["Without household links", summary.withoutHousehold],
     ["Mapped properties", summary.mapped],
     ["Unmapped properties", summary.unmapped],
-    ["Verified locations", summary.verified],
-    ["Pending verification", summary.pending],
+
     ["Rejected locations", summary.rejected],
     ["Location records needing review", summary.review],
   ];
@@ -553,14 +575,19 @@ export default function PropertyExplorer() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">GEOGRAPHIC INFORMATION</p>
-          <h1>Property explorer</h1>
+          <h1>Geographic Information System</h1>
           <p>
-            Physical housing units, including those without a current household
-            link.
+            Barangay Payahan, Calbayog City, Samar. Physical properties and
+            linked records.
           </p>
         </div>
         <Link to="/gis">Household map and location entry</Link>
       </div>
+      <p role="status">
+        {online
+          ? "Browser online. Database reachability is checked when loading or saving."
+          : "Browser offline. Street tiles unavailable. Use prepared records for offline capture."}
+      </p>
       <button onClick={() => setRefresh((v) => v + 1)}>
         Refresh properties
       </button>
@@ -581,6 +608,24 @@ export default function PropertyExplorer() {
               </div>
             ))}
           </section>
+          <details className="panel">
+            <summary>Additional property and mapping counts</summary>
+            <div className="property-metrics">
+              {additionalMetrics.map(([label, value]) => (
+                <div key={String(label)}>
+                  <span>{label}</span>
+                  <strong>{value ?? "Unavailable"}</strong>
+                </div>
+              ))}
+            </div>
+          </details>
+          <p className="muted">
+            Geographic coverage counts properties with any current recorded
+            location divided by all loaded physical properties. Rejected,
+            invalid and conflicting records are included in coverage and require
+            review; they have no map marker. Verified and unverified counts
+            describe usable locations only.
+          </p>
           <p>
             Mapping completion:{" "}
             {summary.percent === null ? "Unavailable" : `${summary.percent}%`}.
@@ -629,11 +674,11 @@ export default function PropertyExplorer() {
             </section>
           )}
           {data.configuration.gis_enabled && (
-            <section
+            <details
               className="panel"
               aria-label="Recorded GIS registry breakdown"
             >
-              <h2>Recorded registry breakdown</h2>
+              <summary>Recorded registry breakdown</summary>
               <p className="muted">
                 Counts use each record's stored classification or purok label,
                 including Not recorded. They do not classify boundaries or share
@@ -672,7 +717,7 @@ export default function PropertyExplorer() {
               ) : (
                 <p role="status">Loading recorded registry breakdown...</p>
               )}
-            </section>
+            </details>
           )}
           {data.locationError && (
             <p role="alert">
@@ -801,6 +846,10 @@ export default function PropertyExplorer() {
               </select>
             </label>
           </section>
+          <p className="muted">
+            Search uses recorded property and household references and labels.
+            Household-head search is unavailable from this API.
+          </p>
           {boundaryError && <p role="status">{boundaryError}</p>}
           {boundary && (
             <p>
@@ -812,25 +861,15 @@ export default function PropertyExplorer() {
           <div ref={container} className="property-map-workspace">
             <div className="toolbar property-map-toolbar">
               <label>
-                Map layer
-                <select
-                  value={providerId}
-                  onChange={(e) => {
-                    setProviderId(e.target.value);
+                <input
+                  type="checkbox"
+                  checked={streetVisible}
+                  onChange={(event) => {
+                    setStreetVisible(event.target.checked);
                     setTileError(false);
                   }}
-                >
-                  <option value="none">Boundary only · no imagery</option>
-                  {data.configuration.providers.map((p) => (
-                    <option
-                      key={p.id}
-                      value={p.id}
-                      disabled={p.available === false}
-                    >
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                />
+                Online street map
               </label>
               <label>
                 Recorded property purok
@@ -894,9 +933,18 @@ export default function PropertyExplorer() {
             </div>
             <GeographicMap
               configuration={data.configuration}
-              provider={data.configuration.providers.find(
-                (p) => p.id === providerId,
-              )}
+              provider={
+                streetVisible
+                  ? data.configuration.providers.find(
+                      (p) =>
+                        p.id === "street" &&
+                        !p.engine &&
+                        p.available !== false &&
+                        p.url ===
+                          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    )
+                  : undefined
+              }
               households={emptyHouseholds}
               selected={undefined}
               draft={draft}
@@ -933,8 +981,9 @@ export default function PropertyExplorer() {
             </p>
             {tileError && (
               <p role="alert">
-                The selected imagery provider is unavailable. Choose another
-                layer; property records and the boundary remain available.
+                OpenStreetMap tiles are unavailable. Turn off Online street map
+                to use the boundary alone; coordinates and property records
+                remain available.
               </p>
             )}
             {fullscreenError && <p role="status">{fullscreenError}</p>}
@@ -978,7 +1027,12 @@ export default function PropertyExplorer() {
                   <p>
                     Recorded purok: {selected.purok_sitio || "Not recorded"}
                   </p>
+                  <p>
+                    Classification:{" "}
+                    {PROPERTY_TYPES[selected.property_type] ?? "Not recorded"}
+                  </p>
                   <p>Location: {selected.locationState}</p>
+                  <GeographicValidationStatus />
                   {selected.location && (
                     <p>
                       {selected.location.latitude},{" "}
@@ -986,6 +1040,28 @@ export default function PropertyExplorer() {
                       · Accuracy{" "}
                       {selected.location.accuracy_m ?? "not recorded"} m
                     </p>
+                  )}
+                  {selectedRevision && (
+                    <dl className="property-record-metadata">
+                      <div>
+                        <dt>Collection method</dt>
+                        <dd>
+                          {selectedRevision.collection_method || "Not recorded"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Recorded date</dt>
+                        <dd>{selectedRevision.created_at}</dd>
+                      </div>
+                      <div>
+                        <dt>Staff verification</dt>
+                        <dd>{selectedRevision.verification_status}</dd>
+                      </div>
+                      <div>
+                        <dt>Recorded by</dt>
+                        <dd>Unavailable from the current API</dd>
+                      </div>
+                    </dl>
                   )}
                   {!visible.some((p) => p.id === selected.id) && (
                     <p>This selection is hidden by the current filters.</p>
@@ -1103,6 +1179,8 @@ export default function PropertyExplorer() {
                               the coordinates and source before saving. The
                               displayed boundary is not a jurisdiction check.
                             </p>
+                            <GeographicValidationStatus pending />
+                            <p>Collection method: {collectionMethod}</p>
                             <p>
                               Proposed coordinates:{" "}
                               {draft

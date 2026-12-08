@@ -45,6 +45,57 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+test.each([
+  [401, "Authentication required"],
+  [403, "Permission denied"],
+])(
+  "upload HTTP %s retains the encrypted command and explains recovery",
+  async (status, label) => {
+    const command = prepareLocationCommand({
+      operationId: "00000000-0000-4000-8000-000000000001",
+      housingUnit: "00000000-0000-4000-8000-000000000002",
+      expectedLocation: null,
+      longitude: 0,
+      latitude: 0,
+      source: "Synthetic denied upload",
+      collectionMethod: "Staff coordinate entry",
+      accuracy: "",
+      queuedAt: "2026-12-08T00:00:00Z",
+    });
+    vi.mocked(checkServer).mockResolvedValue("reachable");
+    vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+    vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 60000,
+    });
+    vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+      residents: [],
+      households: [],
+      queuedLocations: [command],
+    });
+    vi.mocked(uploadLocationCommand).mockRejectedValue({
+      isAxiosError: true,
+      response: { status },
+    });
+    render(
+      <MemoryRouter>
+        <LocationSync />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+      target: { value: "12345678" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review queued locations" }),
+    );
+    await screen.findByText(/Synthetic denied upload/);
+    fireEvent.click(screen.getByRole("button", { name: "Upload location" }));
+    await screen.findByText(new RegExp(String(label)));
+    expect(removeQueuedLocation).not.toHaveBeenCalled();
+    expect(screen.getByText("Pending synchronization: 1")).toBeTruthy();
+  },
+);
+
 test("staff-triggered foreground retry uploads then removes the same encrypted operation", async () => {
   const command = prepareLocationCommand({
     operationId: "00000000-0000-4000-8000-000000000001",

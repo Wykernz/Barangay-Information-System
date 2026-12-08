@@ -1,5 +1,6 @@
 .property-explorer {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .property-metrics {
   display: grid;
@@ -44,7 +45,9 @@
   height: 100dvh;
   overflow: auto;
   border-radius: 0;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
 }
 .property-map-workspace:fullscreen .geographic-map {
   height: 70dvh;
@@ -99,6 +102,26 @@
 .property-location-editor label {
   display: grid;
   gap: 6px;
+}
+.property-explorer button,
+.property-explorer input,
+.property-explorer select {
+  min-height: 44px;
+  max-width: 100%;
+}
+.property-explorer input[type="checkbox"] {
+  min-height: 20px;
+  flex-shrink: 0;
+}
+.property-map-toolbar {
+  flex-wrap: wrap;
+}
+.property-explorer :focus-visible {
+  outline: 3px solid #245dba;
+  outline-offset: 3px;
+}
+.property-explorer .geographic-map {
+  height: clamp(360px, 55dvh, 700px);
 }
 .property-location-editor input {
   max-width: 100%;

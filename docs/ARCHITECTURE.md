@@ -1,3 +1,15 @@
+## GIS frontend simplification (2026-12-08)
+
+The existing React PWA/Leaflet map pages now render OpenStreetMap street tiles
+only. The shared renderer rejects alternative providers and removes online tiles
+on offline events. Boundary-only offline rendering still passes no provider.
+ArcGIS hybrid frontend code and esri-leaflet dependency are removed; legacy backend
+configuration is tolerated without rendering it. No backend or queue API change.
+Geographic validation labels are a presentation component only; current callers
+show unavailable/pending until an authorized authoritative API exists. Recorded
+location coverage is separate from usable mapped/verified locations. See
+[GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md).
+
 # Preliminary Architecture Proposal
 
 2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static

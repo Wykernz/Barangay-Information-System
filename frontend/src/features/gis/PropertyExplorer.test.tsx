@@ -175,15 +175,11 @@ test("imagery failure offers a boundary-only view without hiding property record
   fireEvent.click(
     await screen.findByRole("button", { name: "Simulate imagery failure" }),
   );
+  expect(screen.getByText(/OpenStreetMap tiles are unavailable/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Online street map"));
   expect(
-    screen.getByText(/selected imagery provider is unavailable/),
-  ).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Map layer"), {
-    target: { value: "none" },
-  });
-  expect(
-    screen.getByRole("option", { name: "Boundary only · no imagery" }),
-  ).toBeTruthy();
+    (screen.getByLabelText("Online street map") as HTMLInputElement).checked,
+  ).toBe(false);
   expect(
     screen.getByRole("button", {
       name: "Synthetic property 1 · HU-SYNTHETIC-1",

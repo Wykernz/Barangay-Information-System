@@ -1,3 +1,18 @@
+## GIS interface finalization (2026-12-08)
+
+User authorizes frontend-only GIS and mobile PWA improvements on
+feature/gis-interface-finalization, based on clean commit 48f998d which includes
+the offline geographic map. No backend/schema/native runtime changes, merge or
+push are authorized. OpenStreetMap is the only online basemap; legacy provider
+configuration remains a backend wire contract but alternative rendering is removed.
+Public tiles are never prepared or cached offline. Indicative boundary provenance,
+encrypted queue, PIN/expiry/lock policy, operation UUIDs and expected revisions remain.
+Authoritative validation and recorded-by metadata are unavailable in the current
+location API: display unavailable, never infer a geographic decision. Household-head
+search and offline property-to-household links remain unavailable without authorized
+source fields; do not enrich the encrypted snapshot with inferred relationships.
+Physical Android/iOS and authoritative native GIS acceptance remain separate gates.
+
 # Requirements and Architecture Decision Register
 
 2026-12-07 infrastructure inspection only: user requires explicit approval before

@@ -20,6 +20,16 @@ import {
   type OfflineSnapshot,
 } from "../../pwa/offlineVault";
 
+function synchronizationError(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401)
+      return "Authentication required. Sign in again with the account that prepared this copy. The location remains queued.";
+    if (error.response?.status === 403)
+      return "Permission denied. Ask an administrator to review your location permissions. The location remains queued.";
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function LocationSync() {
   const [pin, setPin] = useState("");
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
@@ -101,7 +111,7 @@ export function LocationSync() {
       setConflicts({});
     } catch (error) {
       setSnapshot(null);
-      setMessage(error instanceof Error ? error.message : "Queue unavailable.");
+      setMessage(synchronizationError(error, "Queue unavailable."));
     } finally {
       setBusy(false);
     }
@@ -169,9 +179,10 @@ export function LocationSync() {
       );
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Upload failed. The location remains queued.",
+        synchronizationError(
+          error,
+          "Synchronization failed. The location remains queued.",
+        ),
       );
     } finally {
       setBusy(false);
@@ -273,9 +284,10 @@ export function LocationSync() {
         );
       } else {
         setMessage(
-          error instanceof Error
-            ? error.message
-            : "Retry stopped. The location remains queued.",
+          synchronizationError(
+            error,
+            "Synchronization failed. The location remains queued.",
+          ),
         );
       }
     } finally {
@@ -287,6 +299,20 @@ export function LocationSync() {
   return (
     <section className="panel" aria-label="Location sync">
       <h2>Location sync</h2>
+      <p>
+        Saved locally means encrypted on this device. Pending synchronization
+        means the database has not confirmed the operation.
+      </p>
+      {busy && (
+        <p role="status">
+          Synchronizing or reviewing queue. Keep this screen open.
+        </p>
+      )}
+      {snapshot && (
+        <p role="status">
+          Pending synchronization: {snapshot.queuedLocations?.length ?? 0}
+        </p>
+      )}
       <p>
         Unlock the encrypted copy to review queued house pins. Upload one at a
         time after reconnecting; conflicts stay queued. A staff-triggered retry
@@ -339,6 +365,13 @@ export function LocationSync() {
         const conflict = conflicts[item.operation_id];
         return (
           <div key={item.operation_id}>
+            <p>
+              <strong>
+                {conflict
+                  ? "Revision conflict"
+                  : "Saved locally - pending synchronization"}
+              </strong>
+            </p>
             <p>
               House {item.housing_unit}: {item.coordinates[1]},{" "}
               {item.coordinates[0]} · {item.source} · collected{" "}
@@ -449,6 +482,11 @@ export default function FieldWorkspace() {
           staff review.
         </p>
       </details>
+      <nav className="field-navigation" aria-label="Field navigation">
+        <Link to="/households">Records</Link>
+        <Link to="/gis/properties">Geotagging</Link>
+        <Link to="/field/sync">Synchronization</Link>
+      </nav>
       <OfflinePreparation />
       <p>
         <Link to="/field/sync">Open the full location sync screen</Link>

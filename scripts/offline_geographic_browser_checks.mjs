@@ -9,6 +9,7 @@ export async function checkOfflineGeographicMap({
   evaluate,
   eventually,
   origin,
+  capture,
 }) {
   console.log("Checking offline geographic capture...");
 
@@ -373,12 +374,12 @@ export async function checkOfflineGeographicMap({
 
   // 7. Verify narrow-screen layout.
 
-  for (const width of [320, 390]) {
+  for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
     await command("Emulation.setDeviceMetricsOverride", {
       width,
       height: 900,
       deviceScaleFactor: 1,
-      mobile: true,
+      mobile: width < 760,
     });
 
     await evaluate(
@@ -416,6 +417,7 @@ export async function checkOfflineGeographicMap({
       "Geographic map overflows at " + width + "px",
     );
 
+    if (capture) await capture(width);
     console.log("PASS: offline geographic layout at " + width + "px.");
   }
 

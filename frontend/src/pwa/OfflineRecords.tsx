@@ -12,6 +12,7 @@ import {
 import { prepareLocationCommand } from "./locationCommand";
 import { loadPreparedLocationRevisions } from "./offlineRevisions";
 import OfflineCaptureMap from "./OfflineCaptureMap";
+import GeographicValidationStatus from "../features/gis/GeographicValidationStatus";
 
 import type { RecordRow } from "../demo/catalog";
 import type { Position } from "../features/gis/api";
@@ -393,6 +394,11 @@ export function OfflineRecords() {
   return (
     <main className="status">
       <h1>Offline staff records</h1>
+      <nav className="field-navigation" aria-label="Field navigation">
+        <a href="#prepared-records">Records</a>
+        <a href="#field-geotagging">Geotagging</a>
+        <a href="/field/sync">Synchronization when connected</a>
+      </nav>
 
       <p>
         The barangay server is unavailable. Resident and household lists are
@@ -436,7 +442,9 @@ export function OfflineRecords() {
             Lock copy
           </button>
 
-          <OfflineTable title="Residents" rows={snapshot.residents} />
+          <div id="prepared-records">
+            <OfflineTable title="Residents" rows={snapshot.residents} />
+          </div>
 
           <OfflineTable title="Households" rows={snapshot.households} />
 
@@ -746,8 +754,16 @@ function OfflineLocationCapture({
   }
 
   return (
-    <section aria-label="Offline house location">
+    <section
+      id="field-geotagging"
+      className="field-geotagging"
+      aria-label="Offline house location"
+    >
       <h2>Collect house coordinates</h2>
+      <p>
+        Field geotagging: encrypted local capture. Upload requires a reachable
+        server and an authorized staff session.
+      </p>
 
       <p>
         Select a prepared physical housing unit. Enter known WGS84 coordinates,
@@ -793,6 +809,24 @@ function OfflineLocationCapture({
           </select>
         </label>
 
+        {unit && (
+          <aside
+            className="field-property-summary"
+            aria-label="Selected prepared property"
+          >
+            <strong>
+              Property{" "}
+              {snapshot.housingUnits?.find((row) => row.id === unit)?.personId}
+            </strong>
+            <p>Housing unit ID: {unit}</p>
+            <p>
+              Household references are unavailable in this prepared copy. Review
+              links in the household registry while connected.
+            </p>
+            <p>Collection method: {collectionMethod}</p>
+            <GeographicValidationStatus pending />
+          </aside>
+        )}
         {unit && (
           <p role="status">
             {snapshot.housingRevisionIds?.[unit]

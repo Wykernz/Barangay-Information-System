@@ -1,3 +1,31 @@
+# GIS frontend finalization checkpoint (2026-12-08)
+
+Frontend-only work on feature/gis-interface-finalization; see
+[GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md) for behavior,
+complete file inventory, exact validation commands, screenshots and limitations.
+Both Leaflet pages now use only OpenStreetMap online. Six primary property metrics
+separate current-recorded-location coverage from usable map coverage; additional
+counts/breakdowns are expandable. Offline field navigation/property context,
+authoritative-validation presentation and sync access errors are clearer.
+ArcGIS hybrid renderer and unused dependency removed. Backend source untouched.
+
+Executed: **309 frontend tests passed across 57 files in 31.95s**, no failures.
+Standalone typecheck and final production build (including typecheck) passed;
+full frontend Prettier check passed. GIS browser acceptance passed at
+320/375/390/768/1024/1280/1440px on the final coverage layout. Authenticated
+responsive and offline geographic capture checks passed at all seven widths;
+encrypted queue/conflict/retry/PIN/expiry/revocation and service-worker installation,
+update/private-cache/offline-reopening checks passed with synthetic API fixtures.
+JavaScript syntax and Git whitespace checks passed. Initial sandbox Vitest startup
+failed before tests; broader-execution reruns passed. No lint/test:e2e scripts
+are configured. Existing 574.45 kB main chunk advisory remains. Backend/native,
+physical Android/iOS and live GIS acceptance were not run or claimed.
+
+**76.25% (30.5/40), change 0 percentage points from 76.25%.** Scope is weighted
+upgrade implementation, not production readiness. Official boundary/native runtime,
+authoritative validation API, recorded-by/head-search projections and physical
+mobile/LAN acceptance remain pending. No migration, database, merge or push work.
+
 # Implementation completion tracker
 
 2026-12-07 native GIS environment preparation:
