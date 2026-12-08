@@ -521,3 +521,26 @@ Native persistence, migration integrity, geographic
 classification and official boundary acceptance remain pending.
 
 No requirement is promoted to fully verified by this checkpoint.
+
+## Native GIS regression acceptance (2026-12-08)
+
+GIS-001..008 / NFR-MNT / NFR-DAT:
+
+All 367 backend tests passed against the isolated native
+PostgreSQL/PostGIS environment. All 32 migrations applied.
+
+See `GIS_NATIVE_ACCEPTANCE.md`.
+
+Authoritative geographic measurement, boundary revalidation,
+restricted runtime-role acceptance and physical-device
+acceptance remain outstanding.
+
+### Native migration compatibility evidence — 2026-12-08
+
+Fresh installation and historical empty-schema upgrade passed
+with 33 migrations, ten hardened SQL functions, fourteen
+enabled protection triggers, and 367 passing backend tests.
+
+This evidence supports GIS persistence and database integrity.
+It does not establish authoritative geographic classification,
+official boundary validity, or physical-device acceptance.

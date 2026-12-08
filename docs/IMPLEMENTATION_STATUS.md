@@ -585,3 +585,26 @@ Native migration acceptance, authoritative uncertainty
 validation and boundary version revalidation remain pending.
 
 See `GIS_NATIVE_STARTUP.md` for the validation report.
+
+## Native GIS regression acceptance (2026-12-08)
+
+All 32 migrations applied in the isolated native environment.
+The complete backend suite passed: 367 tests, zero failures,
+zero skips, in 8.62 seconds.
+
+Overall progress remains 76.25% (30.5/40).
+Change: 0 percentage points.
+
+See `GIS_NATIVE_ACCEPTANCE.md` for evidence and remaining gates.
+
+### Corrective migration compatibility checkpoint — 2026-12-08
+
+Fresh installation and empty historical database upgrade passed.
+All 33 migrations, ten hardened SQL functions, and fourteen
+protection triggers were verified.
+
+Full native backend regression: 367 passed, zero failures,
+zero skips. Static GIS regression: 163 passed.
+
+The official weighted GIS upgrade completion remains 76.25%.
+No additional functional checkpoint credit is claimed.

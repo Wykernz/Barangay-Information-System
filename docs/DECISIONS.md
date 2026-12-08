@@ -814,3 +814,28 @@ This decision does not authorize production deployment or
 application migration execution.
 
 See `GIS_NATIVE_STARTUP.md`.
+
+## Native GIS regression acceptance (2026-12-08)
+
+Preserve the existing location API and permission contracts.
+Correct HTTP method tuple declarations without changing
+endpoint behavior or authorization requirements.
+
+Use schema-qualified SQL relations and fixed function
+search paths for geographic persistence guards.
+
+The tested native dependency versions are accepted for
+isolated development only. Production compatibility and
+previously applied migration compatibility remain open.
+
+### Preserve published GIS migration compatibility — 2026-12-08
+
+Preserve migration 0002 without modification. Introduce
+state-only migration 0003 and corrective migration 0004.
+
+Migration 0004 is intentionally irreversible because restoring
+the previous SQL functions would weaken security protections.
+
+Fresh-install and empty-schema upgrade acceptance passed.
+Production rollback requires a reviewed backup and recovery
+procedure. Populated-schema upgrade testing remains pending.
