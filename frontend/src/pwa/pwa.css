@@ -176,3 +176,47 @@
 .field-geotagging [aria-label="Offline location review"] h3 {
   font-size: 16px;
 }
+.mobile-field-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #106d5c;
+  color: white;
+  margin-bottom: 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.field-pwa-status {
+  position: fixed;
+  right: 0;
+  top: 64px;
+  z-index: 1400;
+  font-size: 10px;
+}
+.field-pwa-status > summary {
+  min-height: 44px;
+  padding: 14px 10px;
+  background: #103c40;
+  color: white;
+  border-radius: 0 0 0 8px;
+  cursor: pointer;
+}
+.field-pwa-status[open] {
+  width: min(360px, 100%);
+  max-height: 70dvh;
+  overflow-y: auto;
+  background: white;
+  box-shadow: 0 4px 20px #103c4030;
+}
+.field-property-summary-line {
+  font-size: 10px;
+  margin: 4px 0 8px;
+  color: #627a71;
+  line-height: 1.4;
+}
+.field-pwa-status {
+  top: 132px;
+  right: 66px;
+}

@@ -572,6 +572,9 @@ export default function PropertyExplorer() {
   ];
   return (
     <div className="property-explorer">
+      <Link className="mobile-field-entry" to="/field/map">
+        Open dedicated field map
+      </Link>
       <header className="gis-command-header">
         <div>
           <p className="eyebrow">BARANGAY PAYAHAN / GEOGRAPHIC INFORMATION</p>

@@ -812,3 +812,7 @@ Production real-data, privacy and unresolved head/co-head decisions remain pendi
 
 ## 2026-12-08 GIS workspace redesign
 User authorizes frontend-only map-first desktop and touch field redesign. Preserve API, permission, revision, encrypted offline and explicit sync contracts. Loaded coverage stays distinct from server usable-location coverage. OSM only; indicative boundary remains unapproved. No backend changes, merge or push. No new domain assumptions.
+
+
+## 2026-12-08 Dedicated mobile field authorization
+User approves /field/map as a dedicated frontend field application. Reuse protected property APIs, encrypted copy unlock/expiry/visibility guards, command UUID/revision and existing manual sync. Offline prepared properties contain identifiers only; labels, house numbers, household links and saved coordinates remain unavailable offline. No new offline projection, backend, HTTPS or tile caching. Tabs unmount sensitive sessions; online backgrounding clears property/draft state. Keep user Vite proxy edits unstaged. No merge/push.

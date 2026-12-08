@@ -36,6 +36,9 @@ export function LocationSync() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const retryController = useRef<AbortController | null>(null);
+  const screen = useRef(new AbortController());
+  const currentScreen = () =>
+    !screen.current.signal.aborted && !document.hidden;
   const [connection, setConnection] = useState<Connection>("checking");
   const [conflicts, setConflicts] = useState<
     Record<string, CurrentPropertyLocation | "unavailable">
@@ -53,13 +56,16 @@ export function LocationSync() {
     }
   }
   useEffect(() => {
+    screen.current = new AbortController();
     const lock = () => {
       if (document.hidden) {
+        screen.current.abort();
         retryController.current?.abort();
         setSnapshot(null);
         setPin("");
         setConflicts({});
       } else {
+        screen.current = new AbortController();
         void probe();
       }
     };
@@ -85,6 +91,7 @@ export function LocationSync() {
         });
     }, 30000);
     return () => {
+      screen.current.abort();
       retryController.current?.abort();
       document.removeEventListener("visibilitychange", lock);
       window.removeEventListener("online", online);
@@ -93,6 +100,8 @@ export function LocationSync() {
     };
   }, []);
   async function review() {
+    const requestScreen = screen.current;
+    if (!currentScreen()) return;
     setBusy(true);
     setMessage("");
     try {
@@ -107,7 +116,9 @@ export function LocationSync() {
         throw new Error(
           "Sign in with the staff account that prepared this copy.",
         );
-      setSnapshot(await unlockOfflineSnapshot(pin));
+      const opened = await unlockOfflineSnapshot(pin);
+      if (requestScreen.signal.aborted || document.hidden) return;
+      setSnapshot(opened);
       setConflicts({});
     } catch (error) {
       setSnapshot(null);
@@ -117,16 +128,25 @@ export function LocationSync() {
     }
   }
   async function readConflict(operationId: string, housingUnit: string) {
+    const requestScreen = screen.current;
+    if (!currentScreen()) return;
     try {
       setConflicts((current) => ({ ...current, [operationId]: "unavailable" }));
       const result = await loadCurrentPropertyLocation(housingUnit);
+      if (requestScreen.signal.aborted || document.hidden) return;
       setConflicts((current) => ({ ...current, [operationId]: result }));
     } catch {
       setConflicts((current) => ({ ...current, [operationId]: "unavailable" }));
     }
   }
   async function upload(operationIds: string[]) {
-    if (!snapshot || busy || retryController.current) return;
+    if (!snapshot || busy || retryController.current || !currentScreen())
+      return;
+    const requestScreen = screen.current;
+    const ensureScreen = () => {
+      if (requestScreen.signal.aborted || document.hidden)
+        throw new DOMException("Sync screen locked.", "AbortError");
+    };
     setBusy(true);
     setMessage("");
     try {
@@ -143,16 +163,21 @@ export function LocationSync() {
         session.username !== info.owner
       )
         throw new Error("Staff access changed. Queue upload stopped.");
+      ensureScreen();
       const current = await unlockOfflineSnapshot(pin);
+      ensureScreen();
       let completed = 0;
       for (const operationId of operationIds) {
+        ensureScreen();
         const stored = current.queuedLocations?.find(
           (entry) => entry.operation_id === operationId,
         );
         if (!stored) throw new Error("Queued location changed. Review again.");
         try {
-          await uploadLocationCommand(stored);
+          await uploadLocationCommand(stored, requestScreen.signal);
+          ensureScreen();
           await removeQueuedLocation(pin, operationId);
+          ensureScreen();
           current.queuedLocations = current.queuedLocations?.filter(
             (entry) => entry.operation_id !== operationId,
           );
@@ -450,6 +475,9 @@ export default function FieldWorkspace() {
   const data = query.data;
   return (
     <div className="field-workspace">
+      <Link className="mobile-field-entry" to="/field/map">
+        Open dedicated field map
+      </Link>
       <div className="page-heading">
         <div>
           <p className="eyebrow">FIELD WORK</p>

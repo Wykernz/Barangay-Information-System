@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { useFieldLocationDraft } from "./useFieldLocationDraft";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { getSession } from "../api";
@@ -238,7 +240,19 @@ export function OfflinePreparation() {
   );
 }
 
-export function OfflineRecords() {
+export type UnlockedFieldCopy = {
+  snapshot: OfflineSnapshot;
+  sessionIsCurrent: () => boolean;
+  onQueued: (value: OfflineSnapshot) => boolean;
+  lock: () => void;
+};
+export function OfflineRecords({
+  renderUnlocked,
+  field = false,
+}: {
+  renderUnlocked?: (copy: UnlockedFieldCopy) => ReactNode;
+  field?: boolean;
+} = {}) {
   const [pin, setPin] = useState("");
 
   const [info, setInfo] = useState<{
@@ -396,20 +410,39 @@ export function OfflineRecords() {
     return true;
   }
 
+  if (snapshot && renderUnlocked)
+    return renderUnlocked({
+      snapshot,
+      sessionIsCurrent,
+      onQueued: applyQueuedSnapshot,
+      lock: lockCopy,
+    });
   return (
-    <main className="status">
-      <h1>Offline staff records</h1>
-      <nav className="field-navigation" aria-label="Field navigation">
-        <a href="#prepared-records">Records</a>
-        <a href="#field-geotagging">Geotagging</a>
-        <a href="/field/sync">Synchronization when connected</a>
-      </nav>
+    <main className={field ? "mobile-field-lock" : "status"}>
+      <h1>
+        {field ? "BIMS Field / Unlock prepared copy" : "Offline staff records"}
+      </h1>
+      {!field && (
+        <nav className="field-navigation" aria-label="Field navigation">
+          <a href="#prepared-records">Records</a>
+          <a href="#field-geotagging">Geotagging</a>
+          <a href="/field/sync">Synchronization when connected</a>
+        </nav>
+      )}
 
-      <p>
-        The barangay server is unavailable. Resident and household lists are
-        read-only and may be out of date. House coordinates can be previewed and
-        queued for review and upload after reconnection.
-      </p>
+      {field ? (
+        <p>
+          Unlock prepared property references and encrypted local operations
+          with your app PIN. Uploads require a separate, explicit
+          synchronization.
+        </p>
+      ) : (
+        <p>
+          The barangay server is unavailable. Resident and household lists are
+          read-only and may be out of date. House coordinates can be previewed
+          and queued for review and upload after reconnection.
+        </p>
+      )}
 
       {!info && <p>No current offline copy is available.</p>}
 
@@ -436,7 +469,11 @@ export function OfflineRecords() {
           </label>
 
           <button type="submit" disabled={unlocking}>
-            {unlocking ? "Unlocking copy..." : "Unlock read-only copy"}
+            {unlocking
+              ? "Unlocking copy..."
+              : field
+                ? "Unlock field copy"
+                : "Unlock read-only copy"}
           </button>
         </form>
       )}
@@ -480,201 +517,26 @@ function OfflineLocationCapture({
 }) {
   const [unit, setUnit] = useState("");
 
-  const [latitude, setLatitude] = useState("");
-
-  const [longitude, setLongitude] = useState("");
-
-  const [source, setSource] = useState("");
-
-  const [accuracy, setAccuracy] = useState("");
-
   const [pin, setPin] = useState("");
-
   const [message, setMessage] = useState("");
-
   const [busy, setBusy] = useState(false);
-
-  const [gpsStatus, setGpsStatus] = useState("");
-
-  const [collectionMethod, setCollectionMethod] = useState(
-    "Offline staff coordinate entry",
-  );
-
-  const positionRequest = useRef(0);
-
   const submissionInProgress = useRef(false);
-
-  useEffect(() => {
-    const visibility = () => {
-      if (document.hidden) {
-        positionRequest.current++;
-      }
-    };
-
-    document.addEventListener("visibilitychange", visibility);
-
-    return () => {
-      positionRequest.current++;
-
-      document.removeEventListener("visibilitychange", visibility);
-    };
-  }, []);
-
-  function editCoordinate(value: string, change: (value: string) => void) {
-    if (submissionInProgress.current || !sessionIsCurrent()) {
-      return;
-    }
-
-    positionRequest.current++;
-
-    change(value);
-
-    if (collectionMethod === "Offline browser device position") {
-      setCollectionMethod("Offline staff coordinate entry");
-
-      setAccuracy("");
-
-      if (source === "Browser device position") {
-        setSource("");
-      }
-
-      setGpsStatus(
-        "Coordinates changed manually. Enter their source before queuing.",
-      );
-    }
-  }
-
-  function selectMapPosition(position: Position) {
-    // Reject map callbacks from a locked,
-    // expired or currently submitting session.
-    if (submissionInProgress.current || !sessionIsCurrent()) {
-      return;
-    }
-
-    const { latitude: lat, longitude: lon } = position;
-
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon) ||
-      Math.abs(lat) > 90 ||
-      Math.abs(lon) > 180
-    ) {
-      return;
-    }
-
-    // Invalidate any outstanding device
-    // geolocation request.
-    positionRequest.current++;
-
-    setLatitude(lat.toFixed(6));
-
-    setLongitude(lon.toFixed(6));
-
-    // A manually selected position must not
-    // inherit another location's accuracy.
-    setAccuracy("");
-
-    setSource("");
-
-    setCollectionMethod("Offline staff coordinate entry");
-
-    setMessage("");
-
-    setGpsStatus(
-      "Location selected on the geographic map. Enter its source and review the coordinates before queuing.",
-    );
-  }
-
-  function proposeDevicePosition() {
-    if (submissionInProgress.current || !sessionIsCurrent()) {
-      return;
-    }
-
-    if (!window.isSecureContext || !navigator.geolocation) {
-      setGpsStatus(
-        "Device location needs a trusted HTTPS connection and browser geolocation support.",
-      );
-
-      return;
-    }
-
-    const request = ++positionRequest.current;
-
-    setGpsStatus("Requesting one device position...");
-
-    try {
-      navigator.geolocation.getCurrentPosition(
-        (value) => {
-          if (request !== positionRequest.current || !sessionIsCurrent()) {
-            return;
-          }
-
-          const {
-            latitude: lat,
-            longitude: lon,
-            accuracy: metres,
-          } = value.coords;
-
-          if (
-            ![lat, lon, metres].every(Number.isFinite) ||
-            Math.abs(lat) > 90 ||
-            Math.abs(lon) > 180 ||
-            metres < 0 ||
-            metres > 999999.99
-          ) {
-            setGpsStatus(
-              "Device position was invalid. No coordinates were changed.",
-            );
-
-            return;
-          }
-
-          setLatitude(lat.toFixed(6));
-
-          setLongitude(lon.toFixed(6));
-
-          setAccuracy(metres.toFixed(2));
-
-          setSource("Browser device position");
-
-          setCollectionMethod("Offline browser device position");
-
-          setGpsStatus(
-            `Device estimate proposed with browser-reported accuracy ±${Math.round(
-              metres,
-            )} m. Review the exact house and queue explicitly.`,
-          );
-        },
-
-        (failure) => {
-          if (request !== positionRequest.current || !sessionIsCurrent()) {
-            return;
-          }
-
-          setGpsStatus(
-            failure.code === 1
-              ? "Location permission was denied. Enter known coordinates manually."
-              : "Device position timed out or failed. Retry or enter known coordinates manually.",
-          );
-        },
-
-        {
-          enableHighAccuracy: true,
-
-          timeout: 10000,
-
-          maximumAge: 0,
-        },
-      );
-    } catch {
-      if (request === positionRequest.current && sessionIsCurrent()) {
-        setGpsStatus(
-          "Device location could not start. Enter known coordinates manually.",
-        );
-      }
-    }
-  }
-
+  const {
+    latitude,
+    longitude,
+    source,
+    accuracy,
+    gpsStatus,
+    collectionMethod,
+    positionRequest,
+    setLatitude,
+    setLongitude,
+    setSource,
+    setAccuracy,
+    editCoordinate,
+    selectMapPosition,
+    proposeDevicePosition,
+  } = useFieldLocationDraft(sessionIsCurrent, submissionInProgress);
   async function collect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -908,7 +770,12 @@ function OfflineLocationCapture({
           accuracy={accuracy}
           disabled={busy}
           sessionIsCurrent={sessionIsCurrent}
-          onPosition={selectMapPosition}
+          onPosition={(position) => {
+            if (sessionIsCurrent()) {
+              setMessage("");
+              selectMapPosition(position);
+            }
+          }}
         />
 
         <h3 className="field-step">3 / Save securely for synchronization</h3>

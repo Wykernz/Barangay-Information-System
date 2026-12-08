@@ -526,3 +526,9 @@ PRO-004/005, IAM-003 and NFR-ACC-001. Map-first directory/map/details compositio
 four loaded-data cards, authorized action labels and touch offline capture reuse
 existing contracts. See GIS_WORKSPACE_REDESIGN.md for scope, evidence and limits.
 No backend change or additional production acceptance is claimed.
+
+2026-12-08 GIS-002/003/004/007/008, IAM-003, NFR-ACC-001: user-approved dedicated
+`/field/map` route composes protected property APIs, shared GPS/manual draft logic,
+the PIN/expiry/visibility-guarded offline copy and existing manual sync/conflict
+review. Frontend/component/browser evidence and remaining native/phone gates are
+recorded in MOBILE_FIELD_WORKSPACE.md. Screen size is not an authorization rule.

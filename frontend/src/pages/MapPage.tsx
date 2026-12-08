@@ -204,6 +204,9 @@ export default function MapPage() {
   }
   return (
     <>
+      <Link className="mobile-field-entry" to="/field/map">
+        Open dedicated field map
+      </Link>
       <div className="gis-page-heading gis-command-header">
         <div>
           <p className="eyebrow">GEOGRAPHIC INFORMATION</p>

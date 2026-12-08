@@ -393,3 +393,13 @@ queues an unverified operation; the **Location sync** route performs explicit
 review/upload after reconnection. Existing household map deep links still work.
 See [GIS_WORKSPACE_REDESIGN.md](GIS_WORKSPACE_REDESIGN.md) for screenshot paths and
 validation limits. Do not use synthetic browser fixtures as real staff records.
+
+### Dedicated field application
+
+`/field/map` opens the map-first mobile field interface at any width. The desktop
+Field and GIS screens link to it; its menu returns to full property administration.
+For Windows frontend development against Debian GIS, use the preserved proxy and
+`$env:BIMS_BACKEND_URL = 'http://127.0.0.1:8001'`, then
+`npm.cmd run dev -- --configLoader runner` from `frontend`. See
+[MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for exact launch/test commands,
+offline preparation, screenshots and limitations.

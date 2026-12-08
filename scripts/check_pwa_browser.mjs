@@ -1,3 +1,4 @@
+import { checkMobileField } from "./mobile_field_browser_checks.mjs";
 /** Real Edge/Chromium shell checks with synthetic API responses and isolated storage.
  * Run --icons-only to rasterize the existing SVG branding before the first build.
  */
@@ -19,7 +20,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsOnly = process.argv.includes("--icons-only");
 const responsive = process.argv.includes("--responsive");
 const offlineRecords = process.argv.includes("--offline-records");
-const propertyMode = process.argv.includes("--properties");
+const fieldMode = process.argv.includes("--mobile-field");
+const propertyMode = process.argv.includes("--properties") || fieldMode;
 let propertyWrites = 0;
 let sessionRevoked = false;
 let offlineUploadConflicts = 0;
@@ -346,6 +348,8 @@ try {
     console.log(
       "PASS: 192/512 PNG icons rendered from the existing BIMS SVG; no new emblem.",
     );
+  } else if (fieldMode) {
+    await checkMobileField({command,evaluate,eventually,origin,root,propertyWrites:() => propertyWrites});
   } else if (propertyMode) {
     await command("Page.addScriptToEvaluateOnNewDocument", {
       source: `Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {

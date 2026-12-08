@@ -469,3 +469,10 @@ contracts are composed without backend changes. OSM is still the sole online
 basemap; boundary provenance and pending official validation remain visible.
 Offline form steps and expandable previews are presentation-only changes.
 See GIS_WORKSPACE_REDESIGN.md.
+
+2026-12-08 mobile field composition: App gates `/field/map` independently of viewport
+size, then lazy-loads MobileFieldWorkspace. OfflineRecords supplies its guarded
+unlocked copy through a render callback; useFieldLocationDraft shares the prior
+one-shot draft controller. Public shell chunks remain cacheable, private API data
+remains excluded. Existing LocationSync is unmounted on tabs/lock; manual upload
+requests are now aborted on screen removal. See MOBILE_FIELD_WORKSPACE.md.
