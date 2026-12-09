@@ -13,6 +13,7 @@ import {
 import L from "leaflet";
 import axios from "axios";
 import GeographicMap from "../gis/GeographicMap";
+import GeographicValidationPanel from "../gis/GeographicValidationPanel";
 import { boundaryLabel, parseBoundary, type Boundary } from "../gis/boundary";
 import {
   buildProperties,
@@ -192,6 +193,7 @@ export default function MobileFieldWorkspace({
             tab={tab}
             onTab={chooseTab}
             initialId={requestedId}
+            serverReachable={connection === "reachable"}
           />
         )}
       </div>
@@ -271,12 +273,14 @@ function FieldCapture({
   onTab,
   copy,
   initialId = "",
+  serverReachable = false,
   onCount,
 }: {
   tab: Tab;
   onTab: (tab: Tab, id?: string) => void;
   copy?: UnlockedFieldCopy;
   initialId?: string;
+  serverReachable?: boolean;
   onCount?: (count: number | null) => void;
 }) {
   useEffect(() => {
@@ -738,7 +742,7 @@ function FieldCapture({
                 </a>
                 <p>
                   Teal: verified. Amber: unverified. Selected property: blue.
-                  Geographic validation unavailable.
+                  Authoritative validation uses separate server evidence.
                 </p>
               </details>
             )}
@@ -792,6 +796,26 @@ function FieldCapture({
                     ? " / Household links not prepared"
                     : ` / ${selected.households.length} household links`}
                 </p>
+                {copy ? (
+                  <p className="field-hint" role="status">
+                    Geographic validation requires a connection to the
+                    barangay server. Offline coordinates remain unvalidated.
+                  </p>
+                ) : position || review ? (
+                  <p className="field-hint" role="status">
+                    Save and synchronize this draft before requesting
+                    authoritative geographic validation.
+                  </p>
+                ) : (
+                  <GeographicValidationPanel
+                    key={`gv-mobile-${selected.id}-${selected.currentRevisionId ?? "none"}`}
+                    locationId={selected.currentRevisionId}
+                    enabled={configuration.gis_enabled}
+                    active={selected.is_active === true}
+                    online={serverReachable}
+                    disabled={busy || conflict}
+                  />
+                )}
                 {!authorized && (
                   <p role="status">
                     Location capture unavailable for this property or account.
@@ -884,8 +908,8 @@ function FieldCapture({
                       Unverified
                     </p>
                     <p>
-                      Indicative boundary only. Geographic validation is
-                      unavailable.
+                      Indicative boundary only. Save the location before
+                      requesting authoritative validation.
                     </p>
                   </div>
                 )}

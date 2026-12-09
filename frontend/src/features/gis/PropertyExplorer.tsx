@@ -27,6 +27,7 @@ import type { Position } from "./api";
 import { prepareLocationCommand } from "../../pwa/locationCommand";
 import { queueLocationCommand } from "../../pwa/offlineVault";
 import GeographicValidationStatus from "./GeographicValidationStatus";
+import GeographicValidationPanel from "./GeographicValidationPanel";
 import "./properties.css";
 
 const ignore = () => {};
@@ -1138,7 +1139,14 @@ export default function PropertyExplorer() {
                       {PROPERTY_TYPES[selected.property_type] ?? "Not recorded"}
                     </p>
                     <p>Location: {selected.locationState}</p>
-                    <GeographicValidationStatus />
+                    <GeographicValidationPanel
+                      key={`gv-desktop-${selected.id}-${selected.currentRevisionId ?? "none"}-${refresh}`}
+                      locationId={selected.currentRevisionId}
+                      enabled={data.configuration.gis_enabled}
+                      active={selected.is_active === true}
+                      online={online}
+                      disabled={editing || saving}
+                    />
                     {selected.location && (
                       <p>
                         {selected.location.latitude},{" "}
