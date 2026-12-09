@@ -1,6 +1,14 @@
 ﻿# Dedicated BIMS mobile field workspace
 
-Date: 2026-12-08. Route: `/field/map`. Frontend only.
+Implementation: 2026-12-08. Validation closure: 2026-12-09. Route: `/field/map`. Frontend only.
+
+The user committed the implementation as `2e29d5b` and subsequently merged the
+separate backend work as `ac4f1b7`. Frontend and browser scripts are unchanged by
+that merge. The user subsequently merged PR #13 as `03d8a33` and checked out
+`Main`. This handoff uses local branch `docs/mobile-field-validation-20261209`;
+this agent makes no commit on Main and performs no merge or push.
+This continuation preserves that history and changes only this
+handoff and `IMPLEMENTATION_STATUS.md`; it does not duplicate the source commit.
 
 ## Behavior and navigation
 
@@ -65,7 +73,7 @@ operation format, revisions, upload API and retry limits are preserved.
 ## Launch and checks
 
 PowerShell, development only; the user's uncommitted Vite proxy configuration is
-preserved and excluded from the local implementation commit:
+preserved without content edits by this agent (the user included it in commit 2e29d5b):
 
 ```powershell
 Set-Location C:\Users\ASUS\Barangay-Information-System\frontend
@@ -135,38 +143,44 @@ No merge or push.
 ## Executed validation and failures
 
 - npm.cmd run typecheck: passed.
-- npm.cmd test -- --run --configLoader runner --maxWorkers=1: **327/327 tests, 58 files**, 97.42s.
-- npx.cmd vitest run --configLoader runner --maxWorkers=1 src/features/field/MobileFieldWorkspace.test.tsx: **12/12** passed after the final draft guard and recorded-accuracy presentation.
-- npm.cmd run build -- --configLoader runner: passed, including TypeScript and generated public-shell PWA assets. Existing approximately 578 kB entry-chunk warning remains; the mobile field JS is a separate 18.15 kB chunk.
-- npx.cmd prettier --check on all changed frontend TSX/CSS and the new browser helper: passed. The unrelated Vite configuration was excluded.
+- npm.cmd test -- --run --configLoader runner --maxWorkers=1: **329/329 tests, 58 files**, 153.54s; includes 14 mobile and six legacy offline-record tests. No skips.
+- npm.cmd run build -- --configLoader runner: passed, including TypeScript and generated public-shell assets. Existing entry-chunk advisory remains (577.85 kB); mobile field JS is a separate lazy-loaded 18.25 kB chunk.
+- npx.cmd prettier --check on all changed frontend TSX/CSS and the new browser helper: passed; user Vite configuration excluded.
 - node --check scripts/check_pwa_browser.mjs and scripts/mobile_field_browser_checks.mjs: passed.
-- git diff --check: passed; backend/infra diff is empty.
-- All five browser commands above: **passed on the final build**. Mobile checks use the seven specifically requested widths. Existing responsive/GIS/offline checks additionally retain 375/1280px coverage.
+- git diff --check: passed before handoff edits; repeated for the documentation commit.
+- All five browser commands listed above: **passed on 2026-12-09**, against the built frontend. Dedicated mobile checks cover 320/360/390/412/768/1024/1440px. Existing GIS/responsive/offline checks also retain 375/1280px coverage.
 
-Browser assertions cover viewport overflow, primary map/capture visibility,
-touch targets, online property selection/search, mocked GPS success/denial and
-accuracy, manual point adjustment, four functional tabs, real WebCrypto/IndexedDB
-preparation, offline route reopening, encrypted queue persistence and PIN relocking.
-Existing modes cover location revision conflicts, bounded retry, expiry, PIN
-attempt erasure, revocation, no public-tile caching and private-API cache exclusion.
-Component tests add session/health-only/anonymous routing, empty/denied directories,
-tile/server failure, stale GPS, manual lock, conflict save blocking, late sync
-unlock protection and abort/retention when leaving a manual upload.
+Browser assertions cover viewport overflow, primary map/action visibility, touch
+targets, property selection/search, mocked GPS success/denial/accuracy, manual pin
+adjustment, four functional tabs, real encrypted preparation, offline opening,
+queue persistence and PIN relocking. Existing modes cover conflicts, bounded
+retry, expiry, PIN erasure, revocation, no public-tile caching and private-API cache
+exclusion. Component tests cover staff/health-only/anonymous routing, empty/denied
+directories, tile/server failure, stale GPS, manual lock, property-specific conflict
+blocking, editable GPS review, late sync-unlock protection and upload cancellation.
+Conflicts stay with their property until a refreshed workspace is loaded; they do
+not disable unrelated properties. Source/coordinate edits remain visible and
+require explicit rereview. Recorded API accuracy is distinct from draft accuracy.
+The field PIN gate uses neutral connection wording and Unlock field copy; it does
+not claim the server is unavailable merely because Queue requires a PIN.
 
-Final failures: **none**. During development, the new test fixture initially lacked
-a jsdom geolocation property, and a browser assertion had an extra function call.
-A browser GPS mock did not survive navigation consistently; explicit per-document
-mock installation fixed the fixture. These initial failures were corrected and
-rerun; no tests were removed or weakened to claim a pass. The default test/build
-configuration bundler has a known sandbox parent-directory restriction, so the
-existing runner config loader was used. Chromium ran with permitted local
-execution because this environment restricts sandbox browser startup. No live
-Debian database, real residents, physical phone GPS or real synchronization result
-was invented. No lint or test:e2e npm script is configured; browser acceptance
-uses the existing local Chromium harness.
+Final failures: **none**. Initial fixture failures (undefined jsdom geolocation,
+a malformed browser assertion and GPS mock installation across navigation) were
+corrected and rerun. One restricted full run had **328 passes / 1 failure** in the
+existing resident-form Database record wait. The complete permitted local rerun
+passed all 329 without modifying that unrelated source/test, skipping tests or
+weakening assertions. The established runner loader avoids the known default
+config-bundler parent-directory restriction. Browser checks used permitted local
+Chromium execution. No lint or test:e2e npm script exists; the existing Chromium
+harness provides browser acceptance.
 
-The user Vite proxy file retained SHA256
-F6FBEFDE82B855B220AA2B46815AE580A9850C3A1D2752508464BBDA858E61C4
-through implementation and is excluded from this commit.
+Native GIS regression and migration compatibility evidence belongs to the separate
+backend work documented in GIS_NATIVE_ACCEPTANCE.md. This frontend verification
+neither reruns nor replaces it and does not claim live database writes, physical
+phone GPS, real synchronization, official boundaries or production acceptance.
 
-Final field PIN-entry presentation uses neutral connection wording and hides legacy page-anchor navigation; the connected Queue view does not falsely claim server unavailability. The field unlock action is labeled Unlock field copy. Final affected-suite command: `npx.cmd vitest run --configLoader runner --maxWorkers=1 src/features/field/MobileFieldWorkspace.test.tsx src/pwa/OfflineRecords.test.tsx`: **18/18 passed**, 22.96s. The legacy records screen retains its original labels and navigation.
+The user Vite proxy file retained LF-normalized SHA256
+F6FBEFDE82B855B220AA2B46815AE580A9850C3A1D2752508464BBDA858E61C4.
+It is already included in the user's 2e29d5b commit and is not changed here.
+Git normalized Windows line endings during the user's checkout; the filtered Git
+blob remains `6c94f681d26dc907625b780f46e9388d516a2e07` in both 2e29d5b and HEAD.
