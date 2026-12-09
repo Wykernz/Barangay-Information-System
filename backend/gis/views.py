@@ -1,3 +1,4 @@
+
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -5,13 +6,28 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
-from common.permissions import ChangeModelPermissions, StrictModelPermissions
+from common.permissions import (
+    ChangeModelPermissions,
+    StrictModelPermissions,
+)
 
-from .dashboard import RegistryBreakdownSerializer, registry_breakdown
+from .dashboard import (
+    RegistryBreakdownSerializer,
+    registry_breakdown,
+)
 from .models import HousingLocation
 from .serializers import HousingLocationSerializer
 from .services import verify_housing_location
-from .summary import PropertyLocationSummarySerializer, property_location_summary
+from .summary import (
+    PropertyLocationSummarySerializer,
+    property_location_summary,
+)
+from .validation_api import (
+    GeographicValidationPermission,
+    GeographicValidationRequestSerializer,
+    GeographicValidationResponseSerializer,
+    geographic_validation_response,
+)
 
 
 class HousingLocationViewSet(
@@ -24,7 +40,10 @@ class HousingLocationViewSet(
 
     serializer_class = HousingLocationSerializer
     permission_classes = (StrictModelPermissions,)
-    queryset = HousingLocation.objects.select_related("housing_unit")
+
+    queryset = HousingLocation.objects.select_related(
+        "housing_unit"
+    )
 
     filterset_fields = (
         "housing_unit",
@@ -48,19 +67,32 @@ class HousingLocationViewSet(
                 "households.view_housingunit",
             ]
         ):
-            raise PermissionDenied("Housing and location read/correction permissions required.")
+            raise PermissionDenied(
+                "Housing and location read/correction "
+                "permissions required."
+            )
 
-        return super().create(request, *args, **kwargs)
+        return super().create(
+            request,
+            *args,
+            **kwargs,
+        )
 
     @action(
         detail=False,
         methods=("get",),
         url_path="property-summary",
     )
-    @extend_schema(responses=PropertyLocationSummarySerializer)
+    @extend_schema(
+        responses=PropertyLocationSummarySerializer
+    )
     def property_summary(self, request):
-        if not request.user.has_perm("households.view_housingunit"):
-            raise PermissionDenied("Housing-unit read permission required.")
+        if not request.user.has_perm(
+            "households.view_housingunit"
+        ):
+            raise PermissionDenied(
+                "Housing-unit read permission required."
+            )
 
         return Response(property_location_summary())
 
@@ -69,7 +101,9 @@ class HousingLocationViewSet(
         methods=("get",),
         url_path="registry-breakdown",
     )
-    @extend_schema(responses=RegistryBreakdownSerializer)
+    @extend_schema(
+        responses=RegistryBreakdownSerializer
+    )
     def registry_breakdown(self, request):
         required = (
             "households.view_housingunit",
@@ -79,7 +113,10 @@ class HousingLocationViewSet(
         )
 
         if not request.user.has_perms(required):
-            raise PermissionDenied("All registry view permissions are required for this breakdown.")
+            raise PermissionDenied(
+                "All registry view permissions are "
+                "required for this breakdown."
+            )
 
         return Response(registry_breakdown())
 
@@ -91,7 +128,11 @@ class HousingLocationViewSet(
     def current(self, request):
         """Paginate current revisions without the GeoJSON projection's feature cap."""
 
-        queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
+        queryset = self.filter_queryset(
+            self.get_queryset()
+        ).filter(
+            superseded_by__isnull=True
+        )
 
         paginator = PageNumberPagination()
 
@@ -101,7 +142,12 @@ class HousingLocationViewSet(
             view=self,
         )
 
-        return paginator.get_paginated_response(self.get_serializer(page, many=True).data)
+        return paginator.get_paginated_response(
+            self.get_serializer(
+                page,
+                many=True,
+            ).data
+        )
 
     @extend_schema(
         request=None,
@@ -119,7 +165,10 @@ class HousingLocationViewSet(
                 "households.view_housingunit",
             ]
         ):
-            raise PermissionDenied("Housing and location read permissions required.")
+            raise PermissionDenied(
+                "Housing and location read permissions "
+                "required."
+            )
 
         location = self.get_object()
 
@@ -128,14 +177,64 @@ class HousingLocationViewSet(
             actor=request.user,
         )
 
-        return Response(self.get_serializer(verified).data)
+        return Response(
+            self.get_serializer(verified).data
+        )
+
+    @extend_schema(
+        methods=["GET"],
+        request=None,
+        responses={
+            200: GeographicValidationResponseSerializer,
+        },
+        description=(
+            "Retrieve geographic validation evidence "
+            "and its freshness against the configured "
+            "authoritative boundary."
+        ),
+    )
+    @extend_schema(
+        methods=["POST"],
+        request=GeographicValidationRequestSerializer,
+        responses={
+            200: GeographicValidationResponseSerializer,
+            503: GeographicValidationResponseSerializer,
+        },
+        description=(
+            "Request authoritative geographic validation "
+            "using the server-configured scope and "
+            "approved boundary policy."
+        ),
+    )
+    @action(
+        detail=True,
+        methods=("get", "post"),
+        url_path="geographic-validation",
+        url_name="geographic-validation",
+        permission_classes=(
+            GeographicValidationPermission,
+        ),
+    )
+    def geographic_validation(self, request, pk=None):
+        """Read or create geographic validation evidence."""
+
+        location = self.get_object()
+
+        return geographic_validation_response(
+            request=request,
+            location=location,
+        )
 
     @action(
         detail=False,
         methods=("get",),
     )
     def geojson(self, request):
-        queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
+        queryset = self.filter_queryset(
+            self.get_queryset()
+        ).filter(
+            superseded_by__isnull=True
+        )
 
         total = queryset.count()
 
@@ -151,13 +250,23 @@ class HousingLocationViewSet(
                     ],
                 },
                 "properties": {
-                    "housing_unit": str(location.housing_unit_id),
-                    "housing_reference": location.housing_unit.reference,
-                    "verification_status": location.verification_status,
-                    "accuracy_m": (
-                        str(location.accuracy_m) if location.accuracy_m is not None else None
+                    "housing_unit": str(
+                        location.housing_unit_id
                     ),
-                    "recorded_at": location.created_at.isoformat(),
+                    "housing_reference": (
+                        location.housing_unit.reference
+                    ),
+                    "verification_status": (
+                        location.verification_status
+                    ),
+                    "accuracy_m": (
+                        str(location.accuracy_m)
+                        if location.accuracy_m is not None
+                        else None
+                    ),
+                    "recorded_at": (
+                        location.created_at.isoformat()
+                    ),
                 },
             }
             for location in queryset[:1000]
