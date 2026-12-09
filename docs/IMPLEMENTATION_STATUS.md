@@ -750,3 +750,60 @@ API integration and full checkpoint acceptance.
 Automatic bulk revalidation, scope-specific authorization,
 concurrency acceptance, trusted fallback policy, and physical
 device integration remain outstanding.
+## 2026-12-09 - Geographic validation API and workspace integration
+
+### Completed implementation
+
+- Protected geographic validation GET and POST endpoints.
+- Explicit database-backed permission enforcement.
+- Server-configured geographic scope with default-deny authorization.
+- Geographic evidence freshness and stale evidence reporting.
+- Operation identifiers and expected boundary selection revisions.
+- Reusable geographic validation panel.
+- Desktop Property Explorer integration.
+- Dedicated mobile field workspace integration.
+- Offline protection against authoritative validation requests.
+- Separate geographic classification and staff verification.
+- Duplicate React key correction.
+
+### Acceptance evidence
+
+- Backend: 460 tests passed in the isolated PostGIS environment.
+- Frontend: 329 existing regression tests passed.
+- Geographic validation panel: 8 additional focused tests passed.
+- Desktop focused regression: 17 tests passed.
+- Mobile focused regression: 14 tests passed.
+- TypeScript compilation and production build passed before the final key correction.
+- Production build completed in 7.07 seconds.
+- No outstanding failures in the executed test batches.
+
+The frontend total of 337 distinct passing tests combines separate
+regression and focused runs. It is not a single combined test execution.
+
+### Implementation commits
+
+- f4535e4: Protected geographic validation API.
+- fcc98e4: Desktop and mobile geographic validation integration.
+
+### Outstanding requirements
+
+- Authoritative barangay boundary approval.
+- Approved geographic tolerance policy.
+- Physical Android and iOS acceptance.
+- Deferred backend lifecycle and error-response hardening.
+- Dedicated frontend geographic validation permission flag.
+- Remaining concurrency and operational acceptance.
+- Frontend bundle optimization.
+
+The deferred backend lifecycle test is excluded from this implementation
+batch and has not been accepted.
+
+No production migrations or deployment were performed.
+
+### Progress accounting
+
+The previously recorded overall completion remains 30.5/40 (76.25%)
+until the Phase 7 acceptance criteria are formally reassessed.
+
+The newly implemented API and workspace functionality are recorded
+as completed implementation work, not full operational acceptance.
