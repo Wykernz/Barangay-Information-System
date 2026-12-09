@@ -1,9 +1,11 @@
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from households.models import (
+    Family,
     Household,
     HouseholdMembership,
     HouseholdOccupancy,
@@ -20,7 +22,7 @@ class OverviewTests(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
 
-    def test_counts_database_records_without_inventing_family_or_program_totals(self):
+    def test_counts_active_families_without_inventing_program_totals(self):
         definition = FormDefinition.objects.create(
             module="residents", name="Synthetic profile", version=1, created_by=self.user
         )
@@ -47,6 +49,16 @@ class OverviewTests(TestCase):
             sanitation_type="FLUSH_SEPTIC",
             created_by=self.user,
         )
+        Family.objects.create(household=household, label="Synthetic active", created_by=self.user)
+        Family.objects.create(
+            household=household, label="Synthetic inactive", is_active=False, created_by=self.user
+        )
+        inactive_household = Household.objects.create(
+            label="Synthetic inactive household", is_active=False, created_by=self.user
+        )
+        Family.objects.create(
+            household=inactive_household, label="Synthetic other", created_by=self.user
+        )
         unit = HousingUnit.objects.create(label="Synthetic unit", created_by=self.user)
         HouseholdOccupancy.objects.create(
             household=household,
@@ -66,6 +78,7 @@ class OverviewTests(TestCase):
         self.assertEqual(response.data["registered_persons"], 1)
         self.assertEqual(response.data["verified_residents"], 1)
         self.assertEqual(response.data["active_households"], 1)
+        self.assertEqual(response.data["registered_families"], 1)
         self.assertEqual(response.data["housing_units"], 1)
         self.assertEqual(response.data["occupied_units"], 1)
         self.assertEqual(response.data["age_groups"]["Young Adults (18-24)"], 1)
@@ -80,6 +93,22 @@ class OverviewTests(TestCase):
         )
         self.assertNotIn("families", response.data)
         self.assertNotIn("four_ps", response.data)
+
+    def test_family_count_requires_family_view_permission(self):
+        user = User.objects.create_user(
+            username="synthetic-overview-limited", password="LongSyntheticTestPassword123"
+        )
+        user.user_permissions.add(
+            *Permission.objects.filter(
+                codename__in=("view_resident", "view_household", "view_housingunit")
+            )
+        )
+        household = Household.objects.create(label="Synthetic household", created_by=self.user)
+        Family.objects.create(household=household, label="Synthetic family", created_by=self.user)
+        self.client.force_authenticate(user=user)
+        response = self.client.get("/api/v1/overview/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["registered_families"])
 
     def test_non_registry_account_cannot_read_summary(self):
         user = User.objects.create_user(

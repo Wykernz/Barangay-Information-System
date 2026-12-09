@@ -1,5 +1,28 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Deadline acceleration: family overview (2026-12-09)
+
+Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage
+points**. The existing family registry now supplies an active-family count to
+the staff overview. It includes active families in active households and is
+`null` unless the account has `households.view_family`. The frontend links a
+visible count to the family registry and handles older/unavailable responses.
+No schema, migration, offline payload or program-benefit assumption changed.
+This improves an already credited registry/dashboard checkpoint; it does not
+resolve official GIS, physical-device or rollout acceptance.
+
+Validation for this increment: frontend full Vitest suite **390/390** across
+65 files, targeted dashboard **2/2**, TypeScript and production Vite build,
+changed-file Prettier, backend Ruff, Python compilation, Django `manage.py
+check` with synthetic configuration, and `git diff --check` passed. The first
+targeted assertion was too broad for a repeated `6` value; it was narrowed to
+the family link before the passing rerun. Native backend database tests were
+not executed in this sandbox: WSL returned access denied, and the Windows
+isolated runner could not locate `initdb` because it expects an extensionless
+binary. Existing 460 native tests predate this increment and cannot validate
+its new backend assertions. The Vite entry chunk still has its size advisory.
+
+
 **Official offline-first PWA/GIS completion: 78.75% (31.5/40), previous
 78.75%, change 0 percentage points.** Earlier percentages below are historical.
 The denominator is the ten-phase upgrade, not overall production acceptance

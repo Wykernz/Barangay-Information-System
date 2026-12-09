@@ -1,5 +1,20 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-09 family overview continuation
+
+PRO-004/005 and ANA-001: `backend/common/overview.py` now returns
+`registered_families` as the active Family count in active Households, gated by
+`households.view_family`. `frontend/src/pages/Dashboard.tsx` displays and links
+the count, or labels it unavailable for older/unauthorized responses.
+`backend/common/tests.py` checks filtering and permission denial;
+`frontend/src/pages/Dashboard.test.tsx` checks rendering. The live count is
+not a consistent cross-module snapshot. Frontend 390/390, build, backend
+Ruff/compile/Django check passed; new backend DB assertions await a native
+runner because WSL is denied and the Windows runner cannot resolve `initdb`.
+4Ps remains unavailable. Tracker
+unchanged at 78.75% (31.5/40).
+
+
 User-approved frontend scope: GIS-001..008, PRO-006..009, IAM-003,
 NFR-ACC/NFR-SEC. See GIS_INTERFACE_FINALIZATION.md for the full change inventory.
 Shared Leaflet rendering now permits only configured OpenStreetMap street tiles;

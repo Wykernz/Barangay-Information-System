@@ -10,7 +10,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from households.models import Household, HouseholdOccupancy, HousingUnit
+from households.models import Family, Household, HouseholdOccupancy, HousingUnit
 from profiling.models import Resident
 
 
@@ -19,6 +19,7 @@ class OverviewSerializer(serializers.Serializer):
     registered_persons = serializers.IntegerField()
     verified_residents = serializers.IntegerField()
     active_households = serializers.IntegerField()
+    registered_families = serializers.IntegerField(allow_null=True)
     housing_units = serializers.IntegerField()
     occupied_units = serializers.IntegerField()
     mapped_units = serializers.IntegerField(allow_null=True)
@@ -130,6 +131,11 @@ def overview(request):
                 verification_status=Resident.VerificationStatus.VERIFIED,
             ).count(),
             "active_households": active_households.count(),
+            "registered_families": (
+                Family.objects.filter(is_active=True, household__is_active=True).count()
+                if request.user.has_perm("households.view_family")
+                else None
+            ),
             "housing_units": units.count(),
             "occupied_units": current_occupancies.filter(housing_unit__in=units)
             .values("housing_unit_id")

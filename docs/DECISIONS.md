@@ -47,6 +47,16 @@ Physical Android/iOS and authoritative native GIS acceptance remain separate gat
 
 # Requirements and Architecture Decision Register
 
+## Family overview count (2026-12-09)
+
+The existing overview may report the count of active Family records whose
+Household is active. A staff account without `households.view_family` receives
+`null` for this field, while existing registry overview permissions remain
+required. The count is a live database query and is not a count of distinct
+households or a statement about family relationships. Older backend responses
+remain supported by the frontend. No 4Ps or other program count is inferred.
+
+
 2026-12-07 infrastructure inspection only: user requires explicit approval before
 native archive extraction/execution, installation, machine changes or new runtime
 startup. Static inspection identifies an incomplete core dependency closure and
