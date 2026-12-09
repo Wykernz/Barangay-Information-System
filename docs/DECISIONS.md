@@ -911,3 +911,34 @@ unusable measurement evidence uses the type diagnostic.
 No production tolerance or official boundary was invented.
 Missing active boundaries return an UNKNOWN validation
 response without creating unsupported authoritative evidence.
+
+## 2026-12-09 - Independent property synchronization
+
+User authorizes independent property synchronization
+within the existing staff-only offline workflow.
+
+HTTP 409 revision conflicts retain the affected encrypted
+operation and block subsequent operations for that property
+within the current batch. Unrelated selected properties
+may continue synchronizing.
+
+Preserve stored operation ordering, operation UUIDs,
+expected revisions, explicit staff upload authorization,
+PIN protection, expiry and foreground-only execution.
+
+Network failures, permission failures, session changes
+and screen locking stop synchronization. Unconfirmed
+operations remain queued.
+
+No automatic overwrite, rebase, background upload,
+production migration or deployment is authorized.
+
+This supersedes the earlier stop-on-first-revision-conflict
+policy for independent properties only.
+
+Validation: TypeScript passed. All eight new synchronization
+tests passed. Field and PWA regression passed with 138 tests
+across 20 files in 15.66 seconds.
+
+Physical-device and native multi-device acceptance remain
+outstanding.
