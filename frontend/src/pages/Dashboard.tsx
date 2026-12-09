@@ -251,11 +251,15 @@ export default function Dashboard() {
                   <dd>{data.occupied_units}</dd>
                 </div>
                 <div>
-                  <dt>Mapped units</dt>
+                  <dt>Units with recorded locations</dt>
                   <dd>{data.mapped_units ?? "Unavailable"}</dd>
                 </div>
               </dl>
-              <Link to="/gis">
+              <p className="muted">
+                Recorded locations may be unverified or rejected. Review
+                usable-location coverage in the property map.
+              </p>
+              <Link to="/gis/properties">
                 View housing map <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </section>

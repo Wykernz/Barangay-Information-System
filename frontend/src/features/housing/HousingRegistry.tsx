@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -50,11 +50,13 @@ const today = () =>
 async function allPages<T>(
   url: string,
   params: Record<string, string | number> = {},
+  signal?: AbortSignal,
 ) {
   const result: T[] = [];
   let page = 1;
   while (true) {
     const response = await api.get<Page<T>>(url, {
+      signal,
       params: { ...params, page },
     });
     result.push(...response.data.results);
@@ -70,6 +72,7 @@ export function HousingUnitDirectory() {
   const [next, setNext] = useState<string | null>(null);
   const [previous, setPrevious] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,10 +82,18 @@ export function HousingUnitDirectory() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     setLoading(true);
     setError("");
     api
-      .get<Page<HousingUnit>>("housing-units/", { params: { page } })
+      .get<Page<HousingUnit>>("housing-units/", {
+        signal: controller.signal,
+        params: {
+          page,
+          search: appliedSearch,
+          ...(status === "all" ? {} : { is_active: status === "active" }),
+        },
+      })
       .then(({ data }) => {
         if (!active) return;
         setRows(data.results);
@@ -108,23 +119,9 @@ export function HousingUnitDirectory() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [page, refresh]);
-
-  const filtered = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return rows.filter(
-      (unit) =>
-        (status === "all" || unit.is_active === (status === "active")) &&
-        [
-          unit.reference,
-          unit.label,
-          unit.house_number,
-          unit.address_text,
-          unit.purok_sitio || "",
-        ].some((value) => value.toLowerCase().includes(needle)),
-    );
-  }, [rows, search, status]);
+  }, [page, refresh, appliedSearch, status]);
 
   return (
     <section className="housing-registry">
@@ -154,7 +151,7 @@ export function HousingUnitDirectory() {
       <section className="housing-stat-grid" aria-label="Housing unit summary">
         <div>
           <Building2 size={19} />
-          <span>Total units</span>
+          <span>Matching units</span>
           <strong>
             {loading || error ? "—" : count.toLocaleString("en-PH")}
           </strong>
@@ -170,7 +167,7 @@ export function HousingUnitDirectory() {
         </div>
         <div>
           <Building2 size={19} />
-          <span>Vacant active units</span>
+          <span>Without current household</span>
           <strong>
             {typeof summary?.housing_units === "number" &&
             typeof summary.occupied_units === "number"
@@ -183,7 +180,7 @@ export function HousingUnitDirectory() {
         </div>
         <div>
           <MapPinned size={19} />
-          <span>Mapped units</span>
+          <span>Units with recorded locations</span>
           <strong>
             {typeof summary?.mapped_units === "number"
               ? summary.mapped_units.toLocaleString("en-PH")
@@ -192,7 +189,15 @@ export function HousingUnitDirectory() {
         </div>
       </section>
       <section className="panel housing-directory-panel">
-        <div className="housing-filter-bar">
+        <form
+          className="housing-filter-bar"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setPage(1);
+            setAppliedSearch(search.trim());
+            setRefresh((value) => value + 1);
+          }}
+        >
           <label className="housing-search">
             <span>Search housing units</span>
             <div>
@@ -208,45 +213,56 @@ export function HousingUnitDirectory() {
             Record status
             <select
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="all">All statuses</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
           </label>
+          <button type="submit">Search all housing units</button>
           <span className="housing-record-count">
             {loading || error ? "—" : `${count} records`}
           </span>
-        </div>
+        </form>
         {!loading && !error && (
           <p className="housing-page-note">
-            Search applies to the current server page. Use pagination to browse
-            all records.
+            Search and status apply to the full database registry. Occupancy and
+            location summaries cover active units across the registry. A
+            recorded location may be unverified or rejected. Missing household
+            links do not establish physical vacancy.
           </p>
         )}
         {error && (
           <p role="alert" className="notice">
             {error}
+            <button
+              type="button"
+              onClick={() => setRefresh((value) => value + 1)}
+            >
+              Retry housing directory
+            </button>
           </p>
         )}
         {loading && <p role="status">Loading housing units…</p>}
         {!loading && !error && !rows.length && (
           <div className="housing-empty">
             <Building2 size={27} />
-            <strong>No housing units recorded</strong>
+            <strong>
+              {appliedSearch || status !== "all"
+                ? "No housing units match these filters"
+                : "No housing units recorded"}
+            </strong>
             <span>
               Add an existing housing unit to begin linking household occupancy
               records.
             </span>
           </div>
         )}
-        {!loading && !error && rows.length > 0 && !filtered.length && (
-          <p className="housing-empty">
-            No housing units match this page and filter.
-          </p>
-        )}
-        {!loading && !error && filtered.length > 0 && (
+        {!loading && !error && rows.length > 0 && (
           <div className="housing-table-scroll">
             <table>
               <caption className="sr-only">
@@ -263,7 +279,7 @@ export function HousingUnitDirectory() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((unit) => (
+                {rows.map((unit) => (
                   <tr key={unit.id}>
                     <td>
                       <Link to={`/housing/${unit.id}`}>{unit.label}</Link>
@@ -282,6 +298,9 @@ export function HousingUnitDirectory() {
                     <td>
                       <Link to={`/housing/${unit.id}`}>
                         View details <ArrowRight size={14} />
+                      </Link>
+                      <Link to={propertyMapUrl(unit.id)}>
+                        View on property map
                       </Link>
                     </td>
                   </tr>
@@ -438,15 +457,48 @@ export function HousingUnitDetail() {
   const [purok, setPurok] = useState("");
   const [savingPurok, setSavingPurok] = useState(false);
   const [purokError, setPurokError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [relationshipWarning, setRelationshipWarning] = useState("");
+  const detailGeneration = useRef(0);
   useEffect(() => {
     let active = true;
+    detailGeneration.current++;
+    const controller = new AbortController();
     setLoading(true);
+    setUnit(null);
+    setOccupancies([]);
+    setHouseholds([]);
+    setRelationshipWarning("");
+    setSavingPurok(false);
+    setPurokError("");
     setError("");
     Promise.all([
-      api.get<HousingUnit>(`housing-units/${encodeURIComponent(id)}/`),
-      allPages<Occupancy>("household-occupancies/", { housing_unit: id }),
-      allPages<HouseholdLink>("households/").catch(() => []),
-      allPages<MapHousehold>("gis/households/").catch(() => []),
+      api.get<HousingUnit>(`housing-units/${encodeURIComponent(id)}/`, {
+        signal: controller.signal,
+      }),
+      allPages<Occupancy>(
+        "household-occupancies/",
+        { housing_unit: id },
+        controller.signal,
+      ),
+      allPages<HouseholdLink>("households/", {}, controller.signal).catch(
+        () => {
+          if (active)
+            setRelationshipWarning(
+              "Household labels are unavailable. Occupancy references are retained below.",
+            );
+          return [];
+        },
+      ),
+      allPages<MapHousehold>("gis/households/", {}, controller.signal).catch(
+        () => {
+          if (active)
+            setRelationshipWarning(
+              "Household map details are unavailable. Use the physical property map to review its location.",
+            );
+          return [];
+        },
+      ),
     ])
       .then(([unitResponse, occupancyResponse, householdRows, mapRows]) => {
         if (!active) return;
@@ -473,8 +525,10 @@ export function HousingUnitDetail() {
       });
     return () => {
       active = false;
+      detailGeneration.current++;
+      controller.abort();
     };
-  }, [id]);
+  }, [id, refresh]);
   const current = occupancies.filter(
     (item) =>
       item.valid_from <= today() &&
@@ -498,9 +552,14 @@ export function HousingUnitDetail() {
           <h1>{unit?.label ?? "Housing unit details"}</h1>
           <p>Saved housing details and effective household occupancy.</p>
           {unit && (
-            <Link to={propertyMapUrl(unit.id)}>
-              View physical property on map
-            </Link>
+            <>
+              <Link to={propertyMapUrl(unit.id)}>
+                View physical property on map
+              </Link>{" "}
+              <Link to={`/field/map?property=${encodeURIComponent(unit.id)}`}>
+                Capture in field workspace
+              </Link>
+            </>
           )}
         </div>
         {unit && (
@@ -514,6 +573,12 @@ export function HousingUnitDetail() {
       {error && (
         <p role="alert" className="notice">
           {error}
+          <button
+            type="button"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Retry housing details
+          </button>
         </p>
       )}
       {loading && <p role="status">Loading housing unit…</p>}
@@ -523,6 +588,7 @@ export function HousingUnitDetail() {
             <h2>
               <Building2 size={19} /> Housing information
             </h2>
+            {relationshipWarning && <p role="status">{relationshipWarning}</p>}
             <dl>
               <div>
                 <dt>Unit reference</dt>
@@ -548,6 +614,8 @@ export function HousingUnitDetail() {
             <form
               onSubmit={async (event) => {
                 event.preventDefault();
+                if (savingPurok) return;
+                const generation = detailGeneration.current;
                 setSavingPurok(true);
                 setPurokError("");
                 try {
@@ -556,14 +624,17 @@ export function HousingUnitDetail() {
                     `housing-units/${encodeURIComponent(id)}/`,
                     { purok_sitio: purok.trim() },
                   );
+                  if (generation !== detailGeneration.current) return;
                   setUnit(data);
                   setPurok(data.purok_sitio || "");
                 } catch {
+                  if (generation !== detailGeneration.current) return;
                   setPurokError(
                     "Recorded purok could not be saved. Check your permission and connection.",
                   );
                 } finally {
-                  setSavingPurok(false);
+                  if (generation === detailGeneration.current)
+                    setSavingPurok(false);
                 }
               }}
             >
@@ -599,18 +670,16 @@ export function HousingUnitDetail() {
                         {occupancy.valid_from}
                       </small>
                     </div>
-                    {household && (
-                      <div className="housing-actions">
-                        <Link to={householdUrl(household.id)}>
-                          View household
+                    <div className="housing-actions">
+                      <Link to={householdUrl(occupancy.household)}>
+                        View household
+                      </Link>
+                      {household?.location && (
+                        <Link to={householdMapUrl(occupancy.household)}>
+                          <MapPinned size={15} /> View on map
                         </Link>
-                        {household.location && (
-                          <Link to={householdMapUrl(household.id)}>
-                            <MapPinned size={15} /> View on map
-                          </Link>
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>

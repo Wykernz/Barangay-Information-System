@@ -250,14 +250,32 @@ stop foreground work immediately. Unlock again to review retained encrypted
 commands. An unconfirmed request may already have reached the server; its
 operation UUID is preserved for safe replay.
 
+Sign-out and `Remove offline copy` now show a loss warning when a copy exists.
+Use `Review pending synchronization` or keep working to retain it. Confirmed
+removal discards unsynchronized locations. Expiry, owner mismatch/revocation
+and failed-PIN erasure still follow the existing access policy. Open offline
+views lock when a copy is removed/replaced in this tab or a browser tab that
+supports storage events. Background preparation is canceled rather than saved.
+
+In Housing units, enter a search and choose `Search all housing units`; status
+and search run on the server across all pages. Open a housing record and choose
+`Capture in field workspace` to select that property on `/field/map`. The
+property's associated household records remain separate protected links.
+After a mobile 409, use `Compare current database location` for read-only
+comparison. `Discard draft and reload property` clears the unsaved draft;
+review the refreshed revision and explicitly capture again. It never overwrites
+the current database point. The desktop property map retains its existing
+correction and verification workflows.
+
 To try synthetic offline house collection on a trusted HTTPS PWA: sign in,
 open Field workspace, confirm the device screen lock and prepare an encrypted
 copy with an app PIN. Disconnect, reopen the app, unlock Offline staff records,
 select a prepared housing-unit reference and enter known WGS84 coordinates.
 Queue the unverified point with the PIN. Reconnect and use Field workspace >
 Location sync to review and upload it. A 409 stays queued for explicit GIS
-review; do not prepare a replacement copy while commands remain. Offline typed
-coordinates have no map preview and require independent field verification.
+review; do not prepare a replacement copy while commands remain. Offline map
+preview uses available prepared geographic assets without cached street tiles.
+Previewed coordinates remain unverified and do not establish official boundaries.
 
 When the configured development PostgreSQL role cannot create pytest's test
 database, run the full synthetic backend suite in a new isolated cluster:

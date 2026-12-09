@@ -476,3 +476,28 @@ unlocked copy through a render callback; useFieldLocationDraft shares the prior
 one-shot draft controller. Public shell chunks remain cacheable, private API data
 remains excluded. Existing LocationSync is unmounted on tabs/lock; manual upload
 requests are now aborted on screen removal. See MOBILE_FIELD_WORKSPACE.md.
+
+## 2026-12-09 - Frontend session and field integration
+
+The session query consumes AbortSignal. Identity or health-workspace changes
+cancel/remove private query cache entries before the next workspace renders;
+workspace keys isolate account-owned component/provider state. Session signals
+and identity changes cancel direct in-flight API work through shared controllers,
+while preserving caller abort signals. A canceled CSRF read cannot start its
+subsequent mutation. These guards cannot undo a request already committed by the
+server; unconfirmed location commands retain UUIDs for safe explicit replay.
+Domain HTTP 401 responses request identity revalidation; ordinary permission 403 responses do
+not trigger recursive login checks. Session and offline-copy lifecycle signals
+contain only opaque nonces. Storage-event delivery is best effort; periodic
+and visibility checks remain. This is UI lifecycle protection, not authorization.
+
+Encrypted preparation can be canceled before vault replacement. Envelope
+comparison, PIN reservations, seven-day expiry, queue UUIDs and expected revisions
+remain unchanged. Manual deletion/sign-out now require an application-level loss
+acknowledgement. Conditional expiry avoids deleting a replacement envelope.
+
+Housing directory search composes existing DRF search/is_active pagination.
+Housing-to-field links use /field/map?property=<housing UUID>. Mobile conflict
+comparison reads the existing protected current-location API, and explicit draft
+discard reloads the property; no automatic rebase or merge is introduced.
+Native/server contracts, offline projections and database schema are unchanged.

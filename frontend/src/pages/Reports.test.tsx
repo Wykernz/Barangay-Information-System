@@ -37,9 +37,11 @@ test("reports use database aggregates and explain unavailable sources", async ()
   );
   expect(await screen.findByText("Registered persons")).toBeTruthy();
   expect(
-    screen.getByText(
-      /Family, 4Ps, purok, and detailed exports are not available/,
-    ),
+    screen.getByText(/Recorded locations may be unverified or rejected/),
   ).toBeTruthy();
+  expect(
+    screen.getByText("Housing units with recorded locations"),
+  ).toBeTruthy();
+  expect(screen.getByText("Unavailable")).toBeTruthy();
   expect(api.get).toHaveBeenCalledWith("overview/");
 });

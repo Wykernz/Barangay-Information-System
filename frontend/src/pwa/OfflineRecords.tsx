@@ -3,6 +3,7 @@ import { useFieldLocationDraft } from "./useFieldLocationDraft";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { getSession } from "../api";
+import { watchLifecycleChange } from "./lifecycle";
 import { offlinePreparationAvailable } from "./mobileAccess";
 import { loadResidents } from "../features/profiling/residentApi";
 
@@ -45,6 +46,8 @@ export function OfflinePreparation() {
 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const preparation = useRef<AbortController | null>(null);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
 
   const [info, setInfo] = useState<{
     owner: string;
@@ -59,8 +62,31 @@ export function OfflinePreparation() {
       );
   }, []);
 
+  useEffect(() => {
+    const stop = () => {
+      preparation.current?.abort();
+      preparation.current = null;
+      setPin("");
+      setBusy(false);
+      setDeviceLocked(false);
+      setConfirmRemoval(false);
+    };
+    const visibility = () => {
+      if (document.hidden) stop();
+    };
+    const unwatchSession = watchLifecycleChange("session", stop);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      unwatchSession();
+      document.removeEventListener("visibilitychange", visibility);
+      preparation.current?.abort();
+      preparation.current = null;
+    };
+  }, []);
+
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || preparation.current || document.hidden) return;
 
     if (
       !offlinePreparationAvailable(
@@ -87,9 +113,11 @@ export function OfflinePreparation() {
     setMessage("");
 
     const controller = new AbortController();
+    preparation.current = controller;
 
     try {
       const session = await getSession();
+      controller.signal.throwIfAborted();
 
       if (!session || session.health_only) {
         throw new Error("Staff registry access is required.");
@@ -121,6 +149,7 @@ export function OfflinePreparation() {
       // Revalidate after the read; a revoked session
       // must not create a new offline copy.
       const current = await getSession();
+      controller.signal.throwIfAborted();
 
       if (
         !current ||
@@ -130,19 +159,28 @@ export function OfflinePreparation() {
         throw new Error("Your staff session changed. Sign in again.");
       }
 
-      await saveOfflineSnapshot(session.username, pin, {
-        residents: residents.map((row) => selectFields(row, residentFields)),
+      await saveOfflineSnapshot(
+        session.username,
+        pin,
+        {
+          residents: residents.map((row) => selectFields(row, residentFields)),
 
-        households: households.map((row) => selectFields(row, householdFields)),
+          households: households.map((row) =>
+            selectFields(row, householdFields),
+          ),
 
-        housingUnits: housingUnits.map((row) =>
-          selectFields(row, ["id", "personId"]),
-        ),
+          housingUnits: housingUnits.map((row) =>
+            selectFields(row, ["id", "personId"]),
+          ),
 
-        housingRevisionIds: preparedRevisions.ids,
+          housingRevisionIds: preparedRevisions.ids,
 
-        housingRevisionStatus: preparedRevisions.status,
-      });
+          housingRevisionStatus: preparedRevisions.status,
+        },
+        controller.signal,
+      );
+
+      controller.signal.throwIfAborted();
 
       setInfo(await offlineSnapshotInfo());
 
@@ -154,6 +192,7 @@ export function OfflinePreparation() {
         }`,
       );
     } catch (error) {
+      if (controller.signal.aborted) return;
       setMessage(
         error instanceof Error
           ? error.message
@@ -161,18 +200,26 @@ export function OfflinePreparation() {
       );
     } finally {
       controller.abort();
-
-      setPin("");
-      setBusy(false);
+      if (preparation.current === controller) {
+        preparation.current = null;
+        setPin("");
+        setBusy(false);
+      }
     }
   }
 
   async function remove() {
-    await clearOfflineSnapshot();
-
-    setInfo(null);
-
-    setMessage("Offline copy removed from this browser.");
+    setBusy(true);
+    try {
+      await clearOfflineSnapshot();
+      setInfo(null);
+      setConfirmRemoval(false);
+      setMessage("Offline copy removed from this browser.");
+    } catch {
+      setMessage("Offline copy could not be removed. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -230,9 +277,32 @@ export function OfflinePreparation() {
       )}
 
       {info && (
-        <button type="button" onClick={() => void remove()}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setConfirmRemoval(true)}
+        >
           Remove offline copy
         </button>
+      )}
+      {info && confirmRemoval && (
+        <section aria-label="Confirm offline copy removal">
+          <p role="alert">
+            Removing this copy permanently discards any unsynchronized
+            locations. Review synchronization before continuing.
+          </p>
+          <a href="/field/sync">Review pending synchronization</a>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmRemoval(false)}
+          >
+            Keep offline copy
+          </button>
+          <button type="button" disabled={busy} onClick={() => void remove()}>
+            Remove copy and unsynchronized locations
+          </button>
+        </section>
       )}
 
       {message && <p role="status">{message}</p>}
@@ -293,6 +363,21 @@ export function OfflineRecords({
   }
 
   useEffect(() => {
+    const unwatchCopy = watchLifecycleChange("offline-copy", () => {
+      lockCopy();
+      void offlineSnapshotInfo()
+        .then(setInfo)
+        .catch(() => setInfo(null));
+    });
+    const unwatchSession = watchLifecycleChange("session", lockCopy);
+    return () => {
+      unwatchCopy();
+      unwatchSession();
+    };
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
     const checkExpiry = () => {
       if (info && Date.now() >= info.expiresAt) {
         lockVersion.current += 1;
@@ -301,9 +386,33 @@ export function OfflineRecords({
         setInfo(null);
         setPin("");
 
-        void clearOfflineSnapshot();
+        // Purge only the expired envelope currently in storage. An old view
+        // must never delete a newer copy prepared in another tab.
+        const version = lockVersion.current;
+        void offlineSnapshotInfo()
+          .then((value) => {
+            if (version === lockVersion.current) setInfo(value);
+          })
+          .catch(() => {});
 
         setMessage("Offline copy expired and was removed.");
+      } else if (info) {
+        const version = lockVersion.current;
+        void offlineSnapshotInfo()
+          .then((value) => {
+            if (disposed || version !== lockVersion.current) return;
+            if (
+              !value ||
+              value.owner !== info.owner ||
+              value.expiresAt !== info.expiresAt
+            ) {
+              lockCopy();
+              setInfo(value);
+            }
+          })
+          .catch(() => {
+            if (!disposed && version === lockVersion.current) lockCopy();
+          });
       }
     };
 
@@ -324,6 +433,7 @@ export function OfflineRecords({
     document.addEventListener("visibilitychange", visibility);
 
     return () => {
+      disposed = true;
       document.removeEventListener("visibilitychange", visibility);
 
       clearInterval(expiry);
@@ -357,7 +467,7 @@ export function OfflineRecords({
         setSnapshot(null);
         setInfo(null);
 
-        await clearOfflineSnapshot();
+        await offlineSnapshotInfo();
 
         throw new Error("Offline copy expired and was removed.");
       }
@@ -365,7 +475,9 @@ export function OfflineRecords({
       setSnapshot(opened);
       setMessage("");
     } catch (error) {
+      if (document.hidden || version !== lockVersion.current) return;
       const currentInfo = await offlineSnapshotInfo().catch(() => null);
+      if (document.hidden || version !== lockVersion.current) return;
 
       setInfo(currentInfo);
       setSnapshot(null);

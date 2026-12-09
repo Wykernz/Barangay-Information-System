@@ -1,3 +1,35 @@
+## Accelerated frontend continuation (2026-12-09)
+
+User authorizes related security, registry/GIS and mobile integration batches
+on the existing system under the deadline. `Main` at `bfa263b` is the official
+baseline; local review work stays on `feature/offline-security-finalization`.
+No push, merge, deployment or production migrations are authorized.
+
+Session identity changes evict private query data and remount the workspace.
+Shared API cancellation also stops direct in-flight requests on session signals
+or confirmed identity changes; screen abort signals continue to work. This
+prevents a late CSRF response from initiating a write in an obsolete workspace.
+Opaque local/cross-tab signals trigger revalidation and offline locking, never
+grant access. Restricted storage can prevent cross-tab signals, so visibility
+and periodic vault/session checks remain. Server authorization remains decisive.
+Manual sign-out/removal warns before encrypted queue loss. Existing mandatory
+expiry, owner reconciliation and failed-PIN erasure policies are preserved.
+Cancelled preparation/session reads may not commit copies or reconcile stale
+owners. Expired views use conditional vault expiry, never unconditional deletion
+of a potentially newer copy.
+
+Reuse existing server housing search/status filters, protected occupancy and
+map reads, and the mobile property query parameter. Mobile 409 review compares
+points without writes; explicit discard/reload clears the draft before a new
+capture. It does not rebase or overwrite a queued operation. The overview's
+`mapped_units` counts recorded current-location rows for active units and can
+include rejected/unverified records; label it recorded coverage, not usable
+mapped/verified coverage. Missing household links do not prove physical vacancy.
+
+No unresolved business rule, GIS geometry, tolerance, domain field or offline
+projection was invented. Completion credit stays unchanged pending remaining
+acceptance gates. Evidence: IMPLEMENTATION_STATUS.md current handoff.
+
 ## GIS interface finalization (2026-12-08)
 
 User authorizes frontend-only GIS and mobile PWA improvements on

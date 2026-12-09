@@ -49,7 +49,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, "hidden");
 });
 
-test.each(["leave tab", "lock workspace"])(
+test.each(["leave tab", "lock workspace", "lose connection"])(
   "%s aborts a manual upload and retains the encrypted operation",
   async (action) => {
     const command = prepareLocationCommand({
@@ -97,7 +97,11 @@ test.each(["leave tab", "lock workspace"])(
     await waitFor(() => expect(uploadLocationCommand).toHaveBeenCalled());
     const signal = vi.mocked(uploadLocationCommand).mock.calls[0][1]!;
     if (action === "leave tab") view.unmount();
-    else {
+    else if (action === "lose connection") {
+      fireEvent(window, new Event("offline"));
+      expect(screen.queryByText(/Synthetic tab upload/)).toBeNull();
+      expect(screen.getByText(/Connection lost/)).toBeTruthy();
+    } else {
       fireEvent.click(
         screen.getByRole("button", { name: "Lock sync workspace" }),
       );

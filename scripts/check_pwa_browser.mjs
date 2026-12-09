@@ -107,7 +107,7 @@ const server = createServer(async (request, response) => {
           const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
           offlineUploadOperations.push([payload.operation_id, payload.expected_location]);
           offlineUploadConflicts++;
-          const code = offlineUploadConflicts === 1 || offlineUploadConflicts === 4 ? 409 : offlineUploadConflicts === 2 ? 503 : 201;
+          const code = offlineUploadConflicts === 1 ? 409 : offlineUploadConflicts === 2 ? 503 : 201;
           response.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
           response.end(JSON.stringify(code === 409 ? { detail: "Synthetic revision conflict" } : code === 503 ? { detail: "Synthetic transient database failure" } : { id: "00000000-0000-4000-8000-000000000005" }));
           return;
@@ -748,17 +748,30 @@ try {
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Check database')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Database connection: reachable')"), "database reachability restored");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload all queued locations')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
-    assert.equal(offlineUploadConflicts, 1, "batch stops at first conflict without uploading the second command");
+    await eventually(() => evaluate("document.body.textContent.includes('1 conflict(s)') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
+    assert.equal(offlineUploadConflicts, 1, "conflict blocks the second command for the same property");
     assert.equal(offlineUploadOperations[0][1], "00000000-0000-4000-8000-000000000006", "prepared current revision is retained for offline correction");
-    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Retry up to 3 times while open')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded after 2 attempt(s).') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).length === 1"), "transient 503 retries the same operation before removing it");
-    assert.deepEqual(offlineUploadOperations.slice(0, 3), [offlineUploadOperations[0], offlineUploadOperations[0], offlineUploadOperations[0]], "retry keeps the original operation ID and expected revision");
-    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
-    await eventually(() => offlineUploadConflicts === 4 && evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Discard queued location')"), "second conflict offers explicit discard");
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Retry up to 3 times')).every(el => el.disabled)"), "unresolved property conflicts cannot be retried");
+    await command("Page.navigate", { url: `${origin}/field/sync` });
+    await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"] input[type=password]')"), "reopened sync requires PIN");
+    await evaluate(`(() => {
+      const panel = document.querySelector('[aria-label="Location sync"]');
+      const pin = panel.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      Array.from(panel.querySelectorAll('button')).find(el => el.textContent.includes('Review queued locations')).click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict') && document.body.textContent.includes('Blocked by unresolved property conflict')"), "encrypted property conflict survives reopening");
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).every(el => el.disabled)"), "restored conflict blocks the property without another write");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Discard queued location')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Queued location discarded.') && document.body.textContent.includes('No queued locations.')"), "staff discard removes only queued point");
-    assert.equal(offlineUploadConflicts, 4, "two conflicts, one transient failure and one successful foreground retry");
+    await eventually(() => evaluate("document.body.textContent.includes('Queued location discarded.') && document.body.textContent.includes('Pending synchronization: 1')"), "staff discard removes only the conflicting point");
+    await eventually(() => evaluate("document.body.textContent.includes('Database connection: reachable')"), "reopened retry readiness");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Retry up to 3 times while open')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded after 2 attempt(s).') && document.body.textContent.includes('No queued locations.')"), "transient 503 retries the remaining operation before removing it");
+    assert.deepEqual(offlineUploadOperations[1], offlineUploadOperations[2], "retry keeps the remaining operation ID and expected revision");
+    assert.notEqual(offlineUploadOperations[0][0], offlineUploadOperations[1][0], "the discarded conflict is never uploaded again");
+    assert.equal(offlineUploadOperations[1][1], "00000000-0000-4000-8000-000000000006", "discard does not rebase the remaining expected revision");
+    assert.equal(offlineUploadConflicts, 3, "one conflict, one transient failure and one successful foreground retry");
     await command("Page.navigate", { url: `${origin}/field/sync` });
     await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"]') && document.body.textContent.includes('Location sync')"), "dedicated sync center route");
     sessionRevoked = true;
@@ -798,7 +811,7 @@ try {
       if (attempt < 5)
         await eventually(() => evaluate("document.body.textContent.includes('PIN is incorrect') && !!document.querySelector('form input[type=password]') && document.querySelector('form input[type=password]').value === ''"), `wrong PIN attempt ${attempt} completed`);
     }
-    await eventually(() => evaluate("document.body.textContent.includes('Offline copy removed after five failed unlock attempts.') && document.body.textContent.includes('No current offline copy is available.')"), "five failed PIN attempts erase the copy immediately");
+    await eventually(() => evaluate("document.body.textContent.includes('No current offline copy is available.') && !document.querySelector('form input[type=password]')"), "five failed PIN attempts erase the copy and remove the unlock form immediately");
     assert.equal(await evaluate(`new Promise((done) => {
       const request = indexedDB.open('bims-offline-vault');
       request.onsuccess = () => {
@@ -834,7 +847,7 @@ try {
       Date.now = () => realNow() + 8 * 24 * 60 * 60 * 1000;
       document.dispatchEvent(new Event('visibilitychange'));
     })()`);
-    await eventually(() => evaluate("document.body.textContent.includes('Offline copy expired and was removed.') && !document.body.textContent.includes('Synthetic Resident')"), "foreground expiry purge");
+    await eventually(() => evaluate("document.body.textContent.includes('No current offline copy is available.') && !document.body.textContent.includes('Synthetic Resident') && !document.querySelector('form input[type=password]')"), "foreground expiry locks records and removes the unlock form");
     assert.equal(await evaluate(`new Promise((done) => {
       const request = indexedDB.open('bims-offline-vault');
       request.onsuccess = () => {

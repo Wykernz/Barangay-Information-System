@@ -81,7 +81,8 @@ test("overview uses database aggregates and labels unsupported statistics", asyn
   expect(screen.getByText("75+ (classification pending)")).toBeTruthy();
   expect(
     screen.getByRole("link", { name: /View housing map/ }).getAttribute("href"),
-  ).toBe("/gis");
+  ).toBe("/gis/properties");
+  expect(screen.getByText("Units with recorded locations")).toBeTruthy();
   expect(api.get).toHaveBeenCalledWith("overview/");
 });
 

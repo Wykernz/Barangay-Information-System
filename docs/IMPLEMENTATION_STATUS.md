@@ -1,3 +1,110 @@
+# Current frontend implementation handoff (2026-12-09)
+
+**Official offline-first PWA/GIS completion: 78.75% (31.5/40), previous
+78.75%, change 0 percentage points.** Earlier percentages below are historical.
+The denominator is the ten-phase upgrade, not overall production acceptance
+or a completion claim for every proposed BIMS module.
+
+Source baseline: uppercase `Main` at `bfa263b`; work continues on
+`feature/offline-security-finalization`, including local lock commit `0f25d8f`.
+The initial worktree was clean. Main, backend/schema, and Vite proxy are unchanged.
+
+### Implemented batches
+
+1. Session/offline lifecycle: private query cancellation and eviction before
+   account changes, account-keyed workspace remounts, immediate identity checks
+   on authentication failure and reconnection, cancellation-aware session reads,
+   and local/cross-tab lifecycle signals containing opaque nonces only. Shared
+   API request controllers cancel direct work as well as query-backed requests;
+   a late CSRF response cannot initiate a mutation after session invalidation.
+   Offline preparation aborts on backgrounding, unmount or session change.
+   Sign-out and manual removal explain irreversible unsynchronized-data loss
+   and offer cancellation or synchronization review before removal.
+2. Registry/GIS: housing search and status filtering use the existing server
+   filters across all pages. Directory/detail retry actions distinguish errors
+   from empty results. Housing records link to the property map and selected
+   mobile field property. Missing related-label/map reads remain explicit;
+   occupancy references still link to the protected household route.
+3. Mobile/synchronization: read-only comparison after a 409, explicit draft
+   discard/reload without automatic rebasing, immediate upload cancellation on
+   offline events, guarded readiness responses, and conditional expiry purge
+   that cannot erase a newer copy from another tab. Recorded-location statistics
+   are labeled separately from usable mapped/verified coverage. Browser evidence
+   exposed a 320px capture-control obstruction; validation now follows capture
+   controls within the existing sheet.
+
+Primary files: `frontend/src/App.tsx`, `api.ts`, `pwa/lifecycle.ts`,
+`pwa/offlineVault.ts`, `pwa/OfflineRecords.tsx`,
+`features/field/FieldWorkspace.tsx`, `features/field/MobileFieldWorkspace.tsx`,
+`features/housing/HousingRegistry.tsx`, `pages/Dashboard.tsx`, `pages/Reports.tsx`
+and their tests, plus `scripts/check_pwa_browser.mjs`. No new runtime dependencies
+or offline personal-data fields.
+
+### Executed validation
+
+Commands run from `frontend` unless noted:
+
+- `npm.cmd run typecheck`: passed during implementation; repeated by final build.
+- Lifecycle batch targeted run: 43 tests passed in 7 files.
+- Housing/mobile/navigation batch targeted run: 32 tests passed in 3 files.
+- Expanded security run: 37 tests passed in 5 files.
+- Initial consolidated run: **388 passed in 65 files**, 63.58 seconds.
+- After the browser-driven control-order correction,
+  `npm.cmd test -- src/features/field/MobileFieldWorkspace.test.tsx --maxWorkers=2`:
+  **16 passed**, 4.57 seconds.
+- After shared API cancellation, its targeted tests passed **21/21** and the
+  final `npm.cmd test -- --maxWorkers=2` passed **390/390 in 65 files**,
+  58.23 seconds. This final run includes all application source changes.
+- `npm.cmd run build`: passed after the final security fix (includes TypeScript).
+  Existing entry-chunk advisory remains, approximately 589 kB minified.
+- Touched-source Prettier check passed. `git diff --check` passed.
+- Root: `node scripts/check_pwa_browser.mjs --mobile-field`: passed at
+  320/360/390/412/768/1024/1440px after fixing the initial visibility failure.
+  Real browser WebCrypto/IndexedDB verifies encrypted preparation, offline
+  reopening, queue persistence and relocking; APIs are synthetic test fixtures.
+- Root: `node scripts/check_pwa_browser.mjs --properties`: passed at seven
+  widths, including markers, shared/unlinked units, family/member links,
+  filters, device-position denial and one explicit synthetic correction.
+- Root: `node scripts/check_pwa_browser.mjs --responsive`: passed at seven
+  widths for authenticated navigation, focus/Escape, touch targets and aggregates.
+- Root: `node scripts/check_pwa_browser.mjs`: passed shell installability,
+  cache exclusion, deferred update, offline reopening and IndexedDB preservation.
+- Root: `node scripts/check_pwa_browser.mjs --offline-records`: passed real
+  encrypted capture, readiness failure, persisted conflict blocking after reopen,
+  explicit conflict discard, same UUID/revision retry after a transient 503,
+  five-failure PIN erasure, revocation and expiry. Assertions inspect IndexedDB
+  absence and locked UI rather than relying on an obsolete failure sentence.
+- Root: `node --check scripts/check_pwa_browser.mjs`: passed.
+
+Intermediate targeted failures were outdated assertions about the backgrounded
+unlock message and dashboard's legacy `/gis` destination; assertions now verify
+the intentional behavior. A bare `python` editing helper was unavailable; no
+edit occurred from it, and the change was applied with the patch tool. One
+typecheck invocation at repository root had no package.json; the frontend
+invocation and production compilation passed. No test cases were skipped.
+The first offline browser runs also exposed stale pre-PR-17 expectations that
+an unresolved conflict could retry, and reliance on an error message cleared by
+the new lock signal. The harness now verifies durable blocking, explicit discard,
+command identity preservation and actual IndexedDB deletion. No application
+security guard was weakened to satisfy the tests.
+
+No lint or `test:e2e` package scripts exist. Backend tests were not rerun because
+backend contracts are unchanged; the previous 460 native tests and five native
+concurrency scenarios remain historical evidence. Do not add overlapping runs
+to the previous 826-case tally or claim a new combined acceptance count.
+
+### Remaining blockers and next acceptance
+
+Physical Android/iOS, managed-device and accessibility acceptance; actual LAN
+HTTPS/certificates; real interruption and multi-device operation on phones;
+reviewed official boundary/tolerance/licensing; operational authorization and
+production recovery approval remain pending. Browser simulation does not resolve
+these gates. No real resident data, production migrations, deployment, push or
+merge were performed. All new features call the existing protected APIs; fixture
+browser checks do not establish live Django/PostGIS end-to-end acceptance.
+
+---
+
 # Dedicated mobile field validation closure (2026-12-09)
 
 The dedicated /field/map implementation is in the user's commit 2e29d5b.

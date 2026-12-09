@@ -169,3 +169,96 @@ test("unit detail shows effective occupancy and links to the household and map",
     screen.getByRole("link", { name: /view on map/i }).getAttribute("href"),
   ).toBe("/gis?household=house-id");
 });
+
+test("housing search and status filters query all server pages and keep property links", async () => {
+  vi.mocked(api.get).mockImplementation(async (url, config) => {
+    if (url === "overview/")
+      return {
+        data: { housing_units: 40, occupied_units: 20, mapped_units: 10 },
+      } as never;
+    const params = config?.params as {
+      search: string;
+      is_active?: boolean;
+      page: number;
+    };
+    return {
+      data: {
+        count: params.search ? 1 : 40,
+        next: params.search ? null : "?page=2",
+        previous: null,
+        results: [
+          {
+            id: "property-remote",
+            reference: "HU-REMOTE",
+            label: params.search
+              ? "Found beyond first page"
+              : "First page unit",
+            house_number: "88",
+            address_text: "",
+            is_active: false,
+          },
+        ],
+      },
+    } as never;
+  });
+  render(
+    <MemoryRouter>
+      <HousingUnitDirectory />
+    </MemoryRouter>,
+  );
+  await screen.findByText("First page unit");
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith(
+      "housing-units/",
+      expect.objectContaining({ params: { page: 2, search: "" } }),
+    ),
+  );
+  fireEvent.change(screen.getByLabelText("Search housing units"), {
+    target: { value: "Remote" },
+  });
+  fireEvent.change(screen.getByLabelText("Record status"), {
+    target: { value: "inactive" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Search all housing units" }),
+  );
+  await screen.findByText("Found beyond first page");
+  expect(api.get).toHaveBeenCalledWith(
+    "housing-units/",
+    expect.objectContaining({
+      params: { page: 1, search: "Remote", is_active: false },
+    }),
+  );
+  expect(
+    screen
+      .getByRole("link", { name: "View on property map" })
+      .getAttribute("href"),
+  ).toBe("/gis/properties?property=property-remote");
+  expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+});
+
+test("housing directory failure exposes retry and never presents a false empty state", async () => {
+  vi.mocked(api.get).mockRejectedValue(new Error("unavailable"));
+  render(
+    <MemoryRouter>
+      <HousingUnitDirectory />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("alert");
+  expect(screen.queryByText("No housing units recorded")).toBeNull();
+  vi.mocked(api.get).mockImplementation(
+    async (url) =>
+      ({
+        data:
+          url === "housing-units/"
+            ? { count: 0, results: [], next: null, previous: null }
+            : {},
+      }) as never,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry housing directory" }),
+  );
+  await screen.findByText("No housing units recorded");
+  expect(screen.queryByRole("alert")).toBeNull();
+});

@@ -689,3 +689,22 @@ NFR-SEC-001 / approved offline PIN access: LocationSync offers a manual lock
 that clears decrypted details and aborts foreground work without deleting
 commands. LocationSync.test.tsx covers lock during pending unlock and upload,
 including late completion. Physical-device acceptance remains pending.
+
+## 2026-12-09 - Accelerated frontend integration evidence
+
+| Requirements | Implemented behavior | Executed evidence | Limits |
+| --- | --- | --- | --- |
+| IAM-002/003/004/007, NFR-SEC-001 | Account cache isolation; cancellation-aware session/owner reconciliation; authentication signal revalidation; encrypted view invalidation; explicit removal/sign-out loss acknowledgement | App.access.test.tsx, api.lifecycle.test.ts, lifecycle.test.ts, OfflinePreparation.test.tsx, OfflineRecords.test.tsx, OfflineQueueSecurity.test.tsx, offlineVaultPersistence.test.ts | Server authorization preserved; physical and operational review pending |
+| PRO-004/005/006, GIS-003, NFR-ACC-001 | Server-wide housing search/status and pagination, related-record links, housing-to-selected field/map navigation, explicit retry/unavailable states | HousingRegistry.test.tsx, MobileFieldWorkspace.test.tsx, existing navigation tests; desktop property browser checks | No inferred occupancy, head, family or offline relationship projection |
+| GIS-002/004, NFR-SEC-001 | Mobile 409 comparison, explicit discard/reload, immediate offline upload abort, same UUID/revision retention, conditional expiry | LocationSync.test.tsx, MobileFieldWorkspace.test.tsx, vault persistence/security tests | No auto-rebase, overwrite, background upload or production acceptance |
+| ANA-001/003, GIS-006 | Record-location count labels distinguish overview coverage from usable/verified spatial coverage | Dashboard.test.tsx, Reports.test.tsx, existing protected server aggregate | Overview counts remain separately queried, not an atomic snapshot |
+| NFR-ACC-001, GIS-007/008 | Capture controls precede validation details in existing mobile sheet | Real Edge field checks at 320/360/390/412/768/1024/1440px; 16 mobile component tests after fix | Synthetic browser APIs, not physical phone or official GIS acceptance |
+
+Final consolidated frontend regression: 390 passed / 65 files, including the
+control-order and shared API cancellation fixes. Production build and
+touched-file formatting passed. Five Chromium modes cover responsive shell,
+mobile field, property GIS, encrypted offline lifecycle and PWA shell/cache.
+The offline harness verifies PR-17 conflict persistence, blocking and explicit
+discard before retry rather than attempting to bypass the conflict guard. No requirement
+is promoted to complete production acceptance. Weighted upgrade completion stays
+78.75% (31.5/40), change 0 percentage points. See IMPLEMENTATION_STATUS.md.

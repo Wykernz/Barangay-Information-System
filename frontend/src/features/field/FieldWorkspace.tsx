@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { api, getSession } from "../../api";
+import { watchLifecycleChange } from "../../pwa/lifecycle";
 import { OfflinePreparation } from "../../pwa/OfflineRecords";
 import { uploadLocationCommand } from "../../pwa/locationCommand";
 import { checkServer, type Connection } from "../../pwa/connection";
@@ -44,6 +45,7 @@ export function LocationSync() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const retryController = useRef<AbortController | null>(null);
+  const probeController = useRef<AbortController | null>(null);
   const uploadInProgress = useRef(false);
   const [batchResult, setBatchResult] = useState<BatchSyncResult | null>(null);
   const screen = useRef(new AbortController());
@@ -56,6 +58,7 @@ export function LocationSync() {
   function lockWorkspace() {
     screen.current.abort();
     retryController.current?.abort();
+    probeController.current?.abort();
     setSnapshot(null);
     setPin("");
     setConflicts({});
@@ -63,12 +66,28 @@ export function LocationSync() {
     setMessage("");
     if (!document.hidden) screen.current = new AbortController();
   }
+  useEffect(() => {
+    const unwatchCopy = watchLifecycleChange("offline-copy", lockWorkspace);
+    const unwatchSession = watchLifecycleChange("session", lockWorkspace);
+    return () => {
+      unwatchCopy();
+      unwatchSession();
+    };
+  }, []);
   async function probe(): Promise<boolean> {
+    probeController.current?.abort();
     setConnection("checking");
     const controller = new AbortController();
+    probeController.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 6000);
     try {
       const result = await checkServer(controller.signal);
+      if (
+        controller.signal.aborted ||
+        probeController.current !== controller ||
+        document.hidden
+      )
+        return false;
       setConnection(result);
       return result === "reachable";
     } finally {
@@ -92,7 +111,13 @@ export function LocationSync() {
       }
     };
     const online = () => void probe();
-    const offline = () => setConnection("unavailable");
+    const offline = () => {
+      lockWorkspace();
+      setConnection("unavailable");
+      setMessage(
+        "Connection lost. Synchronization stopped; unconfirmed locations remain encrypted on this device.",
+      );
+    };
     document.addEventListener("visibilitychange", lock);
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
@@ -100,6 +125,7 @@ export function LocationSync() {
     const expireWorkspace = () => {
       screen.current.abort();
       retryController.current?.abort();
+      probeController.current?.abort();
       setSnapshot(null);
       setPin("");
       setConflicts({});
@@ -121,6 +147,7 @@ export function LocationSync() {
     return () => {
       screen.current.abort();
       retryController.current?.abort();
+      probeController.current?.abort();
       document.removeEventListener("visibilitychange", lock);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
