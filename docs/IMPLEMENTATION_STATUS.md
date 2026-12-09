@@ -930,3 +930,31 @@ The official completion score remains unchanged pending reconciliation
 against the individual tracker acceptance criteria.
 
 No production migrations or deployment were performed.
+
+## 2026-12-09 - Frontend synchronization lock
+
+Completion remains **78.75% (31.5/40), change 0 percentage points** against
+the offline-first PWA/GIS tracker. This frontend security refinement earns
+no additional native or physical acceptance credit.
+
+Implemented explicit Lock sync workspace control, clearing PIN, decrypted
+queue, conflict details and results while aborting foreground work. Stored
+encrypted operations remain intact. Tests cover manual locking during unlock
+and upload, including delayed responses. Touched TSX files were formatted.
+
+Executed from frontend:
+- npm.cmd run typecheck: passed.
+- npm.cmd run build: passed; existing >500 kB chunk advisory remains.
+- npm.cmd test: 361 passed, 2 failed across 62 files (363 tests).
+  MobileFieldWorkspace conflict test timed out; residentFields missed its
+  expected detail view under the parallel run.
+- npm.cmd test -- src/features/field/LocationSync.test.tsx src/features/field/MobileFieldWorkspace.test.tsx src/features/profiling/residentFields.test.tsx --maxWorkers=1:
+  all 28 tests passed in 3 files, including both previous failures.
+- npx.cmd prettier --write src/features/field/FieldWorkspace.tsx src/features/field/LocationSync.test.tsx: passed.
+
+Sandbox test startup could not read the configuration parent directory;
+authorized broader execution produced the results above. The full parallel
+suite is not reported as a clean pass. No lint or test:e2e scripts exist.
+Backend checks were not rerun because no backend contracts changed.
+Physical Android/iOS, official GIS data, operational HTTPS and production
+acceptance remain pending. No push or deployment performed.

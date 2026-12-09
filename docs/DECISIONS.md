@@ -942,3 +942,13 @@ across 20 files in 15.66 seconds.
 
 Physical-device and native multi-device acceptance remain
 outstanding.
+
+## 2026-12-09 - Manual synchronization workspace lock
+
+Continue approved frontend offline access safeguards (NFR-SEC-001).
+Staff can explicitly lock Location sync during review, unlock or upload.
+Lock aborts foreground requests and clears decrypted queue, PIN, conflict
+comparison and result state. Late responses cannot reopen that workspace.
+Encrypted commands remain stored; an unconfirmed upload may have reached the
+server and retains its existing operation UUID for safe replay.
+No backend, offline projection, automatic upload or new phase is introduced.

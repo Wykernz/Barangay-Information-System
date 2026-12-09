@@ -682,3 +682,10 @@ No automatic conflict overwrite, automatic rebase, or background
 upload was introduced.
 
 Physical mobile and operational network acceptance remain pending.
+
+## 2026-12-09 - Explicit sync lock
+
+NFR-SEC-001 / approved offline PIN access: LocationSync offers a manual lock
+that clears decrypted details and aborts foreground work without deleting
+commands. LocationSync.test.tsx covers lock during pending unlock and upload,
+including late completion. Physical-device acceptance remains pending.

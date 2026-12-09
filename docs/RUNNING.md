@@ -236,12 +236,19 @@ uploads, and this control does not schedule background synchronization.
 
 Open `/field/sync` after reconnecting to review the encrypted queue. The
 database check must show reachable before upload. `Upload all queued
-locations` processes the listed commands in order and stops at the first
-failure. A 409 compares the queued point with the current protected database
-revision. Staff may retry the same operation or discard that queued point;
-neither action silently changes the current database location. A failed
+locations` processes the listed commands in order. A 409 retains the affected
+property's commands and blocks their uploads until explicit review; unrelated
+properties can continue. Conflict details compare the queued point with the
+current protected database revision. Staff may discard the conflicting queued
+point after review; automatic retry does not resolve a revision conflict.
+Network, permission or session failures stop synchronization. A failed
 readiness probe leaves the queue intact. This is manual sync; no background
 upload is active.
+
+Use `Lock sync workspace` to clear the PIN and decrypted queue details and
+stop foreground work immediately. Unlock again to review retained encrypted
+commands. An unconfirmed request may already have reached the server; its
+operation UUID is preserved for safe replay.
 
 To try synthetic offline house collection on a trusted HTTPS PWA: sign in,
 open Field workspace, confirm the device screen lock and prepare an encrypted
