@@ -53,3 +53,39 @@ by this repository.
 
 The development `.env` is expected to fail the preflight. Do not copy its
 secrets or database into a production configuration.
+
+## 2026-12-09 - Synthetic recovery acceptance
+
+Two isolated recovery utilities are available:
+
+- scripts/check_backup_recovery.py
+- scripts/check_media_recovery.py
+
+Verified on Windows PostgreSQL 18:
+
+- Synthetic database backup and restoration.
+- SHA-256 backup integrity verification.
+- Recovered record equality and primary key enforcement.
+- Corrupted backup rejection.
+- Isolated PostgreSQL cluster shutdown.
+- Synthetic private media backup and restoration.
+- Existing media overwrite rejection.
+- Unsafe archive path rejection.
+- Temporary media cleanup.
+
+Optional PostGIS recovery checks cover spatial coordinates,
+SRID preservation, spatial queries and GiST index restoration.
+
+Windows spatial acceptance could not complete because the
+PostGIS extension is not installed. Native WSL verification
+remains pending.
+
+These utilities use synthetic data only. They do not constitute
+production backup or recovery procedures.
+
+Production encryption, backup destination, retention, recovery
+ownership, coordinated database/media recovery and actual BIMS
+recovery acceptance remain unresolved.
+
+No production deployment, database migration or recovery
+operation was performed.
