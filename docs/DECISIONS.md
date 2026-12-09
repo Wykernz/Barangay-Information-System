@@ -985,10 +985,32 @@ Encrypted commands remain stored; an unconfirmed upload may have reached the
 server and retains its existing operation UUID for safe replay.
 No backend, offline projection, automatic upload or new phase is introduced.
 
-## 2026-12-09 � Separate production-build demonstration
+## 2026-12-09 — Separate production-build demonstration
 
 The current 8443 gateway remains unchanged. Prepare a separate private 8444
 static-build gateway for demonstration using infra/Caddyfile.demo.example.
 No new public exposure, domain data, privacy policy or production acceptance.
 Client certificate trust, authenticated live workflows and physical-device
 acceptance remain unresolved; desktop browser simulation does not resolve them.
+
+## 2026-12-09 — Synthetic demonstration generator authorization
+
+User authorizes seed_demo source and disposable isolated testing only. Dataset:
+60 persons (50 residents, 10 non-residents), 15 households, 20 families,
+12 unmapped housing units, 50 current memberships and 15 current occupancies.
+No real contacts, photos, health, 4Ps, official verification or invented boundary.
+Use existing profile revision and assignment/movement services. Direct command
+household creation explicitly includes one initial family, mirroring the API;
+five additional families give 20 total without double-counting automatic families.
+All household-head flags remain false because head eligibility is unresolved.
+
+Safety implementation: explicit existing authorized actor; default rollback;
+--apply for persistence; PostgreSQL advisory transaction lock; fixed synthetic
+namespace rejects any duplicate/partial conflict. Require operator opt-in and a
+reviewed local identity JSON pinning database, role, host, port, database OID,
+cluster system identifier and absolute data directory. Only the named isolated
+demo database on 55432 and the disposable runner test database are eligible.
+The identity file is an operator attestation of isolation, not automatic proof
+that arbitrary database contents are synthetic. It must never authorize production.
+No invocation against the running demonstration database is authorized yet,
+including dry-run. No migrations or reporting-contract changes are needed.

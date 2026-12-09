@@ -435,3 +435,10 @@ See [DEMO_READINESS_2026-12-09.md](DEMO_READINESS_2026-12-09.md) for verified
 listeners, frontend/gateway startup commands, separate production-build gateway,
 certificate trust blockers and the physical Android/iOS demonstration checklist.
 Port 5174 already belongs to this repository; do not start a duplicate server.
+
+### Synthetic demonstration preparation
+
+See [SYNTHETIC_DEMO_DATA.md](SYNTHETIC_DEMO_DATA.md) for seed_demo, pinned database
+identity/configuration prerequisites, exact WSL dry-run/apply commands and isolated
+acceptance results. Default execution rolls back. No invocation against the running
+demo database has been performed; persistent apply needs separate user approval.

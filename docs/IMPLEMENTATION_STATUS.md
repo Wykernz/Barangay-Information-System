@@ -1066,7 +1066,7 @@ Backend checks were not rerun because no backend contracts changed.
 Physical Android/iOS, official GIS data, operational HTTPS and production
 acceptance remain pending. No push or deployment performed.
 
-## 2026-12-09 � Runtime and production-build demonstration verification
+## 2026-12-09 — Runtime and production-build demonstration verification
 
 Completion remains **78.75% (31.5/40), change 0 percentage points**.
 Port 5174 is the existing correct repository Vite process, not an unrelated
@@ -1093,3 +1093,29 @@ official GIS and production acceptance remain pending. See
 Native concurrency rerun: **5/5 passed**, with BIMS_ISOLATED_CONCURRENCY=1
 and a fresh identity-verified cluster, stopped afterward. The initial invocation
 without opt-in correctly refused execution. No physical multi-device credit added.
+
+## 2026-12-09 — Synthetic seed preparation
+
+Completion stays **78.75% (31.5/40), change 0 percentage points**. Synthetic
+preparation earns no production, physical mobile or official GIS acceptance credit.
+
+Implemented households management command seed_demo: default full rollback,
+explicit apply/actor/identity file and operator opt-in, PostgreSQL cluster and
+connection pinning, advisory serialization and duplicate/partial-conflict refusal.
+Domain services preserve resident revisions, dated relationships and attributed
+audit events. One fixed dataset adds 60 persons (50 residents/10 non-residents),
+15 households, 20 families, 12 unmapped properties, 50 memberships and 15 occupancies.
+No health/contacts/photos/4Ps, official verification or fabricated geography.
+
+Executed isolated native household/profiling regression: 92 passed in 11.10s,
+including 26 seed cases. New source Ruff lint/format passed. Initial identity
+failures were resolved by normalizing the server address with PostgreSQL host().
+Final insert-only/schema-qualified safety follow-up: 26 passed in 9.62s.
+The fresh isolated cluster was stopped; no test used the demonstration database.
+No frontend or unrelated full suite rerun; no schema change. See
+[SYNTHETIC_DEMO_DATA.md](SYNTHETIC_DEMO_DATA.md) for exact commands and evidence.
+
+No generator invocation against the running demonstration database, migrations,
+service restart, deployment, push or merge. Native command environment/identity
+file and an authorized actor still need operator selection/review. Persistent
+apply requires separate approval. Family/4Ps dashboard placeholders are unchanged.

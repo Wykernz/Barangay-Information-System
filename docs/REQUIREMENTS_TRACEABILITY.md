@@ -709,7 +709,7 @@ discard before retry rather than attempting to bypass the conflict guard. No req
 is promoted to complete production acceptance. Weighted upgrade completion stays
 78.75% (31.5/40), change 0 percentage points. See IMPLEMENTATION_STATUS.md.
 
-## 2026-12-09 � Runtime demonstration evidence
+## 2026-12-09 — Runtime demonstration evidence
 
 IAM-002/003 and NFR-SEC-001: live unauthenticated session/GIS denial, CSRF cookie
 and rejection probes passed. Explicit local-CA HTTPS chain/hostname verification
@@ -722,3 +722,16 @@ Separate private static demo ingress validated, not launched. Completion stays
 78.75%, change zero. See DEMO_READINESS_2026-12-09.md for commands and limitations.
 Native concurrency additionally reran successfully: 5/5 isolated scenarios;
 physical-device acceptance remains pending.
+
+## 2026-12-09 — Synthetic dataset preparation
+
+PRO-001/002/004/005/006 and GIS-002/008, NFR-SEC-001/NFR-MNT-001:
+seed_demo composes existing resident revisions and household assignment/movement
+services in a pinned isolated PostgreSQL transaction, defaulting to rollback.
+Fixed synthetic namespace conflicts stop; no operational data is reset or updated.
+Twenty-six new acceptance cases cover counts, relationships, revisions/audit,
+dry-run/failure rollback, preservation, duplicate and database/actor refusal.
+Relevant native household/profiling regression: 92 passed. No real contacts,
+health/4Ps data, geographic coordinates, boundary activation or verification.
+No running demo invocation or production/physical acceptance. Tracker unchanged
+at 78.75%. See SYNTHETIC_DEMO_DATA.md for source, commands and remaining prerequisites.
