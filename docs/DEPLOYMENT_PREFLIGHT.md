@@ -89,3 +89,24 @@ recovery acceptance remain unresolved.
 
 No production deployment, database migration or recovery
 operation was performed.
+
+
+## Native spatial recovery acceptance (2026-12-09)
+
+Synthetic PostGIS backup and restoration passed in Debian
+WSL using PostgreSQL 18.7 and Python 3.13.5.
+
+Verified record equality, spatial coordinates, SRID,
+spatial query execution, GiST index restoration and
+corrupted archive rejection.
+
+Linux compatibility adjustments were applied only to
+the disposable acceptance workspace. Unix sockets were
+disabled for the isolated loopback-only clusters.
+
+The final native backend regression passed all 460 tests
+in 20.47 seconds. The isolated cluster was stopped.
+
+This does not authorize production deployment or migrations.
+Production recovery procedures and operational approvals
+remain outstanding.

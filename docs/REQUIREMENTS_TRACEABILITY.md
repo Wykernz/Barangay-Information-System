@@ -619,3 +619,35 @@ replacement acceptance, trusted fallback policy, and full
 authorization acceptance remain outstanding.
 
 No additional weighted checkpoint credit is claimed yet.
+
+
+## Accelerated offline workflow acceptance (2026-12-09)
+
+Protected geographic validation and version revalidation
+are integrated into desktop and mobile field workflows.
+
+Independent property synchronization retains conflicted
+encrypted operations while allowing unrelated selected
+properties to continue within the current batch.
+
+Same-property blocking applies within that batch.
+No automatic overwrite, rebase or background upload
+is authorized.
+
+Foreground synchronization retains session, ownership,
+PIN, expiry, expected revision and operation identity
+safeguards.
+
+Final automated regression evidence:
+
+- Frontend: 345 passing tests.
+- Native backend: 460 passing tests.
+- Combined: 805 passing tests across two separate runs.
+- TypeScript and production frontend build passed.
+- Synthetic relational, spatial and private media recovery passed.
+
+Physical-device, multi-device concurrency, operational
+security, official geographic data and production
+rollout acceptance remain outstanding.
+
+Weighted implementation completion: 78.75% (31.5/40).

@@ -519,7 +519,7 @@ The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 76% (30.5/40 credits; exact 76.25%).**
+**Offline-first PWA/GIS master-prompt implementation: 79% (31.5/40 credits; exact 78.75%).**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 100% (4/4); dedicated manual sync center and field/status screens implemented.**
@@ -601,7 +601,7 @@ Tests, devices and production acceptance are reported separately below.
 | 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
 | 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
 | 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
-| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 1; P7.3 authoritative uncertainty validation 0; P7.4 version revalidation 0 | 2/4 | Online and offline manual point selection, coordinate review, GPS accuracy visualization, stale callback protection and explicit unverified capture. Cached indicative geographic boundary supports offline preview. Authoritative uncertainty validation and boundary version revalidation remain absent |
+| 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 1; P7.3 authoritative uncertainty validation 0.5; P7.4 version revalidation 0.5 | 3/4 | Online and offline manual point selection, coordinate review, GPS accuracy visualization, stale callback protection and explicit unverified capture. Cached indicative geographic boundary supports offline preview. Protected authoritative validation and version revalidation are implemented. Reviewed official boundary data, approved tolerance policy and operational acceptance remain pending |
 | 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0.5 | 2/4 | Encrypted resident/household list and restart-safe housing-location queue under seven-day PIN/expiry/revocation policy. Cached indicative boundary supports offline geographic selection and coordinate preview. Additional reviewed geographic datasets, managed device enforcement, native GIS and physical-device acceptance remain pending |
 | 9 Synchronization | P9.1 durable operation queue 1; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0.5; P9.4 conflict review/center 1 | 3/4 | Encrypted queue survives restart and retains operation UUID/expected revision; ordered manual batch stops at first error, readiness gates uploads, 409 compares protected current point and offers explicit retry or discard. No automatic background retry, native PostGIS acceptance or silent merge |
 | 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; native offline authorization acceptance remains pending |
@@ -807,3 +807,75 @@ until the Phase 7 acceptance criteria are formally reassessed.
 
 The newly implemented API and workspace functionality are recorded
 as completed implementation work, not full operational acceptance.
+
+
+## Final accelerated sprint checkpoint (2026-12-09)
+
+### Weighted implementation completion
+
+- Previous completion: 76.25% (30.5/40).
+- Updated completion: 78.75% (31.5/40).
+- Increase: 2.5 percentage points.
+- Rounded completion: 79%.
+- P7.3 and P7.4 receive partial implementation credit.
+- All other checkpoint credits remain unchanged.
+
+### Implementation evidence
+
+- 93ee97f: protected geographic validation integration.
+- 2ddc702: independent property batch synchronization.
+- 95d52ee: foreground synchronization lifecycle safeguards.
+- 50f3ef8: isolated backup and recovery utilities.
+
+### Final automated acceptance
+
+Implementation baseline: 50f3ef8.
+
+| Verification | Result |
+| --- | --- |
+| Frontend regression | 345 passed across 60 test files |
+| Native backend regression | 460 passed in 20.47 seconds |
+| Combined regression count | 805 passed across two runs |
+| TypeScript validation | Passed |
+| Production frontend build | Passed |
+| Synthetic PostgreSQL recovery | Passed |
+| Synthetic private media recovery | Passed |
+| Native PostGIS recovery | Passed |
+| Isolated database shutdown | Passed |
+
+Native spatial recovery verified record equality,
+coordinates, SRID, spatial queries, GiST index restoration
+and corrupted archive rejection.
+
+Native acceptance used Debian WSL, PostgreSQL 18.7
+and Python 3.13.5.
+
+Linux executable and socket configuration adjustments
+were confined to the disposable acceptance workspace.
+These adjustments are not part of the committed utilities.
+
+### Remaining acceptance requirements
+
+- Reviewed official geographic boundary and tolerance policy.
+- Operational scope-specific authorization acceptance.
+- Physical Android and iOS field workflow acceptance.
+- Managed device enforcement and accessibility acceptance.
+- Multi-device synchronization and concurrency acceptance.
+- Reviewed and licensed offline geographic datasets.
+- Trusted HTTPS LAN rollout and certificate acceptance.
+- Production backup encryption, retention and recovery ownership.
+- Coordinated production database and private media restoration.
+
+Same-property conflict blocking applies within the
+selected synchronization batch. Cross-batch and
+multi-device acceptance remain outstanding.
+
+Synthetic recovery is not production disaster recovery
+acceptance. The duplicate-key recovery probe does not
+distinguish SQLSTATE from other SQL failures.
+
+Automated test success does not establish complete
+operational or production readiness.
+
+No production deployment or production migrations
+were performed.
