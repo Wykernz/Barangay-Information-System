@@ -163,3 +163,52 @@ describe("independent location synchronization", () => {
     expect(options.upload).not.toHaveBeenCalled();
   });
 });
+
+describe("persistent property synchronization safeguards", () => {
+  it("persistent property blocks survive separate batches", async () => {
+    const options = setup();
+
+    const result = await synchronizeLocationBatch({
+      ...options,
+      blockedPropertyIds: ["house-b"],
+    });
+
+    expect(result.uploaded).toEqual(["a1", "c1"]);
+    expect(result.blocked).toEqual(["b1", "b2"]);
+    expect(result.remaining).toEqual(["b1", "b2"]);
+
+    expect(options.upload).toHaveBeenCalledTimes(2);
+    expect(options.confirm).toHaveBeenCalledTimes(2);
+  });
+
+  it("blocks individual uploads for unresolved properties", async () => {
+    const options = setup();
+
+    const result = await synchronizeLocationBatch({
+      ...options,
+      selectedIds: ["b2"],
+      blockedPropertyIds: ["house-b"],
+    });
+
+    expect(result.uploaded).toEqual([]);
+    expect(result.blocked).toEqual(["b2"]);
+    expect(result.remaining).toEqual(["b2"]);
+
+    expect(options.upload).not.toHaveBeenCalled();
+    expect(options.confirm).not.toHaveBeenCalled();
+  });
+
+  it("rejects duplicate operation identifiers before uploading", async () => {
+    const options = setup();
+
+    await expect(
+      synchronizeLocationBatch({
+        ...options,
+        operations: [...operations, operations[0]],
+      }),
+    ).rejects.toThrow();
+
+    expect(options.upload).not.toHaveBeenCalled();
+    expect(options.confirm).not.toHaveBeenCalled();
+  });
+});

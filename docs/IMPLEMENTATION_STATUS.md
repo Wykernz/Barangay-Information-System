@@ -879,3 +879,54 @@ operational or production readiness.
 
 No production deployment or production migrations
 were performed.
+
+## 2026-12-09 - Multi-device synchronization acceptance
+
+### Implementation completed
+
+- Persist conflict identifiers inside encrypted offline snapshots.
+- Restore unresolved property conflicts when reopening the workspace.
+- Block dependent uploads for conflicted properties.
+- Continue uploads for independent properties.
+- Apply consistent individual, batch, and retry safeguards.
+- Reject duplicate operation identifiers and stale local commands.
+- Protect concurrent offline snapshot changes using conditional writes.
+- Remove confirmed or discarded operations with their conflict metadata.
+- Refresh workspace state from the latest persisted snapshot.
+- Provide standalone native concurrency acceptance tooling.
+
+### Verified acceptance
+
+- Frontend TypeScript validation passed.
+- Frontend: 361 distinct tests passed across separate runs.
+- Four initial timeout failures passed during targeted recovery.
+- Production frontend build passed.
+- Existing native backend regression: 460 tests passed.
+- Native multi-device acceptance: five scenarios passed.
+- Total: 826 distinct validated automated cases across separate executions.
+
+Native concurrency scenarios verified:
+
+1. Independent properties synchronize successfully.
+2. Concurrent first captures produce one accepted revision.
+3. Concurrent corrections preserve location history.
+4. Identical operation replay creates only one revision.
+5. Operation UUID reuse across properties is rejected.
+
+The native runner used a fresh loopback-only PostgreSQL cluster,
+random credentials, database identity verification, and synthetic
+records. The isolated cluster was stopped after acceptance.
+
+### Remaining acceptance
+
+Physical Android and iOS synchronization, real network interruptions,
+official geographic data, operational HTTPS, and deployment acceptance
+remain outstanding.
+
+Simulated IndexedDB persistence and concurrent backend connections
+do not replace physical device acceptance.
+
+The official completion score remains unchanged pending reconciliation
+against the individual tracker acceptance criteria.
+
+No production migrations or deployment were performed.
