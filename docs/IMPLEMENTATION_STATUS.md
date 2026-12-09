@@ -1,29 +1,40 @@
-# Dedicated mobile field checkpoint (2026-12-08)
+# Dedicated mobile field validation closure (2026-12-09)
 
-Implemented /field/map as a lazy-loaded, dedicated map-first field application.
-Compact header/search, property bottom sheet, capture/review/save and four fixed
-tabs reuse protected GIS APIs, shared draft logic, guarded offline unlock and
-manual sync. Desktop GIS remains available. User Vite proxy edits are preserved.
-See [MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for the exact file
-inventory, launch commands, screenshots and validation history.
+The dedicated /field/map implementation is in the user's commit 2e29d5b.
+The user subsequently integrated the separate backend work in ac4f1b7; frontend
+and browser-script contents are unchanged by that merge. This continuation
+preserves both commits and updates only the validation handoff documentation.
+The user also merged PR #13 as 03d8a33 and checked out Main during closure.
+The handoff is committed on local docs/mobile-field-validation-20261209 so Main
+is not modified by this agent.
+The user's Vite proxy contents remain unchanged (SHA256 in the handoff).
 
 Completion remains **76% rounded / 76.25% exact (30.5/40)** for the ten-phase
-offline-first scope; previous 76.25%, **change 0 points**. Native GIS, official
-boundary, trusted-LAN/physical Android/iOS and production acceptance remain open.
-No new production credit is claimed for this frontend composition increment.
+offline-first scope; previous 76.25%, **change 0 points**. This frontend increment
+adds no native or production acceptance credit. Separately recorded backend
+regressions and migration compatibility checks in GIS_NATIVE_ACCEPTANCE.md remain
+valid; official boundary, remaining native/runtime-role gates, trusted-LAN and
+physical Android/iOS acceptance, deployment and recovery still need their owners.
 
-Validation: **327/327 tests in 58 files** passed (97.42s, single worker); final
-focused suites **18/18** (12 mobile and 6 existing offline-record tests) passed
-after the last draft guard and field-specific PIN entry presentation. TypeScript,
-production PWA build and changed-source Prettier checks pass. Existing approximately 578 kB
-entry-chunk advisory remains; the field component is lazy-loaded separately.
-All five Chromium modes pass on the final build. Dedicated field checks cover
-320/360/390/412/768/1024/1440px with no horizontal overflow, visible map/actions,
-touch targets and real encrypted offline capture/queue persistence/relocking.
-Existing desktop GIS, offline conflict/retry/PIN/expiry/revocation and PWA cache/
-update/reopening checks also pass. Screenshots at 360/390/1440px use synthetic
-fixtures and simulated geography, not live native GIS or actual phone acceptance.
-Backend and HTTPS infrastructure are untouched. Local commit only; no merge/push.
+The last complete frontend run passed **329/329 tests in 58 files**, 153.54s,
+single worker, including 14 dedicated mobile tests and six existing offline-record
+tests. TypeScript and the production PWA build passed. One restricted-run resident
+form timing failure (328 passed / 1 failed) passed in the complete permitted local
+rerun without editing that unrelated test or implementation. No tests were skipped.
+The existing approximately 578 kB entry-chunk advisory remains; the field JS is
+lazy-loaded separately (18.25 kB).
+
+On 2026-12-09 all five local Chromium modes passed against the built frontend:
+dedicated field, property GIS, responsive shell, encrypted offline workflows and
+PWA lifecycle. Mobile coverage includes 320/360/390/412/768/1024/1440px, no horizontal
+overflow, visible map/actions and touch targets. Real WebCrypto/IndexedDB tests
+cover offline opening, queue persistence/relocking, conflicts/retry, PIN erasure,
+expiry/revocation and private-cache exclusion. Actual 360/390/1440px screenshots
+use synthetic fixtures and simulated geography. Changed-source Prettier passed.
+
+See [MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for exact files, launch
+and test commands, screenshot paths and limits. No backend or HTTPS files were
+changed by this continuation. No merge or push was performed by this agent.
 
 # GIS workspace visual redesign checkpoint (2026-12-08)
 
