@@ -262,3 +262,22 @@ rerun because this checkpoint loads no GIS and starts no test database runtime.
 Progress **76.25% (30.5/40), change 0 points**. Next executable validation is
 read-only package/version resolution on an approved test host, followed by the
 separate package/execution approval. No native acceptance or production credit.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+The isolated Debian 13.5 WSL environment is now installed and
+native infrastructure smoke tests have passed.
+
+PostgreSQL 18.7, PostGIS 3.7.0, GDAL 3.13.3, GEOS 3.15.1
+and PROJ 9.9.0 were exercised using synthetic inputs.
+
+The duplicate Django GIS application label was resolved.
+Both application startup modes and two automated regression
+tests passed. See `GIS_NATIVE_STARTUP.md`.
+
+This supersedes the earlier pending native infrastructure
+and application startup status only.
+
+Native migration execution, restricted-role acceptance,
+full compatibility verification and the documented SQL
+security blockers remain outstanding.

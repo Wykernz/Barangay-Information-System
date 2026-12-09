@@ -9,6 +9,7 @@ import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.models.deletion import ProtectedError
@@ -258,7 +259,10 @@ def test_boundary_payload_and_terminal_decision_are_immutable(actor, terminal):
 def test_invalid_numeric_evidence_rejected(evidence_values, actor, field, value):
     from gis.models import LocationGeographicValidation
 
-    with pytest.raises(DatabaseError), transaction.atomic():
+    with (
+        pytest.raises(DatabaseError if value.is_finite() else ValidationError),
+        transaction.atomic(),
+    ):
         audited_create(
             LocationGeographicValidation,
             "gis.location.validate",
@@ -372,7 +376,15 @@ def test_native_model_migration_state_has_no_drift():
     ],
 )
 def test_invalid_boundary_metadata_rejected(actor, changes):
-    with pytest.raises(DatabaseError), transaction.atomic():
+    with (
+        pytest.raises(
+            ValidationError
+            if isinstance(changes.get("tolerance_m"), Decimal)
+            and not changes["tolerance_m"].is_finite()
+            else DatabaseError
+        ),
+        transaction.atomic(),
+    ):
         draft(actor, **changes)
 
 

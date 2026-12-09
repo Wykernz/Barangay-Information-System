@@ -816,3 +816,98 @@ User authorizes frontend-only map-first desktop and touch field redesign. Preser
 
 ## 2026-12-08 Dedicated mobile field authorization
 User approves /field/map as a dedicated frontend field application. Reuse protected property APIs, encrypted copy unlock/expiry/visibility guards, command UUID/revision and existing manual sync. Offline prepared properties contain identifiers only; labels, house numbers, household links and saved coordinates remain unavailable offline. No new offline projection, backend, HTTPS or tile caching. Tabs unmount sensitive sessions; online backgrounding clears property/draft state. Keep user Vite proxy edits unstaged. No merge/push.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+Preserve the local Django application label `gis` because
+existing migrations, model references and permission checks
+depend on it.
+
+Register only the local GIS application when GIS is enabled.
+Continue using GeoDjango spatial libraries and the PostGIS
+database backend without registering `django.contrib.gis`
+as a separate installed application.
+
+Both startup modes passed automated regression tests.
+
+The isolated Debian WSL environment is used for native
+GIS acceptance. Existing Windows development data is preserved.
+
+This decision does not authorize production deployment or
+application migration execution.
+
+See `GIS_NATIVE_STARTUP.md`.
+
+## Native GIS regression acceptance (2026-12-08)
+
+Preserve the existing location API and permission contracts.
+Correct HTTP method tuple declarations without changing
+endpoint behavior or authorization requirements.
+
+Use schema-qualified SQL relations and fixed function
+search paths for geographic persistence guards.
+
+The tested native dependency versions are accepted for
+isolated development only. Production compatibility and
+previously applied migration compatibility remain open.
+
+### Preserve published GIS migration compatibility — 2026-12-08
+
+Preserve migration 0002 without modification. Introduce
+state-only migration 0003 and corrective migration 0004.
+
+Migration 0004 is intentionally irreversible because restoring
+the previous SQL functions would weaken security protections.
+
+Fresh-install and empty-schema upgrade acceptance passed.
+Production rollback requires a reviewed backup and recovery
+procedure. Populated-schema upgrade testing remains pending.
+
+### Native geographic measurement adapter — 2026-12-08
+
+Use PostGIS strict geometry containment and spheroidal
+geography distance to the complete polygon boundary.
+
+Restrict the current adapter to local geographic extents.
+Reject unsupported geometry rather than silently returning
+unreliable measurements.
+
+The one-degree extent limit is an implementation restriction,
+not an official barangay boundary requirement.
+
+Synthetic fixtures do not establish official Payahan geometry.
+Further numerical acceptance and approved tolerance policy
+remain necessary before authoritative production classification.
+
+### Transactional boundary lifecycle services — 2026-12-08
+
+Boundary lifecycle operations use explicit database-backed
+GIS capabilities rather than implicit superuser permissions.
+
+Boundary decisions preserve immutable geometry and provenance.
+Activation uses revision tokens, operation UUIDs, request
+digests, transactional audit events, and append-only history.
+
+No official Payahan geometry was introduced.
+Scope-specific authorization, trusted policy configuration,
+and concurrent operation acceptance remain outstanding.
+
+### Geographic validation persistence — 2026-12-08
+
+Geographic classification is separate from staff verification
+and residency classification.
+
+Validation evidence is append-only and tied to the exact
+location revision, boundary selection revision, boundary
+version, algorithm, and measurement policies.
+
+Boundary changes invalidate evidence freshness without
+deleting historical records.
+
+Diagnostic evidence follows the existing database guard
+contract. Missing inputs use the missing diagnostic, while
+unusable measurement evidence uses the type diagnostic.
+
+No production tolerance or official boundary was invented.
+Missing active boundaries return an UNKNOWN validation
+response without creating unsupported authoritative evidence.

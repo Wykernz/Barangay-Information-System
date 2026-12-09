@@ -532,3 +532,90 @@ No backend change or additional production acceptance is claimed.
 the PIN/expiry/visibility-guarded offline copy and existing manual sync/conflict
 review. Frontend/component/browser evidence and remaining native/phone gates are
 recorded in MOBILE_FIELD_WORKSPACE.md. Screen size is not an authorization rule.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+GIS-001..008 / NFR-MNT / NFR-DAT:
+
+Native GIS infrastructure and Django application startup
+have passed synthetic validation.
+
+Implementation references:
+
+- `backend/config/settings.py`
+- `backend/config/test_gis_startup.py`
+- `docs/GIS_NATIVE_STARTUP.md`
+
+Executed regression evidence: two startup tests passed.
+Both Django system-check modes reported no issues.
+
+This evidence covers initialization only.
+Native persistence, migration integrity, geographic
+classification and official boundary acceptance remain pending.
+
+No requirement is promoted to fully verified by this checkpoint.
+
+## Native GIS regression acceptance (2026-12-08)
+
+GIS-001..008 / NFR-MNT / NFR-DAT:
+
+All 367 backend tests passed against the isolated native
+PostgreSQL/PostGIS environment. All 32 migrations applied.
+
+See `GIS_NATIVE_ACCEPTANCE.md`.
+
+Authoritative geographic measurement, boundary revalidation,
+restricted runtime-role acceptance and physical-device
+acceptance remain outstanding.
+
+### Native migration compatibility evidence — 2026-12-08
+
+Fresh installation and historical empty-schema upgrade passed
+with 33 migrations, ten hardened SQL functions, fourteen
+enabled protection triggers, and 367 passing backend tests.
+
+This evidence supports GIS persistence and database integrity.
+It does not establish authoritative geographic classification,
+official boundary validity, or physical-device acceptance.
+
+### Geographic measurement evidence — 2026-12-08
+
+Native PostGIS measurement adapter implemented and tested.
+Twenty measurement tests and 387 full backend tests passed.
+
+This provides partial implementation evidence for P7.3.
+Boundary approval, persisted classification evidence,
+authorization, and version revalidation remain outstanding.
+
+No additional weighted checkpoint credit is claimed.
+
+### Boundary lifecycle acceptance — 2026-12-08
+
+Boundary lifecycle services passed 17 focused native tests
+and the full regression of 404 backend tests.
+
+This supports boundary management and geographic validation
+implementation. It does not establish official boundary
+accuracy, authoritative classification persistence, or
+complete production authorization.
+
+No additional weighted checkpoint credit is claimed.
+
+### Geographic validation service acceptance — 2026-12-08
+
+Native PostGIS acceptance verifies geographic classification,
+evidence persistence, authorization, operation replay,
+transactional audit rollback, boundary replacement,
+reactivation, and deactivation.
+
+Focused acceptance: 23 passed.
+Full backend regression: 427 passed.
+
+Supports P7.3 geographic uncertainty validation and P7.4
+version revalidation at the service layer.
+
+API integration, consistent freshness reads, location
+replacement acceptance, trusted fallback policy, and full
+authorization acceptance remain outstanding.
+
+No additional weighted checkpoint credit is claimed yet.

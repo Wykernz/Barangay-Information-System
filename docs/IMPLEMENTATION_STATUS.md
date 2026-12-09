@@ -638,3 +638,104 @@ acceptance remain outstanding even when unit tests pass.
 For every future increment: update changed checkpoint credits and evidence,
 record previous/current percentage, run relevant checks, update the validation
 handoff, and include the percentage and limitations in the final response.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+Native GIS infrastructure and both Django startup modes
+have passed synthetic validation.
+
+The duplicate GIS application label was corrected without
+changing models, migrations or database schema.
+
+Two automated startup regression tests passed in 2.88s.
+Ruff linting and formatting checks passed.
+
+Overall progress remains **76.25% (30.5/40)**.
+Change: 0 percentage points.
+
+No additional weighted checkpoint is claimed.
+Native migration acceptance, authoritative uncertainty
+validation and boundary version revalidation remain pending.
+
+See `GIS_NATIVE_STARTUP.md` for the validation report.
+
+## Native GIS regression acceptance (2026-12-08)
+
+All 32 migrations applied in the isolated native environment.
+The complete backend suite passed: 367 tests, zero failures,
+zero skips, in 8.62 seconds.
+
+Overall progress remains 76.25% (30.5/40).
+Change: 0 percentage points.
+
+See `GIS_NATIVE_ACCEPTANCE.md` for evidence and remaining gates.
+
+### Corrective migration compatibility checkpoint — 2026-12-08
+
+Fresh installation and empty historical database upgrade passed.
+All 33 migrations, ten hardened SQL functions, and fourteen
+protection triggers were verified.
+
+Full native backend regression: 367 passed, zero failures,
+zero skips. Static GIS regression: 163 passed.
+
+The official weighted GIS upgrade completion remains 76.25%.
+No additional functional checkpoint credit is claimed.
+
+### Native geographic measurement engine — 2026-12-08
+
+Implemented the PostGIS measurement adapter for strict
+polygon containment and spheroidal boundary distance in metres.
+
+Supports Polygon and MultiPolygon geometry, interior holes,
+coordinate validation, and integration with the existing
+geographic uncertainty classifier.
+
+Acceptance:
+- Measurement tests: 20 passed.
+- Full native backend regression: 387 passed in 16.17 seconds.
+- Zero failures and zero skips.
+- Ruff and whitespace checks passed.
+- Disposable database cluster stopped successfully.
+
+The official weighted GIS upgrade completion remains 76.25%.
+Authoritative validation persistence and version revalidation
+are not yet implemented.
+
+### Boundary lifecycle services — 2026-12-08
+
+Implemented transactional boundary registration, approval,
+rejection, activation, deactivation, explicit capability
+checks, operation replay, and activation history.
+
+Acceptance:
+- Boundary service tests: 17 passed.
+- Full native backend regression: 404 passed in 19.99 seconds.
+- Zero failures and zero skips.
+- Ruff and whitespace checks passed.
+- Disposable database cluster stopped successfully.
+
+Official weighted GIS upgrade completion remains 76.25%.
+Geographic validation persistence, version revalidation,
+API integration, and physical-device acceptance remain pending.
+
+### Geographic validation services — 2026-12-08
+
+Implemented server-side geographic classification persistence,
+immutable validation evidence, explicit permission enforcement,
+operation replay, and location and boundary revision freshness
+checks.
+
+Native acceptance:
+- Focused geographic validation: 23 passed in 6.50 seconds.
+- Full backend regression: 427 passed in 15.80 seconds.
+- Zero failures and zero skips.
+- Ruff and whitespace checks passed.
+- Disposable database stopped successfully.
+
+Official weighted upgrade completion remains 76.25% pending
+API integration and full checkpoint acceptance.
+
+Automatic bulk revalidation, scope-specific authorization,
+concurrency acceptance, trusted fallback policy, and physical
+device integration remain outstanding.
