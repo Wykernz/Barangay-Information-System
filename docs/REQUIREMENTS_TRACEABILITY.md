@@ -708,3 +708,17 @@ The offline harness verifies PR-17 conflict persistence, blocking and explicit
 discard before retry rather than attempting to bypass the conflict guard. No requirement
 is promoted to complete production acceptance. Weighted upgrade completion stays
 78.75% (31.5/40), change 0 percentage points. See IMPLEMENTATION_STATUS.md.
+
+## 2026-12-09 — Runtime demonstration evidence
+
+IAM-002/003 and NFR-SEC-001: live unauthenticated session/GIS denial, CSRF cookie
+and rejection probes passed. Explicit local-CA HTTPS chain/hostname verification
+passed; default Windows/device trust and live authenticated acceptance remain open.
+GIS-002/004 and offline security: all five production-build Edge modes passed;
+expiry purge assertion now waits for actual IndexedDB completion. Native regression
+passed 460 tests in an isolated PostgreSQL 18/PostGIS cluster. Frontend passed
+390 tests, TypeScript and build. This does not establish physical acceptance.
+Separate private static demo ingress validated, not launched. Completion stays
+78.75%, change zero. See DEMO_READINESS_2026-12-09.md for commands and limitations.
+Native concurrency additionally reran successfully: 5/5 isolated scenarios;
+physical-device acceptance remains pending.

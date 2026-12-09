@@ -428,3 +428,10 @@ For Windows frontend development against Debian GIS, use the preserved proxy and
 `npm.cmd run dev -- --configLoader runner` from `frontend`. See
 [MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for exact launch/test commands,
 offline preparation, screenshots and limitations.
+
+### Private demonstration checkpoint (2026-12-09)
+
+See [DEMO_READINESS_2026-12-09.md](DEMO_READINESS_2026-12-09.md) for verified
+listeners, frontend/gateway startup commands, separate production-build gateway,
+certificate trust blockers and the physical Android/iOS demonstration checklist.
+Port 5174 already belongs to this repository; do not start a duplicate server.

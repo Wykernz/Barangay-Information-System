@@ -984,3 +984,11 @@ comparison and result state. Late responses cannot reopen that workspace.
 Encrypted commands remain stored; an unconfirmed upload may have reached the
 server and retains its existing operation UUID for safe replay.
 No backend, offline projection, automatic upload or new phase is introduced.
+
+## 2026-12-09 — Separate production-build demonstration
+
+The current 8443 gateway remains unchanged. Prepare a separate private 8444
+static-build gateway for demonstration using infra/Caddyfile.demo.example.
+No new public exposure, domain data, privacy policy or production acceptance.
+Client certificate trust, authenticated live workflows and physical-device
+acceptance remain unresolved; desktop browser simulation does not resolve them.

@@ -848,13 +848,13 @@ try {
       document.dispatchEvent(new Event('visibilitychange'));
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('No current offline copy is available.') && !document.body.textContent.includes('Synthetic Resident') && !document.querySelector('form input[type=password]')"), "foreground expiry locks records and removes the unlock form");
-    assert.equal(await evaluate(`new Promise((done) => {
+    await eventually(() => evaluate(`new Promise((done) => {
       const request = indexedDB.open('bims-offline-vault');
       request.onsuccess = () => {
         const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
         get.onsuccess = () => done(get.result === undefined);
       };
-    })`), true, "foreground expiry must erase the local copy");
+    })`), "foreground expiry must finish erasing the local copy");
     console.log("PASS: encrypted offline queue and correction revision, bounded retry/conflict review, five-attempt PIN erasure, revocation and expiry purge.");
   } else if (responsive) {
     for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {

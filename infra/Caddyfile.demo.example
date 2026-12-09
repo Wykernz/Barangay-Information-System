@@ -1,0 +1,26 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# Separate private production-build demo; leave the development gateway intact.
+# Set BIMS_DEMO_BIND to this computer's private LAN address (never 0.0.0.0).
+https://{$BIMS_DEMO_BIND}:8444 {
+	bind {$BIMS_DEMO_BIND}
+	tls internal
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:8001 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		root * {$BIMS_FRONTEND_DIST}
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

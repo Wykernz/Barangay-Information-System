@@ -1065,3 +1065,31 @@ suite is not reported as a clean pass. No lint or test:e2e scripts exist.
 Backend checks were not rerun because no backend contracts changed.
 Physical Android/iOS, official GIS data, operational HTTPS and production
 acceptance remain pending. No push or deployment performed.
+
+## 2026-12-09 — Runtime and production-build demonstration verification
+
+Completion remains **78.75% (31.5/40), change 0 percentage points**.
+Port 5174 is the existing correct repository Vite process, not an unrelated
+service. The private 8443 gateway still serves development assets. Added a
+validated, separate static production-build gateway example on private 8444;
+it was not started. No running service was restarted.
+
+Passed this run: TypeScript; 390 frontend tests / 65 files with one worker;
+production build; all five desktop Edge production-build modes after correcting
+an asynchronous IndexedDB expiry assertion race; native 460-test regression
+in a fresh Linux-only isolated PostgreSQL 18/PostGIS cluster. Cluster stopped.
+Native source comparison normalized CRLF and found no backend Python/SQL changes.
+Native setup retries encountered missing PostgreSQL 15 tools, Windows mount
+permissions, stdin CRLF and missing copied fixtures before the successful run.
+No tests ran against the demonstration database. Main bundle advisory remains;
+no lint/test:e2e package scripts exist.
+
+Explicit-CA HTTPS chain/hostname verification and unauthenticated/CSRF guards
+passed. Windows default CA trust and curl revocation validation remain blocked.
+Authenticated live login, physical Android/iOS, real network interruptions,
+official GIS and production acceptance remain pending. See
+[demonstration evidence and commands](DEMO_READINESS_2026-12-09.md).
+
+Native concurrency rerun: **5/5 passed**, with BIMS_ISOLATED_CONCURRENCY=1
+and a fresh identity-verified cluster, stopped afterward. The initial invocation
+without opt-in correctly refused execution. No physical multi-device credit added.
