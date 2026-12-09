@@ -8,6 +8,11 @@ import { uploadLocationCommand } from "../../pwa/locationCommand";
 import { checkServer, type Connection } from "../../pwa/connection";
 import { retryLocationUpload } from "../../pwa/locationRetry";
 import {
+  BatchSyncInterrupted,
+  synchronizeLocationBatch,
+  type BatchSyncResult,
+} from "../../pwa/locationBatchSync";
+import {
   loadCurrentPropertyLocation,
   propertyMapUrl,
   revisionCoordinates,
@@ -36,6 +41,9 @@ export function LocationSync() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const retryController = useRef<AbortController | null>(null);
+  const uploadInProgress = useRef(false);
+  const [batchResult, setBatchResult] =
+    useState<BatchSyncResult | null>(null);
   const screen = useRef(new AbortController());
   const currentScreen = () =>
     !screen.current.signal.aborted && !document.hidden;
@@ -64,6 +72,8 @@ export function LocationSync() {
         setSnapshot(null);
         setPin("");
         setConflicts({});
+        setBatchResult(null);
+        setMessage("");
       } else {
         screen.current = new AbortController();
         void probe();
@@ -120,6 +130,7 @@ export function LocationSync() {
       if (requestScreen.signal.aborted || document.hidden) return;
       setSnapshot(opened);
       setConflicts({});
+      setBatchResult(null);
     } catch (error) {
       setSnapshot(null);
       setMessage(synchronizationError(error, "Queue unavailable."));
@@ -140,76 +151,193 @@ export function LocationSync() {
     }
   }
   async function upload(operationIds: string[]) {
-    if (!snapshot || busy || retryController.current || !currentScreen())
+    if (
+      !snapshot ||
+      busy ||
+      uploadInProgress.current ||
+      retryController.current ||
+      !currentScreen()
+    ) {
       return;
+    }
+
+    uploadInProgress.current = true;
+
     const requestScreen = screen.current;
+
     const ensureScreen = () => {
-      if (requestScreen.signal.aborted || document.hidden)
-        throw new DOMException("Sync screen locked.", "AbortError");
+      if (
+        requestScreen.signal.aborted ||
+        document.hidden
+      ) {
+        throw new DOMException(
+          "Sync screen locked.",
+          "AbortError",
+        );
+      }
     };
+
     setBusy(true);
     setMessage("");
+    setBatchResult(null);
+
     try {
-      if (!(await probe()))
+      if (!(await probe())) {
         throw new Error(
           "Barangay database is unavailable. The encrypted queue was not changed.",
         );
+      }
+
+      ensureScreen();
+
       const session = await getSession();
       const info = await offlineSnapshotInfo();
+
+      ensureScreen();
+
       if (
         !session ||
         session.health_only ||
         !info ||
         session.username !== info.owner
-      )
-        throw new Error("Staff access changed. Queue upload stopped.");
-      ensureScreen();
-      const current = await unlockOfflineSnapshot(pin);
-      ensureScreen();
-      let completed = 0;
-      for (const operationId of operationIds) {
-        ensureScreen();
-        const stored = current.queuedLocations?.find(
-          (entry) => entry.operation_id === operationId,
+      ) {
+        throw new Error(
+          "Staff access changed. Queue upload stopped.",
         );
-        if (!stored) throw new Error("Queued location changed. Review again.");
-        try {
-          await uploadLocationCommand(stored, requestScreen.signal);
-          ensureScreen();
-          await removeQueuedLocation(pin, operationId);
-          ensureScreen();
-          current.queuedLocations = current.queuedLocations?.filter(
-            (entry) => entry.operation_id !== operationId,
+      }
+
+      const expiresAt = info.expiresAt;
+
+      const ensureActive = () => {
+        ensureScreen();
+
+        if (Date.now() >= expiresAt) {
+          throw new Error(
+            "Offline copy expired. Synchronization stopped.",
           );
+        }
+      };
+
+      const current = await unlockOfflineSnapshot(pin);
+
+      ensureActive();
+
+      const operations = [...(current.queuedLocations ?? [])];
+
+      const result = await synchronizeLocationBatch({
+        operations,
+        selectedIds: operationIds,
+        ensureActive,
+
+        upload: async (stored) => {
+          const activeSession = await getSession();
+          const activeInfo = await offlineSnapshotInfo();
+
+          ensureActive();
+
+          if (
+            !activeSession ||
+            activeSession.health_only ||
+            !activeInfo ||
+            activeSession.username !== session.username ||
+            activeInfo.owner !== info.owner ||
+            activeInfo.expiresAt !== expiresAt
+          ) {
+            throw new Error(
+              "Staff access or offline copy changed. Upload stopped.",
+            );
+          }
+
+          await uploadLocationCommand(
+            stored,
+            requestScreen.signal,
+          );
+        },
+
+        confirm: async (stored) => {
+          ensureActive();
+
+          await removeQueuedLocation(
+            pin,
+            stored.operation_id,
+          );
+
+          ensureActive();
+
+          current.queuedLocations =
+            current.queuedLocations?.filter(
+              (entry) =>
+                entry.operation_id !== stored.operation_id,
+            );
+
           setSnapshot({ ...current });
+
           setConflicts((value) => {
             const next = { ...value };
-            delete next[operationId];
+            delete next[stored.operation_id];
             return next;
           });
-          completed++;
-        } catch (error) {
-          if (axios.isAxiosError(error) && error.response?.status === 409) {
-            await readConflict(operationId, stored.housing_unit);
-            setMessage(
-              `Revision conflict after ${completed} upload(s). The remaining locations stay queued for staff review.`,
-            );
-            return;
-          }
-          throw error;
-        }
-      }
+        },
+
+        isConflict: (error) =>
+          axios.isAxiosError(error) &&
+          error.response?.status === 409,
+
+        onConflict: async (stored) => {
+          ensureActive();
+
+          await readConflict(
+            stored.operation_id,
+            stored.housing_unit,
+          );
+
+          ensureActive();
+        },
+
+        onProgress: (progress) => {
+          ensureActive();
+          setBatchResult(progress);
+        },
+      });
+
+      ensureActive();
+
+      setBatchResult(result);
+
       setMessage(
-        `${completed} location(s) uploaded. Each remains unverified until reviewed in GIS.`,
+        `${result.uploaded.length} uploaded; ` +
+        `${result.conflicts.length} conflict(s); ` +
+        `${result.blocked.length} dependent operation(s) retained. ` +
+        "Conflicts require explicit staff review. " +
+        "Uploaded locations remain unverified until reviewed in GIS.",
       );
     } catch (error) {
-      setMessage(
-        synchronizationError(
-          error,
-          "Synchronization failed. The location remains queued.",
-        ),
-      );
+      if (
+        requestScreen.signal.aborted ||
+        document.hidden
+      ) {
+        return;
+      }
+
+      if (error instanceof BatchSyncInterrupted) {
+        setBatchResult(error.result);
+
+        setMessage(
+          synchronizationError(
+            error.originalError,
+            "Synchronization interrupted. Unconfirmed operations remain queued.",
+          ),
+        );
+      } else {
+        setMessage(
+          synchronizationError(
+            error,
+            "Synchronization failed. Unconfirmed operations remain queued.",
+          ),
+        );
+      }
     } finally {
+      uploadInProgress.current = false;
       setBusy(false);
     }
   }
@@ -340,7 +468,8 @@ export function LocationSync() {
       )}
       <p>
         Unlock the encrypted copy to review queued house pins. Upload one at a
-        time after reconnecting; conflicts stay queued. A staff-triggered retry
+        time after reconnecting. Revision conflicts retain the affected
+        property while unrelated properties can continue. A staff-triggered retry
         makes at most three attempts while this screen stays open and unlocked.
       </p>
       <p role="status">
@@ -453,6 +582,23 @@ export function LocationSync() {
       })}
       {snapshot && !snapshot.queuedLocations?.length && (
         <p>No queued locations.</p>
+      )}
+      {snapshot && batchResult && (
+        <section
+          className="panel"
+          aria-label="Synchronization results"
+        >
+          <h3>Synchronization results</h3>
+          <p>Uploaded: {batchResult.uploaded.length}</p>
+          <p>Revision conflicts: {batchResult.conflicts.length}</p>
+          <p>Dependent operations retained: {batchResult.blocked.length}</p>
+          <p>Selected operations remaining: {batchResult.remaining.length}</p>
+          {batchResult.stopped && (
+            <p role="alert">
+              Synchronization stopped. Review the remaining encrypted queue.
+            </p>
+          )}
+        </section>
       )}
       {message && <p role="status">{message}</p>}
     </section>
