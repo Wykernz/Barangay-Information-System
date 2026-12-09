@@ -14,6 +14,7 @@ export type BatchSyncResult = {
 export type BatchSyncOptions<T extends QueuedOperation> = {
   operations: readonly T[];
   selectedIds: readonly string[];
+  blockedPropertyIds?: readonly string[];
   ensureActive: () => void;
   upload: (operation: T) => Promise<void>;
   confirm: (operation: T) => Promise<void>;
@@ -56,7 +57,9 @@ export async function synchronizeLocationBatch<
   const uploaded = new Set<string>();
   const conflicts = new Set<string>();
   const blocked = new Set<string>();
-  const blockedProperties = new Set<string>();
+  const blockedProperties = new Set<string>(
+    options.blockedPropertyIds ?? [],
+  );
 
   function result(stopped = false): BatchSyncResult {
     return {
@@ -79,7 +82,14 @@ export async function synchronizeLocationBatch<
   try {
     options.ensureActive();
 
-    if (operations.length !== selected.size) {
+    const uniqueIds = new Set(
+      options.operations.map((item) => item.operation_id),
+    );
+
+    if (
+      uniqueIds.size !== options.operations.length ||
+      operations.length !== selected.size
+    ) {
       throw new Error(
         "The encrypted queue changed. Review the queue again.",
       );

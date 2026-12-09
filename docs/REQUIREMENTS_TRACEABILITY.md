@@ -651,3 +651,34 @@ security, official geographic data and production
 rollout acceptance remain outstanding.
 
 Weighted implementation completion: 78.75% (31.5/40).
+
+## 2026-12-09 - Multi-device synchronization evidence
+
+Implemented encrypted persistent conflict metadata, property-specific
+upload blocking, independent property continuation, and conditional
+offline snapshot writes.
+
+Implementation evidence:
+
+- frontend/src/pwa/offlineVault.ts
+- frontend/src/pwa/locationBatchSync.ts
+- frontend/src/features/field/FieldWorkspace.tsx
+
+Automated acceptance evidence:
+
+- frontend/src/pwa/locationBatchSync.test.ts
+- frontend/src/pwa/locationConflictGuard.test.ts
+- frontend/src/pwa/offlineVaultPersistence.test.ts
+- frontend/src/features/field/LocationSync.test.tsx
+- backend/gis/multi_device_acceptance.py
+- scripts/test_backend_native.py
+
+Five native concurrency scenarios passed using independent database
+connections and synthetic records.
+
+Existing location revision protections remain enabled.
+
+No automatic conflict overwrite, automatic rebase, or background
+upload was introduced.
+
+Physical mobile and operational network acceptance remain pending.

@@ -29,7 +29,10 @@ vi.mock("../../pwa/locationCommand", async (importOriginal) => {
     await importOriginal<typeof import("../../pwa/locationCommand")>();
   return { ...original, uploadLocationCommand: vi.fn() };
 });
-vi.mock("../../pwa/offlineVault", () => ({
+vi.mock("../../pwa/offlineVault", async () => ({
+  ...(await vi.importActual<typeof import("../../pwa/offlineVault")>(
+    "../../pwa/offlineVault",
+  )),
   offlineSnapshotInfo: vi.fn(),
   removeQueuedLocation: vi.fn(),
   unlockOfflineSnapshot: vi.fn(),
@@ -213,7 +216,12 @@ test("staff-triggered foreground retry uploads then removes the same encrypted o
   vi.mocked(uploadLocationCommand).mockResolvedValue({
     id: command.operation_id,
   });
-  vi.mocked(removeQueuedLocation).mockResolvedValue(undefined);
+  vi.mocked(removeQueuedLocation).mockResolvedValue({
+    residents: [],
+    households: [],
+    queuedLocations: [],
+    locationConflictIds: [],
+  });
   render(
     <MemoryRouter>
       <LocationSync />

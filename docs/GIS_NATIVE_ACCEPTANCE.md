@@ -87,3 +87,38 @@ Remaining limitations: populated-database upgrade acceptance,
 restricted runtime-role security, production deployment,
 authoritative geographic measurements, official boundary
 verification, and physical-device acceptance remain pending.
+
+## Standalone multi-device synchronization acceptance
+
+The native runner supports a dedicated multi-device acceptance mode
+for Linux or WSL with PostgreSQL, PostGIS, and the project's backend
+Python dependencies installed.
+
+From the repository root in Linux or WSL:
+
+    umask 077
+    export POSTGRES_BIN=$(pg_config --bindir)
+    export BIMS_ISOLATED_CONCURRENCY=1
+    python scripts/test_backend_native.py --multi-device
+
+Use the Python interpreter belonging to the prepared backend environment.
+
+The runner creates a fresh PostgreSQL cluster under the ignored local
+test-clusters directory. It verifies database identity and the actual
+cluster data directory before initializing the disposable schema.
+
+The scenarios use committed synthetic fixtures and independent
+database connections without pytest transactional teardown.
+
+Expected result: five native concurrency scenarios pass, followed
+by successful isolated cluster shutdown.
+
+All five scenarios passed on 2026-12-09 in the disposable native
+acceptance workspace. The verified runner was subsequently integrated
+into the repository and syntax-validated.
+
+The integrated runner has not been independently rerun from its new
+repository location.
+
+This acceptance does not authorize production migrations, deployment,
+or execution against an operational database.

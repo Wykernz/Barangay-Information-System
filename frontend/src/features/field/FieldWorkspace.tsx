@@ -20,6 +20,9 @@ import {
 } from "../gis/properties";
 import {
   offlineSnapshotInfo,
+  assertLocationUploadAllowed,
+  conflictedPropertyIds,
+  markQueuedLocationConflict,
   removeQueuedLocation,
   unlockOfflineSnapshot,
   type OfflineSnapshot,
@@ -135,7 +138,17 @@ export function LocationSync() {
       const opened = await unlockOfflineSnapshot(pin);
       if (requestScreen.signal.aborted || document.hidden) return;
       setSnapshot(opened);
-      setConflicts({});
+
+      const restoredConflicts: Record<
+        string,
+        CurrentPropertyLocation | "unavailable"
+      > = {};
+
+      for (const id of opened.locationConflictIds ?? []) {
+        restoredConflicts[id] = "unavailable";
+      }
+
+      setConflicts(restoredConflicts);
       setBatchResult(null);
     } catch (error) {
       if (requestScreen.signal.aborted || document.hidden) return;
@@ -252,6 +265,7 @@ export function LocationSync() {
       const result = await synchronizeLocationBatch({
         operations,
         selectedIds: operationIds,
+        blockedPropertyIds: [...conflictedPropertyIds(current)],
         ensureActive,
 
         upload: async (stored) => {
@@ -273,6 +287,11 @@ export function LocationSync() {
             );
           }
 
+          const latest = await unlockOfflineSnapshot(pin);
+
+          ensureActive();
+          assertLocationUploadAllowed(latest, stored);
+
           await uploadLocationCommand(
             stored,
             requestScreen.signal,
@@ -282,20 +301,14 @@ export function LocationSync() {
         confirm: async (stored) => {
           ensureActive();
 
-          await removeQueuedLocation(
+          const updated = await removeQueuedLocation(
             pin,
             stored.operation_id,
           );
 
           ensureActive();
 
-          current.queuedLocations =
-            current.queuedLocations?.filter(
-              (entry) =>
-                entry.operation_id !== stored.operation_id,
-            );
-
-          setSnapshot({ ...current });
+          setSnapshot(updated);
 
           setConflicts((value) => {
             const next = { ...value };
@@ -310,6 +323,15 @@ export function LocationSync() {
 
         onConflict: async (stored) => {
           ensureActive();
+
+          const updated = await markQueuedLocationConflict(
+            pin,
+            stored.operation_id,
+          );
+
+          ensureActive();
+
+          setSnapshot(updated);
 
           await readConflict(
             stored.operation_id,
@@ -378,19 +400,10 @@ export function LocationSync() {
 
     setBusy(true);
     try {
-      await removeQueuedLocation(pin, operationId);
+      const updated = await removeQueuedLocation(pin, operationId);
 
       if (requestScreen.signal.aborted || document.hidden) return;
-      setSnapshot((current) =>
-        current
-          ? {
-              ...current,
-              queuedLocations: current.queuedLocations?.filter(
-                (item) => item.operation_id !== operationId,
-              ),
-            }
-          : null,
-      );
+      setSnapshot(updated);
       setConflicts((value) => {
         const next = { ...value };
         delete next[operationId];
@@ -442,27 +455,18 @@ export function LocationSync() {
           )
             throw new Error("Staff access changed. Queue upload stopped.");
           const current = await unlockOfflineSnapshot(pin);
-          const original = current.queuedLocations?.find(
-            (item) => item.operation_id === operationId,
-          );
-          if (!original || JSON.stringify(original) !== JSON.stringify(stored))
-            throw new Error("Queued location changed. Review again.");
+          if (controller.signal.aborted || document.hidden) {
+            throw new DOMException("Sync stopped.", "AbortError");
+          }
+
+          assertLocationUploadAllowed(current, stored);
         },
         send: uploadLocationCommand,
       });
       if (controller.signal.aborted || document.hidden) return;
-      await removeQueuedLocation(pin, operationId);
+      const updated = await removeQueuedLocation(pin, operationId);
       if (controller.signal.aborted || document.hidden) return;
-      setSnapshot((current) =>
-        current
-          ? {
-              ...current,
-              queuedLocations: current.queuedLocations?.filter(
-                (item) => item.operation_id !== operationId,
-              ),
-            }
-          : null,
-      );
+      setSnapshot(updated);
       setConflicts((value) => {
         const next = { ...value };
         delete next[operationId];
@@ -478,6 +482,15 @@ export function LocationSync() {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         if (!controller.signal.aborted && !document.hidden) {
           try {
+            const updated = await markQueuedLocationConflict(
+              pin,
+              operationId,
+            );
+
+            if (controller.signal.aborted || document.hidden) return;
+
+            setSnapshot(updated);
+
             await readConflict(operationId, stored.housing_unit);
           } catch (lookupError) {
             if (!controller.signal.aborted && currentScreen()) {
@@ -584,14 +597,24 @@ export function LocationSync() {
         </button>
       ) : null}
       {snapshot?.queuedLocations?.map((item) => {
-        const conflict = conflicts[item.operation_id];
+        const conflict =
+          conflicts[item.operation_id] ??
+          (snapshot.locationConflictIds?.includes(item.operation_id)
+            ? "unavailable"
+            : undefined);
+
+        const propertyBlocked = conflictedPropertyIds(snapshot).has(
+          item.housing_unit,
+        );
         return (
           <div key={item.operation_id}>
             <p>
               <strong>
                 {conflict
                   ? "Revision conflict"
-                  : "Saved locally - pending synchronization"}
+                  : propertyBlocked
+                    ? "Blocked by unresolved property conflict"
+                    : "Saved locally - pending synchronization"}
               </strong>
             </p>
             <p>
@@ -601,18 +624,27 @@ export function LocationSync() {
             </p>
             <button
               type="button"
-              disabled={busy || !pin || connection !== "reachable"}
+              disabled={
+                busy || !pin || propertyBlocked ||
+                connection !== "reachable"
+              }
               onClick={() => void upload([item.operation_id])}
             >
               Upload location
             </button>
             <button
               type="button"
-              disabled={busy || !pin}
+              disabled={busy || !pin || propertyBlocked}
               onClick={() => void retryWhileOpen(item.operation_id)}
             >
               Retry up to 3 times while open
             </button>
+            {propertyBlocked && !conflict && (
+              <p role="status">
+                Resolve the earlier property conflict before uploading
+                this operation.
+              </p>
+            )}
             {conflict && (
               <div role="alert">
                 <p>
@@ -633,6 +665,32 @@ export function LocationSync() {
                     Current count: {conflict.count}.
                   </p>
                 )}
+                <button
+                  type="button"
+                  disabled={busy || connection !== "reachable"}
+                  onClick={() => {
+                    const requestScreen = screen.current;
+
+                    void readConflict(
+                      item.operation_id,
+                      item.housing_unit,
+                    ).catch((error) => {
+                      if (
+                        !requestScreen.signal.aborted &&
+                        !document.hidden
+                      ) {
+                        setMessage(
+                          synchronizationError(
+                            error,
+                            "Conflict details unavailable.",
+                          ),
+                        );
+                      }
+                    });
+                  }}
+                >
+                  Refresh conflict details
+                </button>
                 <Link to={propertyMapUrl(item.housing_unit)}>
                   Review property in GIS
                 </Link>

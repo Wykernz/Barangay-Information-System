@@ -16,6 +16,7 @@ export type OfflineSnapshot = {
   housingRevisionIds?: Record<string, string>;
   housingRevisionStatus?: "available" | "unavailable";
   queuedLocations?: PendingLocationCommand[];
+  locationConflictIds?: string[];
 };
 type Envelope = {
   key: string;
@@ -155,13 +156,42 @@ async function readEnvelope(): Promise<Envelope | undefined> {
   }
 }
 
-async function writeEnvelope(envelope: Envelope): Promise<void> {
+async function writeEnvelope(
+  envelope: Envelope,
+  expected?: Envelope,
+): Promise<void> {
   const db = await database();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(envelope);
-      tx.oncomplete = () => resolve();
+      const store = tx.objectStore(STORE);
+      const request = store.get(KEY);
+      let written = false;
+
+      request.onsuccess = () => {
+        const current = request.result as Envelope | undefined;
+
+        const unchanged = expected
+          ? sameEnvelope(current, expected)
+          : !current;
+
+        if (!unchanged) return;
+
+        store.put(envelope);
+        written = true;
+      };
+
+      tx.oncomplete = () => {
+        if (written) {
+          resolve();
+        } else {
+          reject(
+            new Error(
+              "Offline copy changed during preparation. Try again.",
+            ),
+          );
+        }
+      };
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
@@ -271,10 +301,74 @@ export async function queueLocationCommand(
   });
 }
 
+export function conflictedPropertyIds(
+  snapshot: OfflineSnapshot,
+): Set<string> {
+  const conflicts = new Set(snapshot.locationConflictIds ?? []);
+
+  return new Set(
+    (snapshot.queuedLocations ?? [])
+      .filter((item) => conflicts.has(item.operation_id))
+      .map((item) => item.housing_unit),
+  );
+}
+
+export function assertLocationUploadAllowed(
+  snapshot: OfflineSnapshot,
+  command: PendingLocationCommand,
+): void {
+  const current = snapshot.queuedLocations?.find(
+    (item) => item.operation_id === command.operation_id,
+  );
+
+  if (!current || JSON.stringify(current) !== JSON.stringify(command)) {
+    throw new Error("Queued location changed. Review again.");
+  }
+
+  if (conflictedPropertyIds(snapshot).has(command.housing_unit)) {
+    throw new Error(
+      "This property has an unresolved revision conflict. Review it before uploading.",
+    );
+  }
+}
+
+export async function markQueuedLocationConflict(
+  pin: string,
+  operationId: string,
+): Promise<OfflineSnapshot> {
+  const original = await readEnvelope();
+
+  if (!original) {
+    throw new Error("Offline copy is unavailable.");
+  }
+
+  const snapshot = await unlockOfflineSnapshot(pin);
+
+  if (!snapshot.queuedLocations?.some(
+    (item) => item.operation_id === operationId,
+  )) {
+    throw new Error("Queued location is unavailable.");
+  }
+
+  const updated: OfflineSnapshot = {
+    ...snapshot,
+    locationConflictIds: [
+      ...new Set([
+        ...(snapshot.locationConflictIds ?? []),
+        operationId,
+      ]),
+    ],
+  };
+
+  await replaceSnapshot(original, pin, updated);
+
+  return updated;
+}
+
 export async function removeQueuedLocation(
   pin: string,
   operationId: string,
-): Promise<void> {
+): Promise<OfflineSnapshot> {
   const original = await readEnvelope();
   if (!original) throw new Error("Offline copy is unavailable.");
   const snapshot = await unlockOfflineSnapshot(pin);
@@ -282,12 +376,19 @@ export async function removeQueuedLocation(
     !snapshot.queuedLocations?.some((item) => item.operation_id === operationId)
   )
     throw new Error("Queued location is unavailable.");
-  await replaceSnapshot(original, pin, {
+  const updated: OfflineSnapshot = {
     ...snapshot,
     queuedLocations: snapshot.queuedLocations.filter(
       (item) => item.operation_id !== operationId,
     ),
-  });
+    locationConflictIds: (snapshot.locationConflictIds ?? []).filter(
+      (id) => id !== operationId,
+    ),
+  };
+
+  await replaceSnapshot(original, pin, updated);
+
+  return updated;
 }
 
 export async function clearOfflineSnapshot(): Promise<void> {
@@ -313,7 +414,7 @@ export async function offlineSnapshotInfo(): Promise<Pick<
   const envelope = await readEnvelope();
   if (!envelope) return null;
   if (snapshotExpired(envelope.expiresAt)) {
-    await clearOfflineSnapshot();
+    await updateIfCurrent(envelope, null);
     return null;
   }
   return { owner: envelope.owner, expiresAt: envelope.expiresAt };
@@ -338,7 +439,10 @@ export async function saveOfflineSnapshot(
       throw new Error("Offline copy changed during preparation. Try again.");
     return;
   }
-  await writeEnvelope(await sealSnapshot(owner, pin, snapshot));
+  await writeEnvelope(
+    await sealSnapshot(owner, pin, snapshot),
+    current,
+  );
 }
 
 async function reservePinAttempt(expected: Envelope): Promise<number> {
@@ -391,7 +495,7 @@ export async function unlockOfflineSnapshot(
   const envelope = await readEnvelope();
   if (!envelope) throw new Error("No offline copy is available.");
   if (snapshotExpired(envelope.expiresAt)) {
-    await clearOfflineSnapshot();
+    await updateIfCurrent(envelope, null);
     throw new Error("Offline copy expired and was removed.");
   }
   const reservedAttempt = await reservePinAttempt(envelope);
@@ -427,6 +531,14 @@ export async function unlockOfflineSnapshot(
 export async function reconcileOfflineOwner(
   owner: string | null,
 ): Promise<void> {
-  const info = await offlineSnapshotInfo();
-  if (info && info.owner !== owner) await clearOfflineSnapshot();
+  const envelope = await readEnvelope();
+
+  if (!envelope) return;
+
+  if (
+    snapshotExpired(envelope.expiresAt) ||
+    envelope.owner !== owner
+  ) {
+    await updateIfCurrent(envelope, null);
+  }
 }
