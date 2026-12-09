@@ -85,20 +85,26 @@ export function LocationSync() {
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
     void probe();
+    const expireWorkspace = () => {
+      screen.current.abort();
+      retryController.current?.abort();
+      setSnapshot(null);
+      setPin("");
+      setConflicts({});
+      setBatchResult(null);
+      setMessage("");
+
+      if (!document.hidden) {
+        screen.current = new AbortController();
+      }
+    };
+
     const expiry = window.setInterval(() => {
       void offlineSnapshotInfo()
         .then((info) => {
-          if (!info) {
-            setSnapshot(null);
-            setPin("");
-            setConflicts({});
-          }
+          if (!info) expireWorkspace();
         })
-        .catch(() => {
-          setSnapshot(null);
-          setPin("");
-          setConflicts({});
-        });
+        .catch(expireWorkspace);
     }, 30000);
     return () => {
       screen.current.abort();
@@ -132,6 +138,8 @@ export function LocationSync() {
       setConflicts({});
       setBatchResult(null);
     } catch (error) {
+      if (requestScreen.signal.aborted || document.hidden) return;
+
       setSnapshot(null);
       setMessage(synchronizationError(error, "Queue unavailable."));
     } finally {
@@ -146,8 +154,25 @@ export function LocationSync() {
       const result = await loadCurrentPropertyLocation(housingUnit);
       if (requestScreen.signal.aborted || document.hidden) return;
       setConflicts((current) => ({ ...current, [operationId]: result }));
-    } catch {
-      setConflicts((current) => ({ ...current, [operationId]: "unavailable" }));
+    } catch (error) {
+      if (requestScreen.signal.aborted || document.hidden) return;
+
+      setConflicts((current) => ({
+        ...current,
+        [operationId]: "unavailable",
+      }));
+
+      if (
+        axios.isAxiosError(error) &&
+        (
+          !error.response ||
+          error.response.status === 401 ||
+          error.response.status === 403 ||
+          error.response.status >= 500
+        )
+      ) {
+        throw error;
+      }
     }
   }
   async function upload(operationIds: string[]) {
@@ -342,10 +367,20 @@ export function LocationSync() {
     }
   }
   async function discard(operationId: string) {
-    if (busy || retryController.current) return;
+    if (
+      busy ||
+      uploadInProgress.current ||
+      retryController.current ||
+      !currentScreen()
+    ) return;
+
+    const requestScreen = screen.current;
+
     setBusy(true);
     try {
       await removeQueuedLocation(pin, operationId);
+
+      if (requestScreen.signal.aborted || document.hidden) return;
       setSnapshot((current) =>
         current
           ? {
@@ -365,6 +400,8 @@ export function LocationSync() {
         "Queued location discarded. The database location was not changed.",
       );
     } catch (error) {
+      if (requestScreen.signal.aborted || document.hidden) return;
+
       setMessage(
         error instanceof Error
           ? error.message
@@ -375,7 +412,13 @@ export function LocationSync() {
     }
   }
   async function retryWhileOpen(operationId: string) {
-    if (!snapshot || busy || retryController.current || document.hidden) return;
+    if (
+      !snapshot ||
+      busy ||
+      uploadInProgress.current ||
+      retryController.current ||
+      !currentScreen()
+    ) return;
     const stored = snapshot.queuedLocations?.find(
       (item) => item.operation_id === operationId,
     );
@@ -420,21 +463,46 @@ export function LocationSync() {
             }
           : null,
       );
+      setConflicts((value) => {
+        const next = { ...value };
+        delete next[operationId];
+        return next;
+      });
+
+      setBatchResult(null);
+
       setMessage(
         `Location uploaded after ${attempts} attempt(s). It remains unverified until GIS review.`,
       );
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         if (!controller.signal.aborted && !document.hidden) {
-          await readConflict(operationId, stored.housing_unit);
+          try {
+            await readConflict(operationId, stored.housing_unit);
+          } catch (lookupError) {
+            if (!controller.signal.aborted && currentScreen()) {
+              setMessage(
+                synchronizationError(
+                  lookupError,
+                  "Conflict details unavailable. The location remains queued.",
+                ),
+              );
+            }
+            return;
+          }
+
+          if (
+            controller.signal.aborted ||
+            document.hidden ||
+            !currentScreen()
+          ) return;
+
           setMessage(
             "Revision conflict. Automatic retry stopped; the location remains queued.",
           );
         }
       } else if (controller.signal.aborted || document.hidden) {
-        setMessage(
-          "Retry stopped when the sync screen locked. The location remains queued.",
-        );
+        return;
       } else {
         setMessage(
           synchronizationError(
