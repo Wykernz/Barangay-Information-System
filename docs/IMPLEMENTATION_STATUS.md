@@ -1,5 +1,22 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Synthetic media recovery hardening (2026-12-09)
+
+Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage
+points**. `scripts/check_media_recovery.py` now validates archive paths,
+duplicates, file/directory collisions, special entries and CRC before staging
+the extraction in a sibling temporary directory. A successful rename publishes
+the complete recovered directory. Its synthetic acceptance check exercises
+overwrite, traversal, duplicate, collision, symlink and corruption rejection,
+and verifies that rejected archives leave no destination. Production backup
+encryption, retention, custody and coordinated database/media recovery remain
+unapproved. Unrelated in-progress frontend edits were preserved.
+Executed: `scripts\python.cmd scripts\check_media_recovery.py` passed all
+synthetic cases; Ruff and Python compilation passed; `git diff --check`
+passed. The PostgreSQL recovery runner was not rerun because it needs a
+working native test cluster, which remains unavailable in this sandbox.
+
+
 ## Deadline acceleration: family overview (2026-12-09)
 
 Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage

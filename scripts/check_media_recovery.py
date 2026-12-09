@@ -3,9 +3,11 @@
 
 import hashlib
 import json
+import stat
 import tempfile
-from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+import warnings
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 
 def checksum(path: Path) -> str:
@@ -28,27 +30,54 @@ def inventory(root: Path) -> dict[str, str]:
 
 def restore_archive(archive: Path, destination: Path) -> None:
     destination = destination.resolve()
+    if destination.exists():
+        raise RuntimeError("Existing destination rejected.")
+    if not destination.parent.is_dir():
+        raise RuntimeError("Recovery parent directory is unavailable.")
 
     with ZipFile(archive, "r") as backup:
         entries = backup.infolist()
-        seen: set[Path] = set()
+        files: set[PurePosixPath] = set()
+        directories: set[PurePosixPath] = set()
 
-        # Validate every destination before extracting anything.
+        # Reject ambiguous or platform-specific names before creating any files.
         for entry in entries:
-            target = (destination / entry.filename).resolve()
-
-            if not target.is_relative_to(destination):
+            name = entry.filename
+            path = PurePosixPath(name)
+            windows_path = PureWindowsPath(name)
+            if (
+                not name
+                or "\\" in name
+                or "\x00" in name
+                or path.is_absolute()
+                or windows_path.is_absolute()
+                or windows_path.drive
+                or any(part in ("", ".", "..") for part in name.rstrip("/").split("/"))
+            ):
                 raise RuntimeError("Unsafe archive path rejected.")
-
-            if target in seen:
+            if stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR):
+                raise RuntimeError("Archive special file rejected.")
+            if path in files or path in directories:
                 raise RuntimeError("Duplicate archive path rejected.")
+            (directories if entry.is_dir() else files).add(path)
 
-            if target.exists():
-                raise RuntimeError("Existing destination rejected.")
+        for path in files:
+            if any(parent in files for parent in path.parents):
+                raise RuntimeError("Archive file/directory collision rejected.")
+        for path in directories:
+            if any(parent in files for parent in path.parents):
+                raise RuntimeError("Archive file/directory collision rejected.")
+        try:
+            if backup.testzip() is not None:
+                raise RuntimeError("Corrupt archive rejected.")
+        except BadZipFile as error:
+            raise RuntimeError("Corrupt archive rejected.") from error
 
-            seen.add(target)
-
-        backup.extractall(destination)
+        with tempfile.TemporaryDirectory(prefix="bims-restore-", dir=destination.parent) as tmp:
+            staged = Path(tmp) / "media"
+            staged.mkdir()
+            backup.extractall(staged)
+            staged.rename(destination)
 
 
 def main() -> int:
@@ -61,7 +90,6 @@ def main() -> int:
         restored = root / "private-restored"
 
         source.mkdir()
-        restored.mkdir()
 
         files = {
             "profiles/synthetic-profile.txt": b"Synthetic profile",
@@ -139,6 +167,54 @@ def main() -> int:
         if inventory(restored) != expected:
             raise RuntimeError("Recovery files unexpectedly changed.")
 
+        invalid_cases = {
+            "duplicate": [("same.txt", "first"), ("same.txt", "second")],
+            "collision": [("file", "first"), ("file/child.txt", "second")],
+            "windows-path": [(r"..\escaped.txt", "Synthetic test")],
+        }
+        for case, members in invalid_cases.items():
+            invalid = root / f"{case}.zip"
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                with ZipFile(invalid, "w") as backup:
+                    for name, content in members:
+                        backup.writestr(name, content)
+            candidate = root / f"{case}-restored"
+            try:
+                restore_archive(invalid, candidate)
+            except RuntimeError:
+                if candidate.exists():
+                    raise RuntimeError(f"{case} left a partial restore") from None
+            else:
+                raise RuntimeError(f"{case} archive accepted")
+
+        symlink = root / "symlink.zip"
+        link_entry = ZipInfo("linked.txt")
+        link_entry.create_system = 3
+        link_entry.external_attr = (stat.S_IFLNK | 0o777) << 16
+        with ZipFile(symlink, "w") as backup:
+            backup.writestr(link_entry, "target.txt")
+        try:
+            restore_archive(symlink, root / "symlink-restored")
+        except RuntimeError:
+            if (root / "symlink-restored").exists():
+                raise RuntimeError("Symlink archive left a partial restore") from None
+        else:
+            raise RuntimeError("Symlink archive accepted")
+
+        corrupt = root / "corrupt.zip"
+        with ZipFile(corrupt, "w") as backup:
+            backup.writestr("synthetic.txt", b"original payload")
+        corrupt.write_bytes(corrupt.read_bytes().replace(b"original payload", b"tampered payload"))
+        try:
+            restore_archive(corrupt, root / "corrupt-restored")
+        except RuntimeError:
+            if (root / "corrupt-restored").exists():
+                raise RuntimeError("Corrupt archive left a partial restore") from None
+        else:
+            raise RuntimeError("Corrupt archive accepted")
+
+        print("PASS: duplicate, collision, special and corrupt entries rejected")
         print("PASS: restored media integrity preserved")
 
     print("PASS: temporary synthetic media removed")

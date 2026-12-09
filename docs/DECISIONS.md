@@ -47,6 +47,17 @@ Physical Android/iOS and authoritative native GIS acceptance remain separate gat
 
 # Requirements and Architecture Decision Register
 
+## Synthetic media restore hardening (2026-12-09)
+
+The existing synthetic private-media recovery check now requires an absent
+destination and an existing parent directory. It validates archive names,
+duplicates, file/directory collisions, special entries and CRC before
+extracting to a sibling temporary directory, then publishes the completed
+directory with a rename. This is a local acceptance utility, not a production
+backup policy or authorization to restore operational media. Backup encryption,
+retention, custody and coordinated database/media recovery remain open.
+
+
 ## Family overview count (2026-12-09)
 
 The existing overview may report the count of active Family records whose

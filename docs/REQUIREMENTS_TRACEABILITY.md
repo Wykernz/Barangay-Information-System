@@ -1,5 +1,15 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-09 synthetic media recovery hardening
+
+NFR-AVL/BCK: `scripts/check_media_recovery.py` now stages validated private
+media archives before publishing a complete restored directory. The synthetic
+check covers valid hash equality and rejection of existing destinations,
+traversal, duplicate names, file collisions, special entries and corrupt CRCs.
+This improves existing P10.4 evidence without production backup acceptance;
+the 78.75% tracker is unchanged.
+
+
 ## 2026-12-09 family overview continuation
 
 PRO-004/005 and ANA-001: `backend/common/overview.py` now returns
