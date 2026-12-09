@@ -17,9 +17,10 @@ changed-file Prettier, backend Ruff, Python compilation, Django `manage.py
 check` with synthetic configuration, and `git diff --check` passed. The first
 targeted assertion was too broad for a repeated `6` value; it was narrowed to
 the family link before the passing rerun. Native backend database tests were
-not executed in this sandbox: WSL returned access denied, and the Windows
-isolated runner could not locate `initdb` because it expects an extensionless
-binary. Existing 460 native tests predate this increment and cannot validate
+not executed in this sandbox: WSL returned access denied. The Windows isolated
+runner now resolves `.exe` PostgreSQL tools, but `initdb` failed creating its
+restricted token (error 87) under this environment. Existing 460 native tests
+predate this increment and cannot validate
 its new backend assertions. The Vite entry chunk still has its size advisory.
 
 

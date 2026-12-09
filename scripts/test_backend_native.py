@@ -15,7 +15,7 @@ BIN = Path(os.environ.get("POSTGRES_BIN", r"C:\Program Files\PostgreSQL\18\bin")
 
 
 def run_tool(name: str, *arguments: str, env: dict[str, str] | None = None) -> None:
-    executable = BIN / name
+    executable = BIN / (f"{name}.exe" if os.name == "nt" else name)
     if not executable.is_file():
         raise RuntimeError(f"PostgreSQL tool unavailable: {name}")
     # PostgreSQL's child processes can inherit pg_ctl's captured pipes and
@@ -123,8 +123,8 @@ def main(arguments: list[str]) -> int:
             from django.core.management import call_command
             from django.db import connections
             from gis.multi_device_acceptance import (
-                verify_database,
                 run_acceptance,
+                verify_database,
             )
 
             try:

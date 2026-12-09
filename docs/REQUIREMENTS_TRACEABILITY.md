@@ -10,7 +10,8 @@ the count, or labels it unavailable for older/unauthorized responses.
 `frontend/src/pages/Dashboard.test.tsx` checks rendering. The live count is
 not a consistent cross-module snapshot. Frontend 390/390, build, backend
 Ruff/compile/Django check passed; new backend DB assertions await a native
-runner because WSL is denied and the Windows runner cannot resolve `initdb`.
+runner because WSL is denied and Windows `initdb` cannot create its restricted
+token here (error 87).
 4Ps remains unavailable. Tracker
 unchanged at 78.75% (31.5/40).
 
