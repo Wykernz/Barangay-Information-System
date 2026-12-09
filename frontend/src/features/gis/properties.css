@@ -1,5 +1,6 @@
 .property-explorer {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .property-metrics {
   display: grid;
@@ -44,7 +45,9 @@
   height: 100dvh;
   overflow: auto;
   border-radius: 0;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
 }
 .property-map-workspace:fullscreen .geographic-map {
   height: 70dvh;
@@ -99,6 +102,26 @@
 .property-location-editor label {
   display: grid;
   gap: 6px;
+}
+.property-explorer button,
+.property-explorer input,
+.property-explorer select {
+  min-height: 44px;
+  max-width: 100%;
+}
+.property-explorer input[type="checkbox"] {
+  min-height: 20px;
+  flex-shrink: 0;
+}
+.property-map-toolbar {
+  flex-wrap: wrap;
+}
+.property-explorer :focus-visible {
+  outline: 3px solid #245dba;
+  outline-offset: 3px;
+}
+.property-explorer .geographic-map {
+  height: clamp(360px, 55dvh, 700px);
 }
 .property-location-editor input {
   max-width: 100%;
@@ -167,4 +190,423 @@
   .property-directory {
     max-height: 420px;
   }
+}
+/* Map-first staff workspace. Scoped to GIS; shared BIMS shell stays unchanged. */
+.gis-command-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.gis-command-header h1 {
+  margin: 3px 0;
+  font-size: 26px;
+}
+.gis-command-header .eyebrow {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.gis-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  max-width: 460px;
+}
+.gis-connection {
+  flex-basis: 100%;
+  text-align: right;
+  color: #49635b;
+}
+.gis-connection::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: 2px solid #49635b;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.gis-action-link {
+  padding: 10px 14px;
+  background: #0d6b5f;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.property-explorer > .property-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid #d4e2dc;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0 0 14px;
+}
+.property-explorer > .property-metrics > div {
+  border: 0;
+  border-right: 1px solid #d4e2dc;
+  border-radius: 0;
+  padding: 12px 18px;
+  gap: 3px;
+}
+.property-explorer > .property-metrics strong {
+  font-size: 25px;
+  color: #173f38;
+}
+.gis-working-grid {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.8fr) minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 0;
+  border: 1px solid #d4e2dc;
+  border-radius: 10px;
+  background: white;
+  overflow: hidden;
+}
+.gis-working-grid .property-filters {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 2fr repeat(4, 1fr);
+  gap: 10px;
+  padding: 12px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid #d4e2dc;
+  border-radius: 0;
+  font-size: 11px;
+  background: #f8fbf9;
+}
+.gis-working-grid .property-filters input,
+.gis-working-grid .property-filters select {
+  width: 100%;
+  font-size: 12px;
+  padding: 8px;
+}
+.gis-working-grid .property-map-workspace {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f2f6f4;
+}
+.gis-working-grid .property-map-toolbar {
+  padding: 10px;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  border-bottom: 1px solid #d4e2dc;
+}
+.property-map-toolbar button {
+  font-size: 11px;
+  padding: 6px 9px;
+  background: white;
+  color: #173f38;
+  border: 1px solid #b9cec6;
+}
+.property-map-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.property-map-toolbar label:has(select) {
+  flex-basis: 100%;
+  justify-content: space-between;
+  max-width: none;
+}
+.property-map-toolbar select {
+  max-width: 65%;
+  font-size: 12px;
+}
+.gis-working-grid .geographic-map {
+  border-radius: 0;
+  flex: 1;
+  height: 58dvh;
+  min-height: 430px;
+}
+.property-directory-layout {
+  display: contents;
+}
+.gis-working-grid .property-directory-layout > .panel {
+  grid-row: 2;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 14px;
+  max-height: 790px;
+  overflow-y: auto;
+}
+.gis-working-grid .property-directory-layout > .panel:first-child {
+  grid-column: 1;
+  border-right: 1px solid #d4e2dc;
+}
+.gis-working-grid .property-directory-layout > .panel:last-child {
+  grid-column: 3;
+  border-left: 1px solid #d4e2dc;
+  background: #fbfdfc;
+}
+.property-directory-layout h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.property-directory-layout h3 {
+  font-size: 14px;
+  margin-top: 22px;
+}
+.property-directory-layout p,
+.property-directory-layout li,
+.property-record-metadata {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.property-directory {
+  margin: 0;
+  max-height: none;
+}
+.property-directory li {
+  gap: 6px;
+  padding: 12px 0;
+}
+.property-directory li button {
+  display: grid;
+  gap: 4px;
+  background: transparent;
+  color: #173f38;
+  border: 1px solid #d4e2dc;
+  border-radius: 6px;
+  padding: 10px;
+  width: 100%;
+  font-size: 12px;
+}
+.property-directory li button strong {
+  font-size: 13px;
+}
+.property-directory li button[aria-pressed="true"] {
+  border-color: #245dba;
+  background: #edf3fc;
+  box-shadow: inset 3px 0 #245dba;
+}
+.property-directory li button span {
+  font-size: 12px;
+}
+.property-directory li > span {
+  font-size: 11px;
+}
+.property-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px 12px;
+  margin: 0;
+  background: white;
+  border-top: 1px solid #d4e2dc;
+  font-size: 11px;
+}
+.property-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.property-legend small {
+  flex-basis: 100%;
+}
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.legend-dot.verified {
+  background: #0d6b5f;
+}
+.legend-dot.pending {
+  background: #9b5b08;
+}
+.legend-dot.selected {
+  background: #245dba;
+}
+.map-boundary-note {
+  font-size: 10px;
+  padding: 6px 12px;
+  margin: 0;
+  color: #49635b;
+}
+.gis-supporting-reports {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid #d4e2dc;
+  border-radius: 8px;
+  font-size: 12px;
+  background: white;
+}
+.gis-supporting-reports > summary {
+  cursor: pointer;
+  color: #173f38;
+  font-weight: 600;
+}
+.property-location-editor .toolbar {
+  display: grid;
+  gap: 10px;
+}
+.property-explorer input,
+.property-explorer select {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.property-explorer input[type="checkbox"] {
+  width: 18px;
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .gis-working-grid {
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+  }
+  .gis-working-grid .property-directory-layout > .panel:last-child {
+    grid-column: 1/-1;
+    grid-row: 3;
+    max-height: 540px;
+    border-top: 1px solid #d4e2dc;
+  }
+  .gis-working-grid .property-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .gis-command-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gis-command-header h1 {
+    font-size: 23px;
+  }
+  .gis-header-actions {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .gis-connection {
+    text-align: left;
+  }
+  .property-explorer > .property-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .property-explorer > .property-metrics > div {
+    padding: 10px 12px;
+    border-bottom: 1px solid #d4e2dc;
+  }
+  .property-explorer > .property-metrics span {
+    font-size: 11px;
+  }
+  .gis-working-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .gis-working-grid .property-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    order: 1;
+  }
+  .gis-working-grid .property-filters label:first-child {
+    grid-column: 1/-1;
+  }
+  .gis-working-grid .property-map-workspace {
+    order: 0;
+  }
+  .gis-working-grid .geographic-map {
+    height: 46dvh;
+    min-height: 300px;
+    flex: auto;
+  }
+  .gis-working-grid .property-directory-layout {
+    display: flex;
+    flex-direction: column;
+    order: 2;
+  }
+  .gis-working-grid .property-directory-layout > .panel {
+    max-height: none;
+    border-top: 1px solid #d4e2dc;
+  }
+  .property-directory {
+    max-height: 330px;
+    overflow: auto;
+  }
+  .property-map-toolbar label:has(select) {
+    flex-basis: 100%;
+  }
+  .property-map-toolbar {
+    gap: 6px;
+  }
+  .gis-working-grid .property-directory-layout > .panel:last-child {
+    border-left: 0;
+  }
+}
+.gis-availability {
+  padding: 10px 14px;
+  border-left: 3px solid #9b5b08;
+  background: #fff8ec;
+  font-size: 12px;
+}
+.gis-command-header > div:first-child {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.gis-command-header > .gis-header-actions {
+  display: flex;
+  flex: none;
+}
+.map-display-options {
+  flex-basis: 100%;
+  font-size: 11px;
+}
+.map-display-options summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: #49635b;
+}
+.map-display-options[open] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.property-record-metadata {
+  margin: 10px 0;
+}
+.property-record-metadata > div {
+  padding: 6px 0;
+  border-bottom: 1px solid #e4ece8;
+}
+.property-record-metadata dt {
+  font-weight: 600;
+  color: #49635b;
+}
+.property-record-metadata dd {
+  margin: 0;
+}
+@media (min-width: 1101px) {
+  .gis-working-grid .geographic-map {
+    height: 44dvh;
+    min-height: 350px;
+  }
+  .gis-working-grid .property-directory-layout > .panel {
+    max-height: 690px;
+  }
+}
+@media (max-width: 760px) {
+  .gis-command-header > .gis-header-actions {
+    flex-wrap: wrap;
+  }
+}
+.gis-property-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
 }

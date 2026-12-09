@@ -1,3 +1,15 @@
+## GIS frontend simplification (2026-12-08)
+
+The existing React PWA/Leaflet map pages now render OpenStreetMap street tiles
+only. The shared renderer rejects alternative providers and removes online tiles
+on offline events. Boundary-only offline rendering still passes no provider.
+ArcGIS hybrid frontend code and esri-leaflet dependency are removed; legacy backend
+configuration is tolerated without rendering it. No backend or queue API change.
+Geographic validation labels are a presentation component only; current callers
+show unavailable/pending until an authorized authoritative API exists. Recorded
+location coverage is separate from usable mapped/verified locations. See
+[GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md).
+
 # Preliminary Architecture Proposal
 
 2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static
@@ -450,3 +462,17 @@ Requires approval: major scaffolding, finalized schemas, real-data migration,
 coordinate collection, case workflow, retention automation, deployment topology,
 production internet exposure controls, and production procurement.
 
+
+2026-12-08 GIS frontend redesign: a compact header and four summary cards precede
+a responsive directory/map/details workspace. Existing protected APIs and service
+contracts are composed without backend changes. OSM is still the sole online
+basemap; boundary provenance and pending official validation remain visible.
+Offline form steps and expandable previews are presentation-only changes.
+See GIS_WORKSPACE_REDESIGN.md.
+
+2026-12-08 mobile field composition: App gates `/field/map` independently of viewport
+size, then lazy-loads MobileFieldWorkspace. OfflineRecords supplies its guarded
+unlocked copy through a render callback; useFieldLocationDraft shares the prior
+one-shot draft controller. Public shell chunks remain cacheable, private API data
+remains excluded. Existing LocationSync is unmounted on tabs/lock; manual upload
+requests are now aborted on screen removal. See MOBILE_FIELD_WORKSPACE.md.

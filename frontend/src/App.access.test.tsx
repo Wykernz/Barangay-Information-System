@@ -16,6 +16,15 @@ vi.mock("./Workspace", () => ({
 vi.mock("./HealthWorkspace", () => ({
   default: () => <p>Protected health workspace</p>,
 }));
+vi.mock("./features/field/MobileFieldWorkspace", () => ({
+  default: ({ offline }: { offline?: boolean }) => (
+    <p>
+      {offline
+        ? "PIN-gated offline field interface"
+        : "Dedicated authenticated field interface"}
+    </p>
+  ),
+}));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -33,7 +42,7 @@ function page(path = "/residents") {
     </QueryClientProvider>,
   );
 }
-test.each(["/residents", "/field", "/gis/properties"])(
+test.each(["/residents", "/field", "/gis/properties", "/field/map"])(
   "healthcare-only login cannot render the main workspace at %s",
   async (path) => {
     vi.mocked(getSession).mockResolvedValue({
@@ -56,4 +65,41 @@ test("barangay administrator lands in the main workspace", async () => {
   page();
   expect(await screen.findByText("Main barangay workspace")).toBeTruthy();
   expect(screen.queryByText("Protected health workspace")).toBeNull();
+});
+
+test("authorized field route opens dedicated UI while desktop GIS keeps the full workspace", async () => {
+  vi.mocked(getSession).mockResolvedValue({
+    username: "synthetic-field",
+    health_only: false,
+  });
+  page("/field/map");
+  expect(
+    await screen.findByText("Dedicated authenticated field interface"),
+  ).toBeTruthy();
+  expect(screen.queryByText("Main barangay workspace")).toBeNull();
+  cleanup();
+  page("/gis/properties");
+  expect(await screen.findByText("Main barangay workspace")).toBeTruthy();
+});
+
+test("an unavailable session service can reach only the prepared-copy field gate", async () => {
+  vi.mocked(getSession).mockRejectedValue(
+    new Error("Synthetic unavailable service"),
+  );
+  page("/field/map");
+  expect(
+    await screen.findByText("PIN-gated offline field interface"),
+  ).toBeTruthy();
+  expect(
+    screen.queryByText("Dedicated authenticated field interface"),
+  ).toBeNull();
+});
+
+test("anonymous online field navigation still requires staff login", async () => {
+  vi.mocked(getSession).mockResolvedValue(null);
+  page("/field/map");
+  expect(await screen.findByText("Sign in to your workspace")).toBeTruthy();
+  expect(
+    screen.queryByText("Dedicated authenticated field interface"),
+  ).toBeNull();
 });

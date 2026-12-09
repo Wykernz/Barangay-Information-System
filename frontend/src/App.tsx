@@ -1,10 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Workspace from "./Workspace";
 import HealthWorkspace from "./HealthWorkspace";
 import { api, getSession, signIn } from "./api";
 import { clearOfflineSnapshot } from "./pwa/offlineVault";
 import { OfflineRecords } from "./pwa/OfflineRecords";
+
+const MobileFieldWorkspace = lazy(
+  () => import("./features/field/MobileFieldWorkspace"),
+);
 
 function Login() {
   const queryClient = useQueryClient();
@@ -79,6 +84,7 @@ function Login() {
 
 export default function App() {
   const client = useQueryClient();
+  const location = useLocation();
   // Retry unavailable services explicitly instead of on every window focus.
   const session = useQuery({
     queryKey: ["session"],
@@ -113,6 +119,15 @@ export default function App() {
       <main className="status" role="status">
         Connecting to your barangay workspace…
       </main>
+    );
+  if (
+    location.pathname === "/field/map" &&
+    (session.isError || session.isRefetchError || !browserOnline)
+  )
+    return (
+      <Suspense fallback={<p role="status">Opening field workspace...</p>}>
+        <MobileFieldWorkspace offline />
+      </Suspense>
     );
   if (session.isError || session.isRefetchError || !browserOnline)
     return (
@@ -163,6 +178,12 @@ export default function App() {
       setLogoutError("Sign out failed. Please try again.");
     }
   }
+  if (location.pathname === "/field/map" && !session.data.health_only)
+    return (
+      <Suspense fallback={<p role="status">Opening field workspace...</p>}>
+        <MobileFieldWorkspace key={session.data.username} />
+      </Suspense>
+    );
   return session.data.health_only ? (
     <main className="status">
       <h1>Barangay Payahan · Healthcare administration</h1>

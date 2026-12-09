@@ -1,3 +1,4 @@
+import { checkMobileField } from "./mobile_field_browser_checks.mjs";
 /** Real Edge/Chromium shell checks with synthetic API responses and isolated storage.
  * Run --icons-only to rasterize the existing SVG branding before the first build.
  */
@@ -19,7 +20,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsOnly = process.argv.includes("--icons-only");
 const responsive = process.argv.includes("--responsive");
 const offlineRecords = process.argv.includes("--offline-records");
-const propertyMode = process.argv.includes("--properties");
+const fieldMode = process.argv.includes("--mobile-field");
+const propertyMode = process.argv.includes("--properties") || fieldMode;
 let propertyWrites = 0;
 let sessionRevoked = false;
 let offlineUploadConflicts = 0;
@@ -346,6 +348,8 @@ try {
     console.log(
       "PASS: 192/512 PNG icons rendered from the existing BIMS SVG; no new emblem.",
     );
+  } else if (fieldMode) {
+    await checkMobileField({command,evaluate,eventually,origin,root,propertyWrites:() => propertyWrites});
   } else if (propertyMode) {
     await command("Page.addScriptToEvaluateOnNewDocument", {
       source: `Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
@@ -353,7 +357,7 @@ try {
         if (window.__positionDenied) fail({ code: 1 }); else ok({ coords: { latitude: 0, longitude: 0, accuracy: 25 } }); }
     } });`,
     });
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
       await command("Emulation.setDeviceMetricsOverride", {
         width,
         height: 950,
@@ -396,6 +400,15 @@ try {
         await evaluate(`document.documentElement.scrollWidth <= ${width} + 1`),
         `property explorer fits ${width}px`,
       );
+      if (width === 1280) {
+        await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
+        await evaluate("new Promise(done => setTimeout(done, 400))");
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
+      if (width >= 1280) {
+        assert.ok(await evaluate("(() => { const map = document.querySelector('.property-map-workspace').getBoundingClientRect(); const directory = document.querySelector('.property-directory').getBoundingClientRect(); const detail = document.querySelector('[aria-label=\"Selected physical property\"]').getBoundingClientRect(); return directory.right <= map.left + 2 && detail.left >= map.right - 2 && map.width > directory.width; })()"), "desktop map sits between directory and details");
+      }
       const paths = await evaluate(
         "document.querySelectorAll('.property-map-workspace svg path').length",
       );
@@ -426,6 +439,12 @@ try {
           ),
         "protected property revision history",
       );
+      if (width === 1280) {
+        await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
+        await delay(350);
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
       assert.ok(
         await evaluate(
           "document.body.textContent.includes('2 active family groups')",
@@ -501,7 +520,7 @@ try {
       );
       if (width === 390) {
         await evaluate(
-          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Correct property location').click()",
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Update Location').click()",
         );
         await evaluate(
           "const input = Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Location source')).querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Synthetic browser capture'); input.dispatchEvent(new Event('input', { bubbles: true }))",
@@ -558,7 +577,7 @@ try {
           "restored shared-property details",
         );
         await evaluate(
-          "Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Fit boundary').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Fit to barangay').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
         );
         await eventually(
           () =>
@@ -589,7 +608,7 @@ try {
       }
     }
     console.log(
-      "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
+      "PASS: property explorer at seven widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
     );
   } else if (offlineRecords) {
     await command("Network.enable");
@@ -654,6 +673,15 @@ try {
       evaluate,
       eventually,
       origin,
+      capture: async (width) => {
+        if (width !== 390) return;
+        await evaluate("document.querySelector('[aria-label=\"Offline geographic map\"]').scrollIntoView()");
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-mobile-geotagging-390.png"), Buffer.from(shot.data, "base64"));
+        const clip = await evaluate("(() => { const r = document.querySelector('[aria-label=\"Offline house location\"]').getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, scale: 1 }; })()");
+        const fieldShot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip });
+        await writeFile(resolve(root, ".local/gis-mobile-field-workspace-390.png"), Buffer.from(fieldShot.data, "base64"));
+      },
     });
 
     await evaluate(`(() => {
@@ -816,7 +844,7 @@ try {
     })`), true, "foreground expiry must erase the local copy");
     console.log("PASS: encrypted offline queue and correction revision, bounded retry/conflict review, five-attempt PIN erasure, revocation and expiry purge.");
   } else if (responsive) {
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
       await command("Emulation.setDeviceMetricsOverride", {
         width,
         height: 900,
@@ -954,7 +982,7 @@ try {
       }
     }
     console.log(
-      "PASS: synthetic authenticated routes at 320/390/768/1280px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
+      "PASS: synthetic authenticated routes at 320/375/390/768/1024/1280/1440px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
     );
   } else {
     await command("Page.navigate", { url: origin });

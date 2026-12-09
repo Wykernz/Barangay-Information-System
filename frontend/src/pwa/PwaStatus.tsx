@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { checkServer, type Connection } from "./connection";
 import { watchShell, type ShellState } from "./register";
@@ -21,6 +22,7 @@ const shellLabels: Record<ShellState, string> = {
 };
 
 export default function PwaStatus() {
+  const fieldRoute = useLocation().pathname === "/field/map";
   const phoneAccess = mobileAccess(
     window.location.protocol,
     window.location.hostname,
@@ -112,7 +114,7 @@ export default function PwaStatus() {
       setInstall(null);
     }
   }
-  return (
+  const content = (
     <aside
       className="pwa-status"
       aria-label="Application connection and installation"
@@ -173,5 +175,13 @@ export default function PwaStatus() {
         </p>
       )}
     </aside>
+  );
+  return fieldRoute ? (
+    <details className="field-pwa-status">
+      <summary>App</summary>
+      {content}
+    </details>
+  ) : (
+    content
   );
 }

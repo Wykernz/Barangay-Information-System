@@ -1,3 +1,24 @@
+# GIS interface finalization trace (2026-12-08)
+
+User-approved frontend scope: GIS-001..008, PRO-006..009, IAM-003,
+NFR-ACC/NFR-SEC. See GIS_INTERFACE_FINALIZATION.md for the full change inventory.
+Shared Leaflet rendering now permits only configured OpenStreetMap street tiles;
+legacy alternative-provider configuration cannot activate imagery. Local boundary,
+clustering, GPS/manual drafts, protected relationships/history and registry links
+remain. Primary coverage counts properties with current recorded locations once
+per property, including rejected/review records; mapped markers remain a separate
+usable-coordinate metric. Missing aggregates stay unavailable. New validation
+labels remain unconnected to absent authoritative APIs and never infer residency.
+Offline context/navigation and synchronization states preserve encrypted storage,
+PIN/expiry/lock, operation UUID and expected-revision contracts.
+
+Evidence: 309 frontend tests / 57 files pass; typecheck, build and full frontend
+format checks pass. Seven-width property/responsive/offline geographic browser
+checks pass, plus synthetic encrypted queue/conflict/retry/lock and service-worker
+private-cache/offline resource checks. Screenshots and exact commands are in the
+handoff. No backend/native/physical-device approval implied. Weighted status stays
+76.25% (30.5/40), change 0 points; authoritative/physical gates remain pending.
+
 # Requirements Traceability (Initial Structure)
 
 2026-12-07 native GIS gate preparation (GIS-001/004/008, NFR-SEC, P7.3/P7.4):
@@ -499,6 +520,18 @@ empty Family 1 without backfilling existing records. See `FAMILY_REGISTRY.md`.
 Migration applied locally. Family/resident PostgreSQL rollback checks pass;
 Django checks, migration consistency, OpenAPI validation, Ruff and frontend
 TypeScript pass. Separate pytest DB setup remains blocked by CREATEDB privileges.
+
+2026-12-08 user-approved frontend GIS redesign traces GIS-002/003/004/007/008,
+PRO-004/005, IAM-003 and NFR-ACC-001. Map-first directory/map/details composition,
+four loaded-data cards, authorized action labels and touch offline capture reuse
+existing contracts. See GIS_WORKSPACE_REDESIGN.md for scope, evidence and limits.
+No backend change or additional production acceptance is claimed.
+
+2026-12-08 GIS-002/003/004/007/008, IAM-003, NFR-ACC-001: user-approved dedicated
+`/field/map` route composes protected property APIs, shared GPS/manual draft logic,
+the PIN/expiry/visibility-guarded offline copy and existing manual sync/conflict
+review. Frontend/component/browser evidence and remaining native/phone gates are
+recorded in MOBILE_FIELD_WORKSPACE.md. Screen size is not an authorization rule.
 
 ## Native GIS startup checkpoint (2026-12-08)
 

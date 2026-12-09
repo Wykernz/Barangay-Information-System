@@ -1,3 +1,76 @@
+# Dedicated mobile field checkpoint (2026-12-08)
+
+Implemented /field/map as a lazy-loaded, dedicated map-first field application.
+Compact header/search, property bottom sheet, capture/review/save and four fixed
+tabs reuse protected GIS APIs, shared draft logic, guarded offline unlock and
+manual sync. Desktop GIS remains available. User Vite proxy edits are preserved.
+See [MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for the exact file
+inventory, launch commands, screenshots and validation history.
+
+Completion remains **76% rounded / 76.25% exact (30.5/40)** for the ten-phase
+offline-first scope; previous 76.25%, **change 0 points**. Native GIS, official
+boundary, trusted-LAN/physical Android/iOS and production acceptance remain open.
+No new production credit is claimed for this frontend composition increment.
+
+Validation: **327/327 tests in 58 files** passed (97.42s, single worker); final
+focused suites **18/18** (12 mobile and 6 existing offline-record tests) passed
+after the last draft guard and field-specific PIN entry presentation. TypeScript,
+production PWA build and changed-source Prettier checks pass. Existing approximately 578 kB
+entry-chunk advisory remains; the field component is lazy-loaded separately.
+All five Chromium modes pass on the final build. Dedicated field checks cover
+320/360/390/412/768/1024/1440px with no horizontal overflow, visible map/actions,
+touch targets and real encrypted offline capture/queue persistence/relocking.
+Existing desktop GIS, offline conflict/retry/PIN/expiry/revocation and PWA cache/
+update/reopening checks also pass. Screenshots at 360/390/1440px use synthetic
+fixtures and simulated geography, not live native GIS or actual phone acceptance.
+Backend and HTTPS infrastructure are untouched. Local commit only; no merge/push.
+
+# GIS workspace visual redesign checkpoint (2026-12-08)
+
+Frontend-only redesign: compact header and four loaded-data cards, one responsive
+property directory/map/details workspace, visible authorized property actions,
+expandable reports/display options and numbered touch field capture with a
+collapsible fallback preview. The sidebar opens the property workspace; existing
+household deep links remain available. See [GIS_WORKSPACE_REDESIGN.md](GIS_WORKSPACE_REDESIGN.md).
+
+Completion: **76% rounded (76.25%, 30.5/40), previous 76.25%, change 0 points**
+for the ten-phase offline-first scope. No additional acceptance credit claimed.
+Final frontend suite: **309/309 tests, 57 files**, single worker, 80.77s.
+TypeScript and runner-loader production build pass; existing >500 kB bundle
+warning remains. Changed-source Prettier check passes. All four final Chromium modes passed; responsive/property/offline geographic checks
+cover seven widths (320-1440px) without document overflow. Screenshots and
+remaining limitations are recorded in the redesign handoff. No backend changes.
+Official boundary, authoritative validation/native GIS and physical Android/iOS
+acceptance remain pending. No merge or push.
+
+# GIS frontend finalization checkpoint (2026-12-08)
+
+Frontend-only work on feature/gis-interface-finalization; see
+[GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md) for behavior,
+complete file inventory, exact validation commands, screenshots and limitations.
+Both Leaflet pages now use only OpenStreetMap online. Six primary property metrics
+separate current-recorded-location coverage from usable map coverage; additional
+counts/breakdowns are expandable. Offline field navigation/property context,
+authoritative-validation presentation and sync access errors are clearer.
+ArcGIS hybrid renderer and unused dependency removed. Backend source untouched.
+
+Executed: **309 frontend tests passed across 57 files in 31.95s**, no failures.
+Standalone typecheck and final production build (including typecheck) passed;
+full frontend Prettier check passed. GIS browser acceptance passed at
+320/375/390/768/1024/1280/1440px on the final coverage layout. Authenticated
+responsive and offline geographic capture checks passed at all seven widths;
+encrypted queue/conflict/retry/PIN/expiry/revocation and service-worker installation,
+update/private-cache/offline-reopening checks passed with synthetic API fixtures.
+JavaScript syntax and Git whitespace checks passed. Initial sandbox Vitest startup
+failed before tests; broader-execution reruns passed. No lint/test:e2e scripts
+are configured. Existing 574.45 kB main chunk advisory remains. Backend/native,
+physical Android/iOS and live GIS acceptance were not run or claimed.
+
+**76.25% (30.5/40), change 0 percentage points from 76.25%.** Scope is weighted
+upgrade implementation, not production readiness. Official boundary/native runtime,
+authoritative validation API, recorded-by/head-search projections and physical
+mobile/LAN acceptance remain pending. No migration, database, merge or push work.
+
 # Implementation completion tracker
 
 2026-12-07 native GIS environment preparation:

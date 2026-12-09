@@ -1,3 +1,18 @@
+## GIS interface finalization (2026-12-08)
+
+User authorizes frontend-only GIS and mobile PWA improvements on
+feature/gis-interface-finalization, based on clean commit 48f998d which includes
+the offline geographic map. No backend/schema/native runtime changes, merge or
+push are authorized. OpenStreetMap is the only online basemap; legacy provider
+configuration remains a backend wire contract but alternative rendering is removed.
+Public tiles are never prepared or cached offline. Indicative boundary provenance,
+encrypted queue, PIN/expiry/lock policy, operation UUIDs and expected revisions remain.
+Authoritative validation and recorded-by metadata are unavailable in the current
+location API: display unavailable, never infer a geographic decision. Household-head
+search and offline property-to-household links remain unavailable without authorized
+source fields; do not enrich the encrypted snapshot with inferred relationships.
+Physical Android/iOS and authoritative native GIS acceptance remain separate gates.
+
 # Requirements and Architecture Decision Register
 
 2026-12-07 infrastructure inspection only: user requires explicit approval before
@@ -793,6 +808,14 @@ Dates must advance; same-day history rewriting is rejected. Family household lin
 are immutable; archive instead of delete. Existing households/memberships are not
 backfilled or automatically classified. New households receive an empty Family 1.
 Production real-data, privacy and unresolved head/co-head decisions remain pending.
+
+
+## 2026-12-08 GIS workspace redesign
+User authorizes frontend-only map-first desktop and touch field redesign. Preserve API, permission, revision, encrypted offline and explicit sync contracts. Loaded coverage stays distinct from server usable-location coverage. OSM only; indicative boundary remains unapproved. No backend changes, merge or push. No new domain assumptions.
+
+
+## 2026-12-08 Dedicated mobile field authorization
+User approves /field/map as a dedicated frontend field application. Reuse protected property APIs, encrypted copy unlock/expiry/visibility guards, command UUID/revision and existing manual sync. Offline prepared properties contain identifiers only; labels, house numbers, household links and saved coordinates remain unavailable offline. No new offline projection, backend, HTTPS or tile caching. Tabs unmount sensitive sessions; online backgrounding clears property/draft state. Keep user Vite proxy edits unstaged. No merge/push.
 
 ## Native GIS startup checkpoint (2026-12-08)
 

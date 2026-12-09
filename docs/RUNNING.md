@@ -1,3 +1,20 @@
+## Current GIS and field interface (2026-12-08)
+
+Open /gis/properties for the Geographic Information System, or follow the existing
+Property explorer link from /gis. Only OpenStreetMap street tiles are used online;
+turn off Online street map for boundary-only viewing. No ArcGIS browser key is
+needed. See [GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md) for
+current metrics, screenshots and executed checks. Overall weighted implementation
+is 76.25%; older dated estimates below are historical.
+
+For field work, sign in while connected and prepare the authorized encrypted copy
+in /field. When the server is unavailable, unlock Offline staff records with the
+existing app PIN and select Geotagging. Select a prepared property, propose GPS or
+manual coordinates, review the point/source/accuracy, and explicitly queue it.
+Reconnect and use /field/sync to unlock, review and upload; conflicts stay queued.
+Public OpenStreetMap tiles are never prepared for offline use. Device GPS, trusted
+LAN HTTPS and physical Android/iOS acceptance remain pending.
+
 # Run BIMS on Windows
 
 Upgrade status (2026-11-29): the user now targets an offline-first PWA and trusted
@@ -366,3 +383,23 @@ appropriate test role before running the database suite. Do not point Django's
 test database at the operational database. Filtering with `-m 'not django_db'`
 does not exclude Django TestCase classes and therefore does not bypass this
 requirement. This is a test setup failure, not a passing backend suite.
+
+### GIS workspace review (2026-12-08)
+
+Open **Housing map** in the staff sidebar for the property workspace
+(`/gis/properties`). Use **Field workspace** to prepare the encrypted offline copy;
+after unlocking offline records, use **Collect house coordinates**. Local saving
+queues an unverified operation; the **Location sync** route performs explicit
+review/upload after reconnection. Existing household map deep links still work.
+See [GIS_WORKSPACE_REDESIGN.md](GIS_WORKSPACE_REDESIGN.md) for screenshot paths and
+validation limits. Do not use synthetic browser fixtures as real staff records.
+
+### Dedicated field application
+
+`/field/map` opens the map-first mobile field interface at any width. The desktop
+Field and GIS screens link to it; its menu returns to full property administration.
+For Windows frontend development against Debian GIS, use the preserved proxy and
+`$env:BIMS_BACKEND_URL = 'http://127.0.0.1:8001'`, then
+`npm.cmd run dev -- --configLoader runner` from `frontend`. See
+[MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for exact launch/test commands,
+offline preparation, screenshots and limitations.

@@ -112,13 +112,11 @@ test("unlinked physical properties remain selectable and disabled GIS is unknown
   page();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Synthetic property 2 · HU-SYNTHETIC-2",
+      name: "HU-SYNTHETIC-2 Synthetic property 2",
     }),
   );
   expect(
-    screen
-      .getByRole("link", { name: "Open housing unit record" })
-      .getAttribute("href"),
+    screen.getByRole("link", { name: "View Property" }).getAttribute("href"),
   ).toBe("/housing/p2");
   expect(screen.getByText("Location: unknown")).toBeTruthy();
   expect(screen.getByText(/GIS storage is disabled/)).toBeTruthy();
@@ -127,7 +125,7 @@ test("unlinked physical properties remain selectable and disabled GIS is unknown
 test("filters affect the property directory, not the all-record summary denominator", async () => {
   page();
   await screen.findByRole("button", {
-    name: "Synthetic property 2 · HU-SYNTHETIC-2",
+    name: "HU-SYNTHETIC-2 Synthetic property 2",
   });
   fireEvent.change(screen.getByLabelText("Search properties"), {
     target: { value: "HU-SYNTHETIC-1" },
@@ -175,18 +173,14 @@ test("imagery failure offers a boundary-only view without hiding property record
   fireEvent.click(
     await screen.findByRole("button", { name: "Simulate imagery failure" }),
   );
+  expect(screen.getByText(/OpenStreetMap tiles are unavailable/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Online street map"));
   expect(
-    screen.getByText(/selected imagery provider is unavailable/),
-  ).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Map layer"), {
-    target: { value: "none" },
-  });
-  expect(
-    screen.getByRole("option", { name: "Boundary only · no imagery" }),
-  ).toBeTruthy();
+    (screen.getByLabelText("Online street map") as HTMLInputElement).checked,
+  ).toBe(false);
   expect(
     screen.getByRole("button", {
-      name: "Synthetic property 1 · HU-SYNTHETIC-1",
+      name: "HU-SYNTHETIC-1 Synthetic property 1",
     }),
   ).toBeTruthy();
 });
@@ -227,12 +221,10 @@ test("authorized unlinked property can save a manual unverified point", async ()
   page();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Synthetic property 2 · HU-SYNTHETIC-2",
+      name: "HU-SYNTHETIC-2 Synthetic property 2",
     }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
   );
@@ -288,9 +280,7 @@ test("a stale house revision shows server comparison and requires explicit refre
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
   );
@@ -341,9 +331,7 @@ test("a denied conflict read never substitutes a database point", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
   );
@@ -383,9 +371,7 @@ test("device position proposes a reviewable unverified draft", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Propose device position" }),
   );
@@ -447,9 +433,7 @@ test.each([
     fireEvent.click(
       await screen.findByRole("button", { name: /Synthetic property 2/ }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Map property location" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Propose device position" }),
     );
@@ -492,9 +476,7 @@ test("invalid or stale device positions never replace the house draft", async ()
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Propose device position" }),
   );
@@ -510,9 +492,7 @@ test("invalid or stale device positions never replace the house draft", async ()
       coords: { latitude: 1.25, longitude: 2.5, accuracy: 10 },
     } as GeolocationPosition),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   expect(
     (screen.getByLabelText("Location source") as HTMLInputElement).value,
   ).toBe("");
@@ -540,9 +520,7 @@ test("a synchronous browser location failure leaves the editor usable", async ()
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Propose device position" }),
   );
@@ -566,9 +544,7 @@ test("known house coordinates must be previewed before an unverified save", asyn
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.change(screen.getByLabelText("House latitude"), {
     target: { value: "91" },
   });
@@ -633,7 +609,7 @@ test("authorized staff can verify the selected current revision", async () => {
   page();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Synthetic property 1 · HU-SYNTHETIC-1",
+      name: "HU-SYNTHETIC-1 Synthetic property 1",
     }),
   );
   fireEvent.click(

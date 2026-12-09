@@ -125,13 +125,14 @@ export default function Workspace({
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard, "WORKSPACE"],
     ["/field", "Field workspace", ClipboardList],
+    ["/field/map", "Field map", MapPinned],
     ["/field/sync", "Location sync", ClipboardList],
     ["/health", "Health", HeartPulse],
     ["/residents", "Residents", Users, "COMMUNITY RECORDS"],
     ["/households", "Households", UsersRound],
     ["/families", "Families", UsersRound],
     ["/housing", "Housing units", House],
-    ["/gis", "Housing map", MapPinned],
+    ["/gis/properties", "Housing map", MapPinned],
     [
       "/social-assistance",
       "Social assistance",
