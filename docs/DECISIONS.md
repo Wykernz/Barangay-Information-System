@@ -1,3 +1,66 @@
+## Accelerated frontend continuation (2026-12-09)
+
+2026-12-10 consolidation: use the Windows checkout and Windows Git as primary;
+WSL provides its existing native Python/GIS environment against the same files.
+The Linux committed HEAD is already ancestral, so preserve/fast-forward instead
+of replaying old features. Back up local-only helpers; replace obsolete absolute
+checkout/database lifecycle behavior with explicit reviewed configuration.
+Publish only the reviewed feature branch to the user's named fork and prepare
+a draft PR to official uppercase Main; no Main merge or force push. Recalculate
+the existing tracker rows as 31/40 (77.5%), correcting the historical 31.5/40
+headline without awarding new acceptance. Source report/workflow documents
+supersede stale runtime assumptions; physical/operational approvals remain open.
+
+2026-12-10 audit frontend: clear cached rows on failed feed refresh and cancel
+obsolete reads. Link only valid UUID targets for existing resident, household,
+family and housing routes; health, cases and unknown targets remain identifiers.
+Links neither grant access nor request private metadata. Preserve the protected
+read-only audit projection, permissions, filters and reporting/export contracts.
+
+2026-12-10 housing detail editing: expose the existing protected PATCH fields
+label, house_number, address_text and property_type. Preserve unknown property
+values unless staff explicitly selects an existing supported choice. Submit only
+changed fields; keep identity, status, occupants and location revisions separate.
+No schema, endpoint or permission change. Existing metadata PATCH has no revision
+token: same-field concurrent updates remain last-write-wins, not conflict-proof.
+
+Deadline frontend refinement: reuse existing registry APIs, property-type choices,
+family ownership/effective dates and explicit offline synchronization. Add refresh,
+retry and cancellation guards; do not replace server records with samples or
+report failed reads as empty results. Staff settings describe the approved PIN,
+device-lock and seven-day-copy policy. No new domain assumptions, endpoint,
+backend migration, production deployment or official geographic approval.
+
+User authorizes related security, registry/GIS and mobile integration batches
+on the existing system under the deadline. `Main` at `bfa263b` is the official
+baseline; local review work stays on `feature/offline-security-finalization`.
+No push, merge, deployment or production migrations are authorized.
+
+Session identity changes evict private query data and remount the workspace.
+Shared API cancellation also stops direct in-flight requests on session signals
+or confirmed identity changes; screen abort signals continue to work. This
+prevents a late CSRF response from initiating a write in an obsolete workspace.
+Opaque local/cross-tab signals trigger revalidation and offline locking, never
+grant access. Restricted storage can prevent cross-tab signals, so visibility
+and periodic vault/session checks remain. Server authorization remains decisive.
+Manual sign-out/removal warns before encrypted queue loss. Existing mandatory
+expiry, owner reconciliation and failed-PIN erasure policies are preserved.
+Cancelled preparation/session reads may not commit copies or reconcile stale
+owners. Expired views use conditional vault expiry, never unconditional deletion
+of a potentially newer copy.
+
+Reuse existing server housing search/status filters, protected occupancy and
+map reads, and the mobile property query parameter. Mobile 409 review compares
+points without writes; explicit discard/reload clears the draft before a new
+capture. It does not rebase or overwrite a queued operation. The overview's
+`mapped_units` counts recorded current-location rows for active units and can
+include rejected/unverified records; label it recorded coverage, not usable
+mapped/verified coverage. Missing household links do not prove physical vacancy.
+
+No unresolved business rule, GIS geometry, tolerance, domain field or offline
+projection was invented. Completion credit stays unchanged pending remaining
+acceptance gates. Evidence: IMPLEMENTATION_STATUS.md current handoff.
+
 ## GIS interface finalization (2026-12-08)
 
 User authorizes frontend-only GIS and mobile PWA improvements on
@@ -14,6 +77,51 @@ source fields; do not enrich the encrypted snapshot with inferred relationships.
 Physical Android/iOS and authoritative native GIS acceptance remain separate gates.
 
 # Requirements and Architecture Decision Register
+
+## GIS recorded breakdown snapshot (2026-12-10)
+
+The protected registry breakdown uses a PostgreSQL repeatable-read, read-only
+transaction when it owns the request transaction. Its recorded property,
+household, family and resident labels then come from one database snapshot and
+the response reports `snapshot_consistent: true`. If called inside an existing
+transaction, it preserves the caller's isolation and reports `false` because
+this service cannot strengthen an already started transaction. This is a
+recorded-label consistency guarantee, not an official boundary, geofence or
+atomic snapshot of separately requested dashboard endpoints.
+
+
+## Portable isolated recovery acceptance (2026-12-10)
+
+The synthetic database recovery utility now locates PostgreSQL executables
+for Windows or Unix and stores its disposable artifacts under the host's
+temporary directory. The isolated test helper shares this executable lookup.
+PostgreSQL listens on loopback with Unix socket creation disabled for the
+test cluster. This permits the existing PostGIS backup/restore check to run
+unaltered on the approved Debian test environment. It does not configure a
+production backup destination, encryption, retention, custodian or recovery
+objective, and it does not authorize restoration of operational data.
+
+
+## Synthetic media restore hardening (2026-12-09)
+
+The existing synthetic private-media recovery check now requires an absent
+destination and an existing parent directory. It validates archive names,
+duplicates, file/directory collisions, special entries and CRC before
+extracting to a sibling temporary directory, then publishes the completed
+directory with a rename. This is a local acceptance utility, not a production
+backup policy or authorization to restore operational media. Backup encryption,
+retention, custody and coordinated database/media recovery remain open.
+
+
+## Family overview count (2026-12-09)
+
+The existing overview may report the count of active Family records whose
+Household is active. A staff account without `households.view_family` receives
+`null` for this field, while existing registry overview permissions remain
+required. The count is a live database query and is not a count of distinct
+households or a statement about family relationships. Older backend responses
+remain supported by the frontend. No 4Ps or other program count is inferred.
+
 
 2026-12-07 infrastructure inspection only: user requires explicit approval before
 native archive extraction/execution, installation, machine changes or new runtime
@@ -942,3 +1050,43 @@ across 20 files in 15.66 seconds.
 
 Physical-device and native multi-device acceptance remain
 outstanding.
+
+## 2026-12-09 - Manual synchronization workspace lock
+
+Continue approved frontend offline access safeguards (NFR-SEC-001).
+Staff can explicitly lock Location sync during review, unlock or upload.
+Lock aborts foreground requests and clears decrypted queue, PIN, conflict
+comparison and result state. Late responses cannot reopen that workspace.
+Encrypted commands remain stored; an unconfirmed upload may have reached the
+server and retains its existing operation UUID for safe replay.
+No backend, offline projection, automatic upload or new phase is introduced.
+
+## 2026-12-09 — Separate production-build demonstration
+
+The current 8443 gateway remains unchanged. Prepare a separate private 8444
+static-build gateway for demonstration using infra/Caddyfile.demo.example.
+No new public exposure, domain data, privacy policy or production acceptance.
+Client certificate trust, authenticated live workflows and physical-device
+acceptance remain unresolved; desktop browser simulation does not resolve them.
+
+## 2026-12-09 — Synthetic demonstration generator authorization
+
+User authorizes seed_demo source and disposable isolated testing only. Dataset:
+60 persons (50 residents, 10 non-residents), 15 households, 20 families,
+12 unmapped housing units, 50 current memberships and 15 current occupancies.
+No real contacts, photos, health, 4Ps, official verification or invented boundary.
+Use existing profile revision and assignment/movement services. Direct command
+household creation explicitly includes one initial family, mirroring the API;
+five additional families give 20 total without double-counting automatic families.
+All household-head flags remain false because head eligibility is unresolved.
+
+Safety implementation: explicit existing authorized actor; default rollback;
+--apply for persistence; PostgreSQL advisory transaction lock; fixed synthetic
+namespace rejects any duplicate/partial conflict. Require operator opt-in and a
+reviewed local identity JSON pinning database, role, host, port, database OID,
+cluster system identifier and absolute data directory. Only the named isolated
+demo database on 55432 and the disposable runner test database are eligible.
+The identity file is an operator attestation of isolation, not automatic proof
+that arbitrary database contents are synthetic. It must never authorize production.
+No invocation against the running demonstration database is authorized yet,
+including dry-run. No migrations or reporting-contract changes are needed.

@@ -1,4 +1,5 @@
 from django.contrib.gis.geos import Point
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .coordinates import valid_wgs84_point
@@ -43,7 +44,22 @@ class HousingLocationSerializer(serializers.ModelSerializer):
             "created_at",
         )
 
-    def get_geometry(self, obj):
+    @extend_schema_field(
+        {
+            "type": "object",
+            "required": ["type", "coordinates"],
+            "properties": {
+                "type": {"type": "string", "enum": ["Point"]},
+                "coordinates": {
+                    "type": "array",
+                    "items": {"type": "number", "format": "double"},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
+            },
+        }
+    )
+    def get_geometry(self, obj: HousingLocation) -> dict[str, object]:
         return {"type": "Point", "coordinates": [obj.point.x, obj.point.y]}
 
     def validate_coordinates(self, value):

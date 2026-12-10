@@ -1,5 +1,127 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-10 consolidated source and acceptance
+
+IAM-002/003/004/006, PRO-001..010/012, GIS-001..008 and NFR-SEC/MNT/ACC: the
+Windows target contains the ancestral native GIS implementation and subsequent
+registry/offline/session/synchronization increments. The protected boundary
+status endpoint and UI distinguish approved server metadata from the indicative
+outline. An OpenAPI geometry annotation defect was corrected and tested.
+Final frontend 437/437 and native PostGIS 492/492 passed; five concurrency and
+five startup-guard cases passed separately. Schema/migration checks and five
+production-browser modes passed. HSTS/redirect, real-device/HTTPS/official-data,
+privacy and production acceptance remain open. No operational migration/import.
+Existing weighted rows total **31/40 = 77.5%**, correcting the 78.75% historical
+headline by −1.25 points. See CONSOLIDATION_REPORT.md and DEVELOPMENT_WORKFLOW.md.
+
+## 2026-12-10 audit frontend lifecycle
+
+IAM-003/004/006 and NFR-SEC-001/NFR-ACC-001: Activity Log cancels obsolete reads,
+hides cached events after feed failure and resets filters/page/validation. Links
+are limited to valid UUIDs for core registry routes; health and case targets do
+not gain links or inferred access. Tests verify stale-feed recovery, cancellation,
+filters/pagination and link restrictions: 13 passed. Server projection, permissions,
+private metadata and export contracts remain unchanged. See AUDIT_FRONTEND_HANDOFF.md
+for production-browser evidence. Completion remains 78.75%, change zero.
+
+## 2026-12-10 GIS snapshot presentation
+
+GIS-006 and ANA-001/003: `frontend/src/features/gis/PropertyExplorer.tsx`
+describes the protected breakdown's actual `snapshot_consistent` value and
+scope. Component tests cover true and false responses. This completes the
+presentation of the existing database contract, while cross-endpoint
+atomicity and official spatial metrics remain open. Score unchanged at 78.75%.
+Focused property tests 19/19 and full frontend tests 434/434 passed; the
+production build passed. The Edge property browser check timed out during
+`Page.enable` before loading the dashboard and remains unverified in this run.
+
+
+## 2026-12-10 housing metadata editor
+
+PRO-004/005 and GIS-003, NFR-SEC-001/NFR-ACC-001: edit existing physical housing
+metadata using only changed supported fields, preserving identities and relation/
+location workflows. Unknown property types are not inferred. Tests cover CSRF,
+permission denial, cancellation, retained drafts, unknown values, successful
+profile updates and partial occupancy-read access. Affected frontend regression:
+20 tests / three files passed. TypeScript and production build passed. Expanded
+production-browser detail/editor coverage and limitations are recorded in
+HOUSING_EDITOR_HANDOFF.md. No backend API/schema change or production acceptance;
+overall completion unchanged at 78.75% (31.5/40).
+
+## 2026-12-10 GIS recorded breakdown snapshot
+
+GIS-006 and ANA-001/003: `backend/gis/dashboard.py` uses a read-only
+repeatable-read transaction for the protected recorded-label breakdown when
+it owns the transaction, and reports the actual snapshot guarantee. The
+frontend contract allows true or false. Native test
+`backend/gis/test_dashboard_snapshot.py` proves an independent concurrent
+write is excluded from the in-flight response while visible afterward.
+Official boundary/spatial metrics and cross-endpoint atomicity remain open;
+P4.4 stays partial and the overall score remains 78.75%.
+
+
+## 2026-12-10 portable synthetic PostGIS recovery
+
+NFR-AVL/BCK and P10.4: `scripts/check_backup_recovery.py` and
+`scripts/test_backend_isolated.py` now run without Windows-only PostgreSQL
+executable names. The synthetic PostGIS recovery command passed all recorded
+checks in a disposable Debian cluster, including restored spatial indexes,
+constraints and corrupted backup refusal. This improves repeatability of an
+existing partial checkpoint; production recovery acceptance and the 78.75%
+implementation score are unchanged.
+
+
+## 2026-12-09 frontend deadline integration
+
+PRO-001/004/005/006, GIS-003, NFR-SEC-001/NFR-ACC-001: registry refresh and
+failure recovery; linked housing labels; parent summary updates after family and
+housing actions; cancellation across CSRF/mutation; existing property choices;
+direct family selection; unavailable relationship summaries; report cache guards;
+accurate staff settings and narrow-screen printable forms. Full frontend 405
+tests passed, plus four new integration cases and affected presentation checks
+(409 distinct cases across separate runs). TypeScript/build/format passed.
+See FRONTEND_DEADLINE_HANDOFF.md for browser evidence and remaining acceptance.
+No backend or reporting contract changes; weighted completion unchanged at 78.75%.
+
+## 2026-12-09 native backend regression closure
+
+PRO-004/005, ANA-001 and the existing backend contracts: the committed source
+and boundary fixture passed **487/487 native backend tests** in a disposable
+PostgreSQL/PostGIS cluster. `common/tests.py` passed **3/3**, including the
+family count and family-view permission case. The runner stopped its cluster.
+The first full copy omitted the committed GeoJSON fixture and failed that one
+file lookup; the complete copy passed. Physical and operational acceptance
+remain pending. Weighted tracker stays 78.75% (31.5/40).
+See `NATIVE_BACKEND_REGRESSION_2026-12-10.md` for the exact isolation and
+command evidence.
+
+
+## 2026-12-09 synthetic media recovery hardening
+
+NFR-AVL/BCK: `scripts/check_media_recovery.py` now stages validated private
+media archives before publishing a complete restored directory. The synthetic
+check covers valid hash equality and rejection of existing destinations,
+traversal, duplicate names, file collisions, special entries and corrupt CRCs.
+This improves existing P10.4 evidence without production backup acceptance;
+the 78.75% tracker is unchanged.
+
+
+## 2026-12-09 family overview continuation
+
+PRO-004/005 and ANA-001: `backend/common/overview.py` now returns
+`registered_families` as the active Family count in active Households, gated by
+`households.view_family`. `frontend/src/pages/Dashboard.tsx` displays and links
+the count, or labels it unavailable for older/unauthorized responses.
+`backend/common/tests.py` checks filtering and permission denial;
+`frontend/src/pages/Dashboard.test.tsx` checks rendering. The live count is
+not a consistent cross-module snapshot. Frontend 390/390, build, backend
+Ruff/compile/Django check passed; new backend DB assertions await a native
+runner because WSL is denied and Windows `initdb` cannot create its restricted
+token here (error 87).
+4Ps remains unavailable. Tracker
+unchanged at 78.75% (31.5/40).
+
+
 User-approved frontend scope: GIS-001..008, PRO-006..009, IAM-003,
 NFR-ACC/NFR-SEC. See GIS_INTERFACE_FINALIZATION.md for the full change inventory.
 Shared Leaflet rendering now permits only configured OpenStreetMap street tiles;
@@ -682,3 +804,56 @@ No automatic conflict overwrite, automatic rebase, or background
 upload was introduced.
 
 Physical mobile and operational network acceptance remain pending.
+
+## 2026-12-09 - Explicit sync lock
+
+NFR-SEC-001 / approved offline PIN access: LocationSync offers a manual lock
+that clears decrypted details and aborts foreground work without deleting
+commands. LocationSync.test.tsx covers lock during pending unlock and upload,
+including late completion. Physical-device acceptance remains pending.
+
+## 2026-12-09 - Accelerated frontend integration evidence
+
+| Requirements | Implemented behavior | Executed evidence | Limits |
+| --- | --- | --- | --- |
+| IAM-002/003/004/007, NFR-SEC-001 | Account cache isolation; cancellation-aware session/owner reconciliation; authentication signal revalidation; encrypted view invalidation; explicit removal/sign-out loss acknowledgement | App.access.test.tsx, api.lifecycle.test.ts, lifecycle.test.ts, OfflinePreparation.test.tsx, OfflineRecords.test.tsx, OfflineQueueSecurity.test.tsx, offlineVaultPersistence.test.ts | Server authorization preserved; physical and operational review pending |
+| PRO-004/005/006, GIS-003, NFR-ACC-001 | Server-wide housing search/status and pagination, related-record links, housing-to-selected field/map navigation, explicit retry/unavailable states | HousingRegistry.test.tsx, MobileFieldWorkspace.test.tsx, existing navigation tests; desktop property browser checks | No inferred occupancy, head, family or offline relationship projection |
+| GIS-002/004, NFR-SEC-001 | Mobile 409 comparison, explicit discard/reload, immediate offline upload abort, same UUID/revision retention, conditional expiry | LocationSync.test.tsx, MobileFieldWorkspace.test.tsx, vault persistence/security tests | No auto-rebase, overwrite, background upload or production acceptance |
+| ANA-001/003, GIS-006 | Record-location count labels distinguish overview coverage from usable/verified spatial coverage | Dashboard.test.tsx, Reports.test.tsx, existing protected server aggregate | Overview counts remain separately queried, not an atomic snapshot |
+| NFR-ACC-001, GIS-007/008 | Capture controls precede validation details in existing mobile sheet | Real Edge field checks at 320/360/390/412/768/1024/1440px; 16 mobile component tests after fix | Synthetic browser APIs, not physical phone or official GIS acceptance |
+
+Final consolidated frontend regression: 390 passed / 65 files, including the
+control-order and shared API cancellation fixes. Production build and
+touched-file formatting passed. Five Chromium modes cover responsive shell,
+mobile field, property GIS, encrypted offline lifecycle and PWA shell/cache.
+The offline harness verifies PR-17 conflict persistence, blocking and explicit
+discard before retry rather than attempting to bypass the conflict guard. No requirement
+is promoted to complete production acceptance. Weighted upgrade completion stays
+78.75% (31.5/40), change 0 percentage points. See IMPLEMENTATION_STATUS.md.
+
+## 2026-12-09 — Runtime demonstration evidence
+
+IAM-002/003 and NFR-SEC-001: live unauthenticated session/GIS denial, CSRF cookie
+and rejection probes passed. Explicit local-CA HTTPS chain/hostname verification
+passed; default Windows/device trust and live authenticated acceptance remain open.
+GIS-002/004 and offline security: all five production-build Edge modes passed;
+expiry purge assertion now waits for actual IndexedDB completion. Native regression
+passed 460 tests in an isolated PostgreSQL 18/PostGIS cluster. Frontend passed
+390 tests, TypeScript and build. This does not establish physical acceptance.
+Separate private static demo ingress validated, not launched. Completion stays
+78.75%, change zero. See DEMO_READINESS_2026-12-09.md for commands and limitations.
+Native concurrency additionally reran successfully: 5/5 isolated scenarios;
+physical-device acceptance remains pending.
+
+## 2026-12-09 — Synthetic dataset preparation
+
+PRO-001/002/004/005/006 and GIS-002/008, NFR-SEC-001/NFR-MNT-001:
+seed_demo composes existing resident revisions and household assignment/movement
+services in a pinned isolated PostgreSQL transaction, defaulting to rollback.
+Fixed synthetic namespace conflicts stop; no operational data is reset or updated.
+Twenty-six new acceptance cases cover counts, relationships, revisions/audit,
+dry-run/failure rollback, preservation, duplicate and database/actor refusal.
+Relevant native household/profiling regression: 92 passed. No real contacts,
+health/4Ps data, geographic coordinates, boundary activation or verification.
+No running demo invocation or production/physical acceptance. Tracker unchanged
+at 78.75%. See SYNTHETIC_DEMO_DATA.md for source, commands and remaining prerequisites.

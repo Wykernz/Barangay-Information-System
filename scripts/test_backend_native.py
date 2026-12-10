@@ -15,7 +15,7 @@ BIN = Path(os.environ.get("POSTGRES_BIN", r"C:\Program Files\PostgreSQL\18\bin")
 
 
 def run_tool(name: str, *arguments: str, env: dict[str, str] | None = None) -> None:
-    executable = BIN / name
+    executable = BIN / (f"{name}.exe" if os.name == "nt" else name)
     if not executable.is_file():
         raise RuntimeError(f"PostgreSQL tool unavailable: {name}")
     # PostgreSQL's child processes can inherit pg_ctl's captured pipes and
@@ -108,7 +108,7 @@ def main(arguments: list[str]) -> int:
         os.chdir(ROOT / "backend")
         # The workspace may deny writes to backend/.pytest_cache. Test results
         # do not require that optional cache.
-        if arguments == ["--multi-device"]:
+        if arguments in (["--multi-device"], ["--schema"]):
             if os.environ.get("BIMS_ISOLATED_CONCURRENCY") != "1":
                 raise RuntimeError("Isolated acceptance opt-in required.")
 
@@ -123,8 +123,8 @@ def main(arguments: list[str]) -> int:
             from django.core.management import call_command
             from django.db import connections
             from gis.multi_device_acceptance import (
-                verify_database,
                 run_acceptance,
+                verify_database,
             )
 
             try:
@@ -156,6 +156,17 @@ def main(arguments: list[str]) -> int:
                     interactive=False,
                     verbosity=0,
                 )
+
+                if arguments == ["--schema"]:
+                    call_command("makemigrations", check=True, dry_run=True)
+                    call_command("migrate", check=True, interactive=False, verbosity=0)
+                    call_command("check")
+                    call_command("check", deploy=True)
+                    call_command(
+                        "spectacular", validate=True, file=str(location / "schema.yml")
+                    )
+                    print("PASS: Isolated migration state and OpenAPI validation.")
+                    return 0
 
                 from django.test.utils import (
                     setup_test_environment,

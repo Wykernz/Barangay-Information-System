@@ -1,4 +1,5 @@
 import type { RecordRow } from "../demo/catalog";
+import { announceLifecycleChange } from "./lifecycle";
 import {
   prepareLocationCommand,
   type PendingLocationCommand,
@@ -171,9 +172,7 @@ async function writeEnvelope(
       request.onsuccess = () => {
         const current = request.result as Envelope | undefined;
 
-        const unchanged = expected
-          ? sameEnvelope(current, expected)
-          : !current;
+        const unchanged = expected ? sameEnvelope(current, expected) : !current;
 
         if (!unchanged) return;
 
@@ -186,9 +185,7 @@ async function writeEnvelope(
           resolve();
         } else {
           reject(
-            new Error(
-              "Offline copy changed during preparation. Try again.",
-            ),
+            new Error("Offline copy changed during preparation. Try again."),
           );
         }
       };
@@ -223,18 +220,25 @@ async function updateIfCurrent(
       const store = tx.objectStore(STORE);
       const request = store.get(KEY);
       let matched = false;
+      let invalidated = false;
       request.onsuccess = () => {
         const current = request.result as Envelope | undefined;
         matched = sameEnvelope(current, expected);
         if (matched && snapshotExpired(current!.expiresAt)) {
           store.delete(KEY);
+          invalidated = true;
           matched = false;
         }
         if (!matched) return;
-        if (failedAttempts === null) store.delete(KEY);
-        else store.put(replacement ?? { ...current, failedAttempts });
+        if (failedAttempts === null) {
+          store.delete(KEY);
+          invalidated = true;
+        } else store.put(replacement ?? { ...current, failedAttempts });
       };
-      tx.oncomplete = () => resolve(matched);
+      tx.oncomplete = () => {
+        if (invalidated) announceLifecycleChange("offline-copy");
+        resolve(matched);
+      };
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
@@ -301,9 +305,7 @@ export async function queueLocationCommand(
   });
 }
 
-export function conflictedPropertyIds(
-  snapshot: OfflineSnapshot,
-): Set<string> {
+export function conflictedPropertyIds(snapshot: OfflineSnapshot): Set<string> {
   const conflicts = new Set(snapshot.locationConflictIds ?? []);
 
   return new Set(
@@ -344,19 +346,16 @@ export async function markQueuedLocationConflict(
 
   const snapshot = await unlockOfflineSnapshot(pin);
 
-  if (!snapshot.queuedLocations?.some(
-    (item) => item.operation_id === operationId,
-  )) {
+  if (
+    !snapshot.queuedLocations?.some((item) => item.operation_id === operationId)
+  ) {
     throw new Error("Queued location is unavailable.");
   }
 
   const updated: OfflineSnapshot = {
     ...snapshot,
     locationConflictIds: [
-      ...new Set([
-        ...(snapshot.locationConflictIds ?? []),
-        operationId,
-      ]),
+      ...new Set([...(snapshot.locationConflictIds ?? []), operationId]),
     ],
   };
 
@@ -398,7 +397,10 @@ export async function clearOfflineSnapshot(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
       tx.objectStore(STORE).delete(KEY);
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => {
+        announceLifecycleChange("offline-copy");
+        resolve();
+      };
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
@@ -424,7 +426,9 @@ export async function saveOfflineSnapshot(
   owner: string,
   pin: string,
   snapshot: OfflineSnapshot,
+  signal?: AbortSignal,
 ): Promise<void> {
+  signal?.throwIfAborted();
   const current = await readEnvelope();
   if (current && !snapshotExpired(current.expiresAt)) {
     if (current.owner !== owner)
@@ -435,14 +439,16 @@ export async function saveOfflineSnapshot(
         "Review queued locations before replacing this offline copy.",
       );
     const replacement = await sealSnapshot(owner, pin, snapshot);
+    signal?.throwIfAborted();
     if (!(await updateIfCurrent(current, 0, replacement)))
       throw new Error("Offline copy changed during preparation. Try again.");
+    announceLifecycleChange("offline-copy");
     return;
   }
-  await writeEnvelope(
-    await sealSnapshot(owner, pin, snapshot),
-    current,
-  );
+  const prepared = await sealSnapshot(owner, pin, snapshot);
+  signal?.throwIfAborted();
+  await writeEnvelope(prepared, current);
+  announceLifecycleChange("offline-copy");
 }
 
 async function reservePinAttempt(expected: Envelope): Promise<number> {
@@ -530,15 +536,14 @@ export async function unlockOfflineSnapshot(
 
 export async function reconcileOfflineOwner(
   owner: string | null,
+  signal?: AbortSignal,
 ): Promise<void> {
   const envelope = await readEnvelope();
+  signal?.throwIfAborted();
 
   if (!envelope) return;
 
-  if (
-    snapshotExpired(envelope.expiresAt) ||
-    envelope.owner !== owner
-  ) {
+  if (snapshotExpired(envelope.expiresAt) || envelope.owner !== owner) {
     await updateIfCurrent(envelope, null);
   }
 }

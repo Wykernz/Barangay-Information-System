@@ -112,6 +112,10 @@ export function ResidentProfileDetails({
     if (!databaseRecord) return;
     let active = true;
     const controller = new AbortController();
+    setMemberships(null);
+    setMembershipError(false);
+    setHistory(null);
+    setHistoryError(false);
     loadResidentMemberships(resident.id, controller.signal)
       .then((rows) => {
         if (active) setMemberships(rows);
@@ -122,6 +126,7 @@ export function ResidentProfileDetails({
     api
       .get<AuditPage>("audit/events/", {
         params: { search: resident.id, page: 1 },
+        signal: controller.signal,
       })
       .then(({ data }) => {
         if (active)

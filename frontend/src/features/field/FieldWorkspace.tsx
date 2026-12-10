@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { api, getSession } from "../../api";
+import { watchLifecycleChange } from "../../pwa/lifecycle";
 import { OfflinePreparation } from "../../pwa/OfflineRecords";
 import { uploadLocationCommand } from "../../pwa/locationCommand";
 import { checkServer, type Connection } from "../../pwa/connection";
@@ -44,9 +45,9 @@ export function LocationSync() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const retryController = useRef<AbortController | null>(null);
+  const probeController = useRef<AbortController | null>(null);
   const uploadInProgress = useRef(false);
-  const [batchResult, setBatchResult] =
-    useState<BatchSyncResult | null>(null);
+  const [batchResult, setBatchResult] = useState<BatchSyncResult | null>(null);
   const screen = useRef(new AbortController());
   const currentScreen = () =>
     !screen.current.signal.aborted && !document.hidden;
@@ -54,12 +55,39 @@ export function LocationSync() {
   const [conflicts, setConflicts] = useState<
     Record<string, CurrentPropertyLocation | "unavailable">
   >({});
+  function lockWorkspace() {
+    screen.current.abort();
+    retryController.current?.abort();
+    probeController.current?.abort();
+    setSnapshot(null);
+    setPin("");
+    setConflicts({});
+    setBatchResult(null);
+    setMessage("");
+    if (!document.hidden) screen.current = new AbortController();
+  }
+  useEffect(() => {
+    const unwatchCopy = watchLifecycleChange("offline-copy", lockWorkspace);
+    const unwatchSession = watchLifecycleChange("session", lockWorkspace);
+    return () => {
+      unwatchCopy();
+      unwatchSession();
+    };
+  }, []);
   async function probe(): Promise<boolean> {
+    probeController.current?.abort();
     setConnection("checking");
     const controller = new AbortController();
+    probeController.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 6000);
     try {
       const result = await checkServer(controller.signal);
+      if (
+        controller.signal.aborted ||
+        probeController.current !== controller ||
+        document.hidden
+      )
+        return false;
       setConnection(result);
       return result === "reachable";
     } finally {
@@ -83,7 +111,13 @@ export function LocationSync() {
       }
     };
     const online = () => void probe();
-    const offline = () => setConnection("unavailable");
+    const offline = () => {
+      lockWorkspace();
+      setConnection("unavailable");
+      setMessage(
+        "Connection lost. Synchronization stopped; unconfirmed locations remain encrypted on this device.",
+      );
+    };
     document.addEventListener("visibilitychange", lock);
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
@@ -91,6 +125,7 @@ export function LocationSync() {
     const expireWorkspace = () => {
       screen.current.abort();
       retryController.current?.abort();
+      probeController.current?.abort();
       setSnapshot(null);
       setPin("");
       setConflicts({});
@@ -112,6 +147,7 @@ export function LocationSync() {
     return () => {
       screen.current.abort();
       retryController.current?.abort();
+      probeController.current?.abort();
       document.removeEventListener("visibilitychange", lock);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
@@ -177,12 +213,10 @@ export function LocationSync() {
 
       if (
         axios.isAxiosError(error) &&
-        (
-          !error.response ||
+        (!error.response ||
           error.response.status === 401 ||
           error.response.status === 403 ||
-          error.response.status >= 500
-        )
+          error.response.status >= 500)
       ) {
         throw error;
       }
@@ -204,14 +238,8 @@ export function LocationSync() {
     const requestScreen = screen.current;
 
     const ensureScreen = () => {
-      if (
-        requestScreen.signal.aborted ||
-        document.hidden
-      ) {
-        throw new DOMException(
-          "Sync screen locked.",
-          "AbortError",
-        );
+      if (requestScreen.signal.aborted || document.hidden) {
+        throw new DOMException("Sync screen locked.", "AbortError");
       }
     };
 
@@ -239,9 +267,7 @@ export function LocationSync() {
         !info ||
         session.username !== info.owner
       ) {
-        throw new Error(
-          "Staff access changed. Queue upload stopped.",
-        );
+        throw new Error("Staff access changed. Queue upload stopped.");
       }
 
       const expiresAt = info.expiresAt;
@@ -250,9 +276,7 @@ export function LocationSync() {
         ensureScreen();
 
         if (Date.now() >= expiresAt) {
-          throw new Error(
-            "Offline copy expired. Synchronization stopped.",
-          );
+          throw new Error("Offline copy expired. Synchronization stopped.");
         }
       };
 
@@ -292,19 +316,13 @@ export function LocationSync() {
           ensureActive();
           assertLocationUploadAllowed(latest, stored);
 
-          await uploadLocationCommand(
-            stored,
-            requestScreen.signal,
-          );
+          await uploadLocationCommand(stored, requestScreen.signal);
         },
 
         confirm: async (stored) => {
           ensureActive();
 
-          const updated = await removeQueuedLocation(
-            pin,
-            stored.operation_id,
-          );
+          const updated = await removeQueuedLocation(pin, stored.operation_id);
 
           ensureActive();
 
@@ -318,8 +336,7 @@ export function LocationSync() {
         },
 
         isConflict: (error) =>
-          axios.isAxiosError(error) &&
-          error.response?.status === 409,
+          axios.isAxiosError(error) && error.response?.status === 409,
 
         onConflict: async (stored) => {
           ensureActive();
@@ -333,10 +350,7 @@ export function LocationSync() {
 
           setSnapshot(updated);
 
-          await readConflict(
-            stored.operation_id,
-            stored.housing_unit,
-          );
+          await readConflict(stored.operation_id, stored.housing_unit);
 
           ensureActive();
         },
@@ -353,16 +367,13 @@ export function LocationSync() {
 
       setMessage(
         `${result.uploaded.length} uploaded; ` +
-        `${result.conflicts.length} conflict(s); ` +
-        `${result.blocked.length} dependent operation(s) retained. ` +
-        "Conflicts require explicit staff review. " +
-        "Uploaded locations remain unverified until reviewed in GIS.",
+          `${result.conflicts.length} conflict(s); ` +
+          `${result.blocked.length} dependent operation(s) retained. ` +
+          "Conflicts require explicit staff review. " +
+          "Uploaded locations remain unverified until reviewed in GIS.",
       );
     } catch (error) {
-      if (
-        requestScreen.signal.aborted ||
-        document.hidden
-      ) {
+      if (requestScreen.signal.aborted || document.hidden) {
         return;
       }
 
@@ -394,7 +405,8 @@ export function LocationSync() {
       uploadInProgress.current ||
       retryController.current ||
       !currentScreen()
-    ) return;
+    )
+      return;
 
     const requestScreen = screen.current;
 
@@ -431,7 +443,8 @@ export function LocationSync() {
       uploadInProgress.current ||
       retryController.current ||
       !currentScreen()
-    ) return;
+    )
+      return;
     const stored = snapshot.queuedLocations?.find(
       (item) => item.operation_id === operationId,
     );
@@ -482,10 +495,7 @@ export function LocationSync() {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         if (!controller.signal.aborted && !document.hidden) {
           try {
-            const updated = await markQueuedLocationConflict(
-              pin,
-              operationId,
-            );
+            const updated = await markQueuedLocationConflict(pin, operationId);
 
             if (controller.signal.aborted || document.hidden) return;
 
@@ -504,11 +514,8 @@ export function LocationSync() {
             return;
           }
 
-          if (
-            controller.signal.aborted ||
-            document.hidden ||
-            !currentScreen()
-          ) return;
+          if (controller.signal.aborted || document.hidden || !currentScreen())
+            return;
 
           setMessage(
             "Revision conflict. Automatic retry stopped; the location remains queued.",
@@ -549,9 +556,9 @@ export function LocationSync() {
       )}
       <p>
         Unlock the encrypted copy to review queued house pins. Upload one at a
-        time after reconnecting. Revision conflicts retain the affected
-        property while unrelated properties can continue. A staff-triggered retry
-        makes at most three attempts while this screen stays open and unlocked.
+        time after reconnecting. Revision conflicts retain the affected property
+        while unrelated properties can continue. A staff-triggered retry makes
+        at most three attempts while this screen stays open and unlocked.
       </p>
       <p role="status">
         Database connection:{" "}
@@ -583,6 +590,11 @@ export function LocationSync() {
       >
         Review queued locations
       </button>
+      {(snapshot || busy || pin) && (
+        <button type="button" onClick={lockWorkspace}>
+          Lock sync workspace
+        </button>
+      )}
       {snapshot?.queuedLocations?.length ? (
         <button
           type="button"
@@ -625,8 +637,7 @@ export function LocationSync() {
             <button
               type="button"
               disabled={
-                busy || !pin || propertyBlocked ||
-                connection !== "reachable"
+                busy || !pin || propertyBlocked || connection !== "reachable"
               }
               onClick={() => void upload([item.operation_id])}
             >
@@ -641,8 +652,8 @@ export function LocationSync() {
             </button>
             {propertyBlocked && !conflict && (
               <p role="status">
-                Resolve the earlier property conflict before uploading
-                this operation.
+                Resolve the earlier property conflict before uploading this
+                operation.
               </p>
             )}
             {conflict && (
@@ -675,10 +686,7 @@ export function LocationSync() {
                       item.operation_id,
                       item.housing_unit,
                     ).catch((error) => {
-                      if (
-                        !requestScreen.signal.aborted &&
-                        !document.hidden
-                      ) {
+                      if (!requestScreen.signal.aborted && !document.hidden) {
                         setMessage(
                           synchronizationError(
                             error,
@@ -710,10 +718,7 @@ export function LocationSync() {
         <p>No queued locations.</p>
       )}
       {snapshot && batchResult && (
-        <section
-          className="panel"
-          aria-label="Synchronization results"
-        >
+        <section className="panel" aria-label="Synchronization results">
           <h3>Synchronization results</h3>
           <p>Uploaded: {batchResult.uploaded.length}</p>
           <p>Revision conflicts: {batchResult.conflicts.length}</p>

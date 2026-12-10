@@ -1,0 +1,110 @@
+# One primary development workflow
+
+Edit and commit only in **C:\Users\ASUS\Barangay-Information-System** using
+Windows VS Code and Windows Git. The WSL path to the same files is
+`/mnt/c/Users/ASUS/Barangay-Information-System`. These are one checkout, not copies.
+
+The separate `/home/Adrian/bis-gis/Barangay-Information-System` is a preserved
+secondary mirror/reference. Do not develop there independently. Its original
+native branch and local helpers have backup recovery points. Keep
+`/home/Adrian/bis-gis/.venv` and native database/storage directories in place.
+Do not copy the virtual environment or databases into Git or into the Windows tree.
+
+From PowerShell:
+
+```powershell
+Set-Location C:\Users\ASUS\Barangay-Information-System
+code C:\Users\ASUS\Barangay-Information-System
+git switch feature/offline-security-finalization
+git status --short
+```
+
+Use a normal Windows VS Code window for this path. Use a Debian WSL integrated
+terminal for native Python/GIS commands. Use Windows Git for this Windows checkout;
+do not run Linux Git against `/mnt/c/...` or treat CRLF differences as source work.
+Do not switch/reset branches while another terminal has uncommitted changes.
+
+## Frontend terminal
+
+```powershell
+Set-Location C:\Users\ASUS\Barangay-Information-System\frontend
+$env:BIMS_BACKEND_URL = 'http://127.0.0.1:8001'
+npm.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+If 5174 is occupied, inspect its owner first. Do not start a duplicate or stop an
+unknown process. From WSL, `bash scripts/start-gis-frontend.sh` delegates to the same
+Windows Node checkout and checks that port before starting.
+
+## Native backend terminal
+
+An existing private environment is a prerequisite; the running process does not
+automatically configure a new shell. Have the operator prepare/review
+`/home/Adrian/bis-gis/native-dev.env` with mode 0600, outside Git. Do not invent
+credentials, scrape a running process or invoke database setup/migrations.
+Use the existing cluster/role values, including:
+
+- `DJANGO_SECRET_KEY`, `POSTGRES_USER`, `POSTGRES_PASSWORD` from approved local configuration.
+- `DJANGO_ENABLE_GIS=true`, `DJANGO_DEBUG=false`, `DJANGO_TRUST_PROXY_SSL_HEADER=true`.
+- `DJANGO_ALLOWED_HOSTS` containing localhost/loopback and the actual approved private host.
+- `POSTGRES_DB=bis_gis_test`, `POSTGRES_PORT=55432`, existing loopback or Unix-socket host.
+- `BIMS_EXPECTED_DATA_DIRECTORY` and `BIMS_EXPECTED_CLUSTER_ID`, independently verified
+  against the existing isolated cluster. Startup verifies both with the configured role.
+
+Then, from PowerShell:
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/Barangay-Information-System && BIMS_NATIVE_ENV_FILE=/home/Adrian/bis-gis/native-dev.env bash scripts/start-gis-dev.sh --check'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/Barangay-Information-System && BIMS_NATIVE_ENV_FILE=/home/Adrian/bis-gis/native-dev.env bash scripts/start-gis-dev.sh'
+```
+
+The helper uses the existing `.venv`, verifies identity and secure configuration,
+checks unapplied migrations without applying them, then starts only Django on
+`127.0.0.1:8001`. It never starts/stops PostgreSQL. `--check` starts no server.
+These exact launcher commands are prepared; live startup was not executed during
+consolidation because the private configuration must be selected by the operator.
+Do not use a localhost development server as a production deployment.
+
+## Private HTTPS and PWA
+
+Reuse the reviewed `C:\Users\ASUS\bims-https\Caddyfile` for the development gateway:
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/Barangay-Information-System && bash scripts/start-gis-https.sh'
+```
+
+That helper checks existing loopback/port conditions and validates/runs Caddy; it
+does not overwrite configuration or install trust. The active development example
+routes to Vite and does not activate the production service worker. For production
+PWA demonstration use the separately reviewed static-build
+`infra/Caddyfile.demo.example` and the instructions in
+[DEMO_READINESS_2026-12-09.md](DEMO_READINESS_2026-12-09.md). Verify the actual private
+address and trusted certificate on each device; never bypass warnings or use a
+public tunnel. No deployment or certificate installation was performed here.
+
+## Repeatable checks without an operational database
+
+```powershell
+Set-Location C:\Users\ASUS\Barangay-Information-System\frontend
+npm.cmd run typecheck
+npm.cmd test -- --maxWorkers=1
+npm.cmd run build
+Set-Location ..
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/Barangay-Information-System && bash scripts/run-native-acceptance.sh -q --tb=short'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/Barangay-Information-System && bash scripts/run-native-acceptance.sh --schema'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/Barangay-Information-System && bash scripts/run-native-acceptance.sh --multi-device'
+node scripts/check_pwa_browser.mjs
+node scripts/check_pwa_browser.mjs --offline-records
+node scripts/check_pwa_browser.mjs --mobile-field
+node scripts/check_pwa_browser.mjs --properties
+node scripts/check_pwa_browser.mjs --responsive
+```
+
+The wrapper reads source using Windows Git, including non-ignored current source,
+copies it to a private disposable Linux directory, and starts a fresh random-port
+cluster. Credentials are random and never printed. It stops that test cluster and
+retains ignored artifacts; it does not connect to port 55432. Review untracked
+source before running. Never run initdb in the Windows mounted directory.
+
+Push only the reviewed feature branch to `fork`, then prepare a PR to official
+uppercase `Main`. Never force push or merge Main without explicit authorization.

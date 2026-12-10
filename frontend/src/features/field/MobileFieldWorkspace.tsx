@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   LocateFixed,
   MapPinned,
@@ -18,10 +18,14 @@ import { boundaryLabel, parseBoundary, type Boundary } from "../gis/boundary";
 import {
   buildProperties,
   loadPropertyData,
+  loadCurrentPropertyLocation,
+  propertyMapUrl,
+  revisionCoordinates,
   savePropertyLocation,
   PROPERTY_TYPES,
   type MapProperty,
   type PropertyData,
+  type CurrentPropertyLocation,
 } from "../gis/properties";
 import { renderPropertyLayer } from "../gis/propertyLayer";
 import {
@@ -51,8 +55,14 @@ export default function MobileFieldWorkspace({
 }: {
   offline?: boolean;
 }) {
+  const [params] = useSearchParams();
+  const propertyId = params.get("property") ?? "";
   const [tab, setTab] = useState<Tab>("map");
-  const [requestedId, setRequestedId] = useState("");
+  const [requestedId, setRequestedId] = useState(propertyId);
+  useEffect(() => {
+    setRequestedId(propertyId);
+    setTab("map");
+  }, [propertyId]);
   const chooseTab = (value: Tab, id = "") => {
     setRequestedId(id);
     setQueueCount(null);
@@ -288,6 +298,12 @@ function FieldCapture({
     return () => onCount?.(null);
   }, [copy?.snapshot, onCount]);
   const [data, setData] = useState<PropertyData | null>(null);
+  const [reload, setReload] = useState(0);
+  const [comparison, setComparison] = useState<
+    CurrentPropertyLocation | "unavailable" | null
+  >(null);
+  const [comparing, setComparing] = useState(false);
+  const comparisonRequest = useRef(0);
   const [error, setError] = useState("");
   const [boundary, setBoundary] = useState<Boundary | null>(null);
   const [boundaryError, setBoundaryError] = useState("");
@@ -314,10 +330,15 @@ function FieldCapture({
     active.current = true;
     return () => {
       active.current = false;
+      comparisonRequest.current++;
     };
   }, []);
   useEffect(() => {
     const controller = new AbortController();
+    if (!copy) {
+      setData(null);
+      setError("");
+    }
     if (!copy)
       void loadPropertyData(controller.signal)
         .then((value) => {
@@ -330,7 +351,7 @@ function FieldCapture({
             );
         });
     return () => controller.abort();
-  }, [copy === undefined]);
+  }, [copy === undefined, reload]);
   const boundaryUrl =
     data?.configuration.boundary_url ?? "/maps/payahan.geojson";
   useEffect(() => {
@@ -388,6 +409,9 @@ function FieldCapture({
       return;
     }
     draft.reset();
+    comparisonRequest.current++;
+    setComparison(null);
+    setComparing(false);
     operation.current = null;
     setSelectedId(id);
     setReview(false);
@@ -549,7 +573,14 @@ function FieldCapture({
   };
   const directory = (
     <div className="mobile-property-list">
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <>
+          <p role="alert">{error}</p>
+          <button onClick={() => setReload((value) => value + 1)}>
+            Retry property directory
+          </button>
+        </>
+      )}
       {!data && !copy && !error && (
         <p role="status">Loading authorized properties...</p>
       )}
@@ -759,6 +790,98 @@ function FieldCapture({
                     selected.location?.accuracy_m != null &&
                     ` / Recorded accuracy ${selected.location.accuracy_m} m`}
                 </p>
+                {conflict && !copy && (
+                  <section
+                    className="panel"
+                    aria-label="Mobile location conflict review"
+                  >
+                    <h2>Review changed property location</h2>
+                    <p>
+                      Proposed point:{" "}
+                      {position
+                        ? `${position.latitude}, ${position.longitude}`
+                        : "No draft"}
+                      . Expected revision:{" "}
+                      {selected.currentRevisionId ?? "none"}.
+                    </p>
+                    {comparison === "unavailable" ? (
+                      <p role="alert">
+                        Current database point unavailable. Keep this draft
+                        until access is restored.
+                      </p>
+                    ) : (
+                      comparison && (
+                        <p>
+                          Current database point:{" "}
+                          {revisionCoordinates(comparison.revision)}. Revision:{" "}
+                          {comparison.revision?.id ?? "none"}. Current
+                          revisions: {comparison.count}.
+                        </p>
+                      )
+                    )}
+                    <button
+                      disabled={busy || comparing || !serverReachable}
+                      onClick={async () => {
+                        const request = ++comparisonRequest.current;
+                        setComparing(true);
+                        try {
+                          const result = await loadCurrentPropertyLocation(
+                            selected.id,
+                          );
+                          if (
+                            current() &&
+                            request === comparisonRequest.current
+                          )
+                            setComparison(result);
+                        } catch {
+                          if (
+                            current() &&
+                            request === comparisonRequest.current
+                          )
+                            setComparison("unavailable");
+                        } finally {
+                          if (
+                            current() &&
+                            request === comparisonRequest.current
+                          )
+                            setComparing(false);
+                        }
+                      }}
+                    >
+                      {comparing
+                        ? "Reading current location..."
+                        : "Compare current database location"}
+                    </button>
+                    <Link to={propertyMapUrl(selected.id)}>
+                      Review conflict in full property workspace
+                    </Link>
+                    <button
+                      disabled={busy || comparing}
+                      onClick={() => {
+                        draft.reset();
+                        operation.current = null;
+                        comparisonRequest.current++;
+                        setComparison(null);
+                        setConflictIds((value) => {
+                          const next = new Set(value);
+                          next.delete(selected.id);
+                          return next;
+                        });
+                        setReview(false);
+                        setPin("");
+                        setMessage("");
+                        setReload((value) => value + 1);
+                      }}
+                    >
+                      Discard draft and reload property
+                    </button>
+                    <p>
+                      Comparison does not overwrite either point. After
+                      discarding, review the refreshed property and capture a
+                      new draft explicitly.
+                    </p>
+                  </section>
+                )}
                 {expanded && (
                   <div className="field-property-details">
                     <p>
@@ -796,26 +919,6 @@ function FieldCapture({
                     ? " / Household links not prepared"
                     : ` / ${selected.households.length} household links`}
                 </p>
-                {copy ? (
-                  <p className="field-hint" role="status">
-                    Geographic validation requires a connection to the
-                    barangay server. Offline coordinates remain unvalidated.
-                  </p>
-                ) : position || review ? (
-                  <p className="field-hint" role="status">
-                    Save and synchronize this draft before requesting
-                    authoritative geographic validation.
-                  </p>
-                ) : (
-                  <GeographicValidationPanel
-                    key={`gv-mobile-${selected.id}-${selected.currentRevisionId ?? "none"}`}
-                    locationId={selected.currentRevisionId}
-                    enabled={configuration.gis_enabled}
-                    active={selected.is_active === true}
-                    online={serverReachable}
-                    disabled={busy || conflict}
-                  />
-                )}
                 {!authorized && (
                   <p role="status">
                     Location capture unavailable for this property or account.
@@ -844,6 +947,26 @@ function FieldCapture({
                       Set location manually
                     </button>
                   </div>
+                )}
+                {copy ? (
+                  <p className="field-hint" role="status">
+                    Geographic validation requires a connection to the barangay
+                    server. Offline coordinates remain unvalidated.
+                  </p>
+                ) : position || review ? (
+                  <p className="field-hint" role="status">
+                    Save and synchronize this draft before requesting
+                    authoritative geographic validation.
+                  </p>
+                ) : (
+                  <GeographicValidationPanel
+                    key={`gv-mobile-${selected.id}-${selected.currentRevisionId ?? "none"}`}
+                    locationId={selected.currentRevisionId}
+                    enabled={configuration.gis_enabled}
+                    active={selected.is_active === true}
+                    online={serverReachable}
+                    disabled={busy || conflict}
+                  />
                 )}
                 {manual && !review && (
                   <p className="field-hint">

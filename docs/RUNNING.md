@@ -1,3 +1,13 @@
+## Consolidated development workflow (2026-12-10)
+
+Use the Windows checkout as the single editable repository; use Debian's existing
+virtual environment against `/mnt/c/Users/ASUS/Barangay-Information-System`.
+See [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) for exact VS Code,
+frontend/backend/private-gateway and disposable native regression commands.
+See [CONSOLIDATION_REPORT.md](CONSOLIDATION_REPORT.md) for reconciled source,
+current tests, arithmetic-corrected 77.5% tracker and operational acceptance gates.
+Older startup/workspace references below are historical where they conflict.
+
 ## Current GIS and field interface (2026-12-08)
 
 Open /gis/properties for the Geographic Information System, or follow the existing
@@ -236,12 +246,36 @@ uploads, and this control does not schedule background synchronization.
 
 Open `/field/sync` after reconnecting to review the encrypted queue. The
 database check must show reachable before upload. `Upload all queued
-locations` processes the listed commands in order and stops at the first
-failure. A 409 compares the queued point with the current protected database
-revision. Staff may retry the same operation or discard that queued point;
-neither action silently changes the current database location. A failed
+locations` processes the listed commands in order. A 409 retains the affected
+property's commands and blocks their uploads until explicit review; unrelated
+properties can continue. Conflict details compare the queued point with the
+current protected database revision. Staff may discard the conflicting queued
+point after review; automatic retry does not resolve a revision conflict.
+Network, permission or session failures stop synchronization. A failed
 readiness probe leaves the queue intact. This is manual sync; no background
 upload is active.
+
+Use `Lock sync workspace` to clear the PIN and decrypted queue details and
+stop foreground work immediately. Unlock again to review retained encrypted
+commands. An unconfirmed request may already have reached the server; its
+operation UUID is preserved for safe replay.
+
+Sign-out and `Remove offline copy` now show a loss warning when a copy exists.
+Use `Review pending synchronization` or keep working to retain it. Confirmed
+removal discards unsynchronized locations. Expiry, owner mismatch/revocation
+and failed-PIN erasure still follow the existing access policy. Open offline
+views lock when a copy is removed/replaced in this tab or a browser tab that
+supports storage events. Background preparation is canceled rather than saved.
+
+In Housing units, enter a search and choose `Search all housing units`; status
+and search run on the server across all pages. Open a housing record and choose
+`Capture in field workspace` to select that property on `/field/map`. The
+property's associated household records remain separate protected links.
+After a mobile 409, use `Compare current database location` for read-only
+comparison. `Discard draft and reload property` clears the unsaved draft;
+review the refreshed revision and explicitly capture again. It never overwrites
+the current database point. The desktop property map retains its existing
+correction and verification workflows.
 
 To try synthetic offline house collection on a trusted HTTPS PWA: sign in,
 open Field workspace, confirm the device screen lock and prepare an encrypted
@@ -249,8 +283,9 @@ copy with an app PIN. Disconnect, reopen the app, unlock Offline staff records,
 select a prepared housing-unit reference and enter known WGS84 coordinates.
 Queue the unverified point with the PIN. Reconnect and use Field workspace >
 Location sync to review and upload it. A 409 stays queued for explicit GIS
-review; do not prepare a replacement copy while commands remain. Offline typed
-coordinates have no map preview and require independent field verification.
+review; do not prepare a replacement copy while commands remain. Offline map
+preview uses available prepared geographic assets without cached street tiles.
+Previewed coordinates remain unverified and do not establish official boundaries.
 
 When the configured development PostgreSQL role cannot create pytest's test
 database, run the full synthetic backend suite in a new isolated cluster:
@@ -403,3 +438,22 @@ For Windows frontend development against Debian GIS, use the preserved proxy and
 `npm.cmd run dev -- --configLoader runner` from `frontend`. See
 [MOBILE_FIELD_WORKSPACE.md](MOBILE_FIELD_WORKSPACE.md) for exact launch/test commands,
 offline preparation, screenshots and limitations.
+
+### Private demonstration checkpoint (2026-12-09)
+
+See [DEMO_READINESS_2026-12-09.md](DEMO_READINESS_2026-12-09.md) for verified
+listeners, frontend/gateway startup commands, separate production-build gateway,
+certificate trust blockers and the physical Android/iOS demonstration checklist.
+Port 5174 already belongs to this repository; do not start a duplicate server.
+
+### Synthetic demonstration preparation
+
+Frontend deadline verification and a concise staff demonstration sequence are in
+[FRONTEND_DEADLINE_HANDOFF.md](FRONTEND_DEADLINE_HANDOFF.md). Use registry Refresh
+records after separately approved backend data preparation; no browser reload is
+needed. Production offline testing requires the trusted HTTPS static-build origin.
+
+See [SYNTHETIC_DEMO_DATA.md](SYNTHETIC_DEMO_DATA.md) for seed_demo, pinned database
+identity/configuration prerequisites, exact WSL dry-run/apply commands and isolated
+acceptance results. Default execution rolls back. No invocation against the running
+demo database has been performed; persistent apply needs separate user approval.

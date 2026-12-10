@@ -277,6 +277,7 @@ test("expired records cannot be restored by delayed queue completion", async () 
   const pending = startPendingQueue();
 
   vi.spyOn(Date, "now").mockReturnValue(startedAt + 100001);
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue(null);
 
   setDocumentHidden(false);
 
@@ -288,7 +289,7 @@ test("expired records cannot be restored by delayed queue completion", async () 
 
   expectRecordsHidden();
 
-  expect(clearOfflineSnapshot).toHaveBeenCalled();
+  expect(clearOfflineSnapshot).not.toHaveBeenCalled();
 
   expect(
     screen.getByText("No current offline copy is available."),

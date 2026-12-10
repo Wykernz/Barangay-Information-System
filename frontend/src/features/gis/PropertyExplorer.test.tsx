@@ -11,6 +11,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PropertyExplorer from "./PropertyExplorer";
+import { loadBoundaryStatus } from "./boundaryStatus";
+import { loadRegistryBreakdown } from "./dashboard";
 import {
   loadCurrentPropertyLocation,
   loadPropertyData,
@@ -26,6 +28,11 @@ vi.mock("./properties", async (original) => ({
   loadServerPropertySummary: vi.fn(),
   savePropertyLocation: vi.fn(),
   verifyPropertyLocation: vi.fn(),
+}));
+vi.mock("./dashboard", () => ({ loadRegistryBreakdown: vi.fn() }));
+vi.mock("./boundaryStatus", async (original) => ({
+  ...(await original<typeof import("./boundaryStatus")>()),
+  loadBoundaryStatus: vi.fn(),
 }));
 vi.mock("./GeographicMap", () => ({
   default: ({
@@ -82,6 +89,23 @@ const fixture = (): PropertyData => ({
   locationError: false,
 });
 beforeEach(() => {
+  vi.mocked(loadBoundaryStatus).mockResolvedValue({
+    available: false,
+    reason: "SCOPE_NOT_CONFIGURED",
+    selection_revision: null,
+    boundary_version_id: null,
+    version: null,
+    geometry_digest: null,
+  });
+  vi.mocked(loadRegistryBreakdown).mockResolvedValue({
+    generated_at: "2026-12-10T00:00:00Z",
+    snapshot_consistent: true,
+    property_types: {},
+    property_puroks: {},
+    household_puroks: {},
+    family_puroks: {},
+    resident_puroks: {},
+  });
   vi.mocked(loadPropertyData).mockResolvedValue(fixture());
   vi.mocked(loadServerPropertySummary).mockResolvedValue({
     total: 2,
@@ -108,6 +132,87 @@ function page() {
     </MemoryRouter>,
   );
 }
+test("GIS shows the configured authoritative boundary state separately from the map outline", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  page();
+  expect(
+    await screen.findByText(/authoritative barangay scope is not configured/i),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/displayed map outline remains indicative/i),
+  ).toBeTruthy();
+});
+
+test("GIS labels an approved active version without promoting the indicative outline", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadBoundaryStatus).mockResolvedValue({
+    available: true,
+    reason: null,
+    selection_revision: "synthetic-selection",
+    boundary_version_id: "synthetic-boundary",
+    version: "Synthetic reviewed version",
+    geometry_digest: "synthetic-digest",
+  });
+  page();
+  expect(
+    await screen.findByText(
+      /Authoritative boundary active: version Synthetic reviewed version/,
+    ),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/displayed map outline remains indicative/i),
+  ).toBeTruthy();
+});
+test("GIS does not infer boundary absence when status access fails", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadBoundaryStatus).mockRejectedValue(new Error("denied"));
+  page();
+  expect(
+    await screen.findByText(
+      /Authoritative boundary status unavailable for this account/,
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/No approved boundary is active/)).toBeNull();
+});
+test("recorded breakdown explains its snapshot scope", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  page();
+  expect(
+    await screen.findByText(
+      /These breakdown counts share one database snapshot/,
+    ),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/Other dashboard sections are loaded separately/),
+  ).toBeTruthy();
+});
+
+test("recorded breakdown labels a caller-owned transaction as separate reads", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadRegistryBreakdown).mockResolvedValue({
+    generated_at: "2026-12-10T00:00:00Z",
+    snapshot_consistent: false,
+    property_types: {},
+    property_puroks: {},
+    household_puroks: {},
+    family_puroks: {},
+    resident_puroks: {},
+  });
+  page();
+  expect(
+    await screen.findByText(/These breakdown counts were read separately/),
+  ).toBeTruthy();
+});
 test("unlinked physical properties remain selectable and disabled GIS is unknown", async () => {
   page();
   fireEvent.click(

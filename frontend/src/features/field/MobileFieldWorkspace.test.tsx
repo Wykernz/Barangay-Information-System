@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import MobileFieldWorkspace from "./MobileFieldWorkspace";
 import {
   loadPropertyData,
+  loadCurrentPropertyLocation,
   savePropertyLocation,
   type PropertyData,
 } from "../gis/properties";
@@ -23,6 +24,7 @@ import {
 vi.mock("../gis/properties", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../gis/properties")>()),
   loadPropertyData: vi.fn(),
+  loadCurrentPropertyLocation: vi.fn(),
   savePropertyLocation: vi.fn(),
 }));
 vi.mock("../../pwa/connection", () => ({ checkServer: vi.fn() }));
@@ -132,9 +134,9 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "geolocation");
   Reflect.deleteProperty(document, "hidden");
 });
-function page(offline = false) {
+function page(offline = false, path = "/field/map") {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <MobileFieldWorkspace offline={offline} />
     </MemoryRouter>,
   );
@@ -393,6 +395,60 @@ test("revision conflicts block further writes until explicit full-workspace revi
       name: "Review revision conflict in full workspace",
     }),
   ).toBeTruthy();
+});
+
+test("registry field link selects the persisted property without a manual search", async () => {
+  page(false, `/field/map?property=${id}`);
+  await screen.findByRole("heading", { name: "HU-SYNTHETIC" });
+  expect(savePropertyLocation).not.toHaveBeenCalled();
+});
+
+test("mobile conflict comparison preserves the draft until explicit discard and reload", async () => {
+  vi.mocked(savePropertyLocation).mockRejectedValueOnce(
+    Object.assign(new Error("conflict"), {
+      isAxiosError: true,
+      response: { status: 409 },
+    }),
+  );
+  vi.mocked(loadCurrentPropertyLocation).mockResolvedValue({
+    count: 1,
+    revision: {
+      ...fixture.locations![0],
+      id: "new-revision",
+      geometry: { type: "Point", coordinates: [124.8, 12.4] },
+    },
+  });
+  page(false, `/field/map?property=${id}`);
+  await screen.findByRole("heading", { name: "HU-SYNTHETIC" });
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Capture GPS location" })[1],
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Review location" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Compare current database location",
+    }),
+  );
+  await screen.findByText(/Current database point: 12.400000, 124.800000/);
+  expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe(
+    "12.200000",
+  );
+  expect(savePropertyLocation).toHaveBeenCalledTimes(1);
+  expect(
+    (screen.getByRole("button", { name: "Save location" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard draft and reload property" }),
+  );
+  await waitFor(() => expect(loadPropertyData).toHaveBeenCalledTimes(2));
+  await screen.findByRole("heading", { name: "HU-SYNTHETIC" });
+  expect(screen.queryByRole("button", { name: "Save location" })).toBeNull();
+  expect(
+    screen.queryByRole("region", { name: "Mobile location conflict review" }),
+  ).toBeNull();
+  expect(savePropertyLocation).toHaveBeenCalledTimes(1);
 });
 
 test("GPS review edits remain visible, clear GPS accuracy and require explicit rereview", async () => {

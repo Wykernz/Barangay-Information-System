@@ -1,15 +1,23 @@
-import { useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Workspace from "./Workspace";
 import HealthWorkspace from "./HealthWorkspace";
-import { api, getSession, signIn } from "./api";
-import { clearOfflineSnapshot } from "./pwa/offlineVault";
+import { api, cancelStaffRequests, getSession, signIn } from "./api";
+import { clearOfflineSnapshot, offlineSnapshotInfo } from "./pwa/offlineVault";
+import { announceLifecycleChange, watchLifecycleChange } from "./pwa/lifecycle";
 import { OfflineRecords } from "./pwa/OfflineRecords";
 
 const MobileFieldWorkspace = lazy(
   () => import("./features/field/MobileFieldWorkspace"),
 );
+const Workspace = lazy(() => import("./Workspace"));
 
 function Login() {
   const queryClient = useQueryClient();
@@ -88,32 +96,80 @@ export default function App() {
   // Retry unavailable services explicitly instead of on every window focus.
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: getSession,
+    queryFn: async ({ signal }) => {
+      const previous = client.getQueryData<
+        Awaited<ReturnType<typeof getSession>>
+      >(["session"]);
+      const current = await getSession(signal);
+      signal.throwIfAborted();
+      if (
+        previous?.username !== current?.username ||
+        previous?.health_only !== current?.health_only
+      ) {
+        cancelStaffRequests();
+        const privateQueries = {
+          predicate: (query: { queryKey: readonly unknown[] }) =>
+            query.queryKey[0] !== "session",
+        };
+        await client.cancelQueries(privateQueries);
+        client.removeQueries(privateQueries);
+      }
+      return current;
+    },
     retry: false,
     refetchOnWindowFocus: false,
   });
   const [logoutError, setLogoutError] = useState("");
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [checkingIdentity, setCheckingIdentity] = useState(false);
+  const identityRequest = useRef(0);
   const [browserOnline, setBrowserOnline] = useState(navigator.onLine);
   useEffect(() => {
+    let disposed = false;
+    const checkIdentity = () => {
+      if (!navigator.onLine || document.hidden) return;
+      const request = ++identityRequest.current;
+      setCheckingIdentity(true);
+      void session.refetch().finally(() => {
+        if (!disposed && request === identityRequest.current)
+          setCheckingIdentity(false);
+      });
+    };
     const revalidate = () => {
       if (navigator.onLine && !document.hidden) void session.refetch();
     };
     const offline = () => setBrowserOnline(false);
     const online = () => {
       setBrowserOnline(true);
-      revalidate();
+      checkIdentity();
     };
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", revalidate);
     const interval = window.setInterval(revalidate, 60000);
+    const unwatch = watchLifecycleChange("session", checkIdentity);
     return () => {
+      disposed = true;
+      unwatch();
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
       document.removeEventListener("visibilitychange", revalidate);
       window.clearInterval(interval);
     };
   }, [session.refetch]);
+  if (logoutPending)
+    return (
+      <main className="status" role="status">
+        Signing out securely...
+      </main>
+    );
+  if (checkingIdentity)
+    return (
+      <main className="status" role="status">
+        Checking staff session...
+      </main>
+    );
   if (session.isPending)
     return (
       <main className="status" role="status">
@@ -167,17 +223,52 @@ export default function App() {
       </>
     );
   if (!session.data) return <Login />;
-  async function logout() {
+  async function logout(confirmed = false) {
     setLogoutError("");
     try {
+      if (!confirmed && (await offlineSnapshotInfo())) {
+        setConfirmLogout(true);
+        return;
+      }
+      setConfirmLogout(false);
+      setLogoutPending(true);
+      cancelStaffRequests();
+      await client.cancelQueries({ queryKey: ["session"] });
+      await client.cancelQueries({
+        predicate: (query) => query.queryKey[0] !== "session",
+      });
+      client.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "session",
+      });
       await clearOfflineSnapshot();
       await api.get("auth/csrf/");
       await api.post("auth/logout/");
       client.clear();
+      announceLifecycleChange("session");
     } catch {
       setLogoutError("Sign out failed. Please try again.");
+    } finally {
+      setLogoutPending(false);
     }
   }
+  if (confirmLogout)
+    return (
+      <main className="status" aria-labelledby="signout-title">
+        <h1 id="signout-title">Review offline work before signing out</h1>
+        <p>
+          Signing out removes this browser's encrypted offline copy, including
+          any locations that have not synchronized. Unsynchronized locations
+          cannot be recovered after removal.
+        </p>
+        <Link to="/field/sync" onClick={() => setConfirmLogout(false)}>
+          Review pending synchronization
+        </Link>
+        <button onClick={() => setConfirmLogout(false)}>Keep working</button>
+        <button onClick={() => void logout(true)}>
+          Sign out and remove offline copy
+        </button>
+      </main>
+    );
   if (location.pathname === "/field/map" && !session.data.health_only)
     return (
       <Suspense fallback={<p role="status">Opening field workspace...</p>}>
@@ -188,16 +279,25 @@ export default function App() {
     <main className="status">
       <h1>Barangay Payahan · Healthcare administration</h1>
       <p>Signed in as {session.data.display_name || session.data.username}</p>
-      <HealthWorkspace />
+      <HealthWorkspace key={session.data.username} />
       <p>Your account has access to Health only.</p>
       {logoutError && <p role="alert">{logoutError}</p>}
-      <button onClick={logout}>Sign out</button>
+      <button onClick={() => void logout()}>Sign out</button>
     </main>
   ) : (
-    <Workspace
-      username={session.data.display_name || session.data.username}
-      logout={logout}
-      logoutError={logoutError}
-    />
+    <Suspense
+      fallback={
+        <main className="status" role="status">
+          Opening staff workspace...
+        </main>
+      }
+    >
+      <Workspace
+        key={session.data.username}
+        username={session.data.display_name || session.data.username}
+        logout={() => void logout()}
+        logoutError={logoutError}
+      />
+    </Suspense>
   );
 }

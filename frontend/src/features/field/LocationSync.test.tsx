@@ -49,95 +49,120 @@ afterEach(() => {
   Reflect.deleteProperty(document, "hidden");
 });
 
-test("leaving a sync tab aborts a manual upload and retains the encrypted operation", async () => {
-  const command = prepareLocationCommand({
-    operationId: "00000000-0000-4000-8000-000000000001",
-    housingUnit: "00000000-0000-4000-8000-000000000002",
-    expectedLocation: null,
-    longitude: 124,
-    latitude: 12,
-    source: "Synthetic tab upload",
-    collectionMethod: "Staff coordinate entry",
-    accuracy: "",
-    queuedAt: "2026-12-08T00:00:00Z",
-  });
-  vi.mocked(checkServer).mockResolvedValue("reachable");
-  vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
-  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
-    owner: "synthetic-staff",
-    expiresAt: Date.now() + 60000,
-  });
-  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
-    residents: [],
-    households: [],
-    queuedLocations: [command],
-  });
-  let finish!: (value: { id: string }) => void;
-  vi.mocked(uploadLocationCommand).mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
-  const view = render(
-    <MemoryRouter>
-      <LocationSync />
-    </MemoryRouter>,
-  );
-  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
-    target: { value: "12345678" },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Review queued locations" }),
-  );
-  await screen.findByText(/Synthetic tab upload/);
-  fireEvent.click(screen.getByRole("button", { name: "Upload location" }));
-  await waitFor(() => expect(uploadLocationCommand).toHaveBeenCalled());
-  const signal = vi.mocked(uploadLocationCommand).mock.calls[0][1]!;
-  view.unmount();
-  expect(signal.aborted).toBe(true);
-  finish({ id: command.operation_id });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(removeQueuedLocation).not.toHaveBeenCalled();
-});
+test.each(["leave tab", "lock workspace", "lose connection"])(
+  "%s aborts a manual upload and retains the encrypted operation",
+  async (action) => {
+    const command = prepareLocationCommand({
+      operationId: "00000000-0000-4000-8000-000000000001",
+      housingUnit: "00000000-0000-4000-8000-000000000002",
+      expectedLocation: null,
+      longitude: 124,
+      latitude: 12,
+      source: "Synthetic tab upload",
+      collectionMethod: "Staff coordinate entry",
+      accuracy: "",
+      queuedAt: "2026-12-08T00:00:00Z",
+    });
+    vi.mocked(checkServer).mockResolvedValue("reachable");
+    vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+    vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 60000,
+    });
+    vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+      residents: [],
+      households: [],
+      queuedLocations: [command],
+    });
+    let finish!: (value: { id: string }) => void;
+    vi.mocked(uploadLocationCommand).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const view = render(
+      <MemoryRouter>
+        <LocationSync />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+      target: { value: "12345678" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review queued locations" }),
+    );
+    await screen.findByText(/Synthetic tab upload/);
+    fireEvent.click(screen.getByRole("button", { name: "Upload location" }));
+    await waitFor(() => expect(uploadLocationCommand).toHaveBeenCalled());
+    const signal = vi.mocked(uploadLocationCommand).mock.calls[0][1]!;
+    if (action === "leave tab") view.unmount();
+    else if (action === "lose connection") {
+      fireEvent(window, new Event("offline"));
+      expect(screen.queryByText(/Synthetic tab upload/)).toBeNull();
+      expect(screen.getByText(/Connection lost/)).toBeTruthy();
+    } else {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Lock sync workspace" }),
+      );
+      expect(screen.queryByText(/Synthetic tab upload/)).toBeNull();
+      expect(
+        (screen.getByLabelText("Offline app PIN") as HTMLInputElement).value,
+      ).toBe("");
+    }
+    expect(signal.aborted).toBe(true);
+    finish({ id: command.operation_id });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(removeQueuedLocation).not.toHaveBeenCalled();
+  },
+);
 
-test("an unlock completing after screen lock cannot restore decrypted queue details", async () => {
-  vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
-  vi.mocked(checkServer).mockResolvedValue("reachable");
-  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
-    owner: "synthetic-staff",
-    expiresAt: Date.now() + 60000,
-  });
-  let finish!: (
-    value: Awaited<ReturnType<typeof unlockOfflineSnapshot>>,
-  ) => void;
-  vi.mocked(unlockOfflineSnapshot).mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
-  render(
-    <MemoryRouter>
-      <LocationSync />
-    </MemoryRouter>,
-  );
-  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
-    target: { value: "12345678" },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Review queued locations" }),
-  );
-  await waitFor(() => expect(unlockOfflineSnapshot).toHaveBeenCalled());
-  Object.defineProperty(document, "hidden", {
-    configurable: true,
-    value: true,
-  });
-  fireEvent(document, new Event("visibilitychange"));
-  finish({ residents: [], households: [], queuedLocations: [] });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(screen.queryByText("No queued locations.")).toBeNull();
-});
+test.each(["hide screen", "lock workspace"])(
+  "an unlock completing after %s cannot restore decrypted queue details",
+  async (action) => {
+    vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+    vi.mocked(checkServer).mockResolvedValue("reachable");
+    vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 60000,
+    });
+    let finish!: (
+      value: Awaited<ReturnType<typeof unlockOfflineSnapshot>>,
+    ) => void;
+    vi.mocked(unlockOfflineSnapshot).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <MemoryRouter>
+        <LocationSync />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+      target: { value: "12345678" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Review queued locations" }),
+    );
+    await waitFor(() => expect(unlockOfflineSnapshot).toHaveBeenCalled());
+    if (action === "hide screen") {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        value: true,
+      });
+      fireEvent(document, new Event("visibilitychange"));
+    } else {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Lock sync workspace" }),
+      );
+    }
+    finish({ residents: [], households: [], queuedLocations: [] });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText("No queued locations.")).toBeNull();
+  },
+);
 
 test.each([
   [401, "Authentication required"],
