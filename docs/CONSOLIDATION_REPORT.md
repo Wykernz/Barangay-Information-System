@@ -148,5 +148,26 @@ the GIS owner before authoritative real-data classification. Do not add another
 module while these deployment/acceptance gates are unresolved.
 
 See [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) for exact single-workspace
-commands. Publication, PR and secondary-mirror results are recorded in the final
-handover after the reviewed branch is pushed; no official Main merge is authorized.
+commands. No official Main merge is authorized.
+
+## Publication and secondary mirror verification
+
+The reviewed implementation commits are `57839d6` (protected boundary status and
+explicit GeoJSON schema) and `e97b565` (consolidated native development workflow).
+The branch `feature/offline-security-finalization` was pushed without force to
+[the authorized fork](https://github.com/adrianjoseph840-ship-it/Barangay-Information-System/tree/feature/offline-security-finalization).
+[Draft PR #18](https://github.com/Wykernz/Barangay-Information-System/pull/18)
+targets official uppercase `Main`; Main remains at `bfa263b`.
+
+The preserved Debian repository now tracks the same fork branch. At `e97b565`,
+all 460 tracked files matched Windows after newline normalization, and both
+tracked worktrees were clean. Original Linux helpers and recovery branches remain
+preserved. Windows is the primary editing workspace; Debian is the native runtime
+and acceptance-test environment. Subsequent documentation handoff commits follow
+the same branch and are fast-forwarded into the secondary mirror.
+
+The final implementation publication scan covered 1,266 reachable text blobs with
+no high-confidence credential or private-key patterns. Live backend startup was
+not performed: the operator must provide the private environment file and verified
+cluster identity described in the workflow. No operational database was migrated,
+started, stopped or replaced by this consolidation.
