@@ -108,7 +108,7 @@ def main(arguments: list[str]) -> int:
         os.chdir(ROOT / "backend")
         # The workspace may deny writes to backend/.pytest_cache. Test results
         # do not require that optional cache.
-        if arguments == ["--multi-device"]:
+        if arguments in (["--multi-device"], ["--schema"]):
             if os.environ.get("BIMS_ISOLATED_CONCURRENCY") != "1":
                 raise RuntimeError("Isolated acceptance opt-in required.")
 
@@ -156,6 +156,17 @@ def main(arguments: list[str]) -> int:
                     interactive=False,
                     verbosity=0,
                 )
+
+                if arguments == ["--schema"]:
+                    call_command("makemigrations", check=True, dry_run=True)
+                    call_command("migrate", check=True, interactive=False, verbosity=0)
+                    call_command("check")
+                    call_command("check", deploy=True)
+                    call_command(
+                        "spectacular", validate=True, file=str(location / "schema.yml")
+                    )
+                    print("PASS: Isolated migration state and OpenAPI validation.")
+                    return 0
 
                 from django.test.utils import (
                     setup_test_environment,

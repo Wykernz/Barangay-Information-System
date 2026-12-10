@@ -1,3 +1,13 @@
+## Consolidated development workflow (2026-12-10)
+
+Use the Windows checkout as the single editable repository; use Debian's existing
+virtual environment against `/mnt/c/Users/ASUS/Barangay-Information-System`.
+See [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md) for exact VS Code,
+frontend/backend/private-gateway and disposable native regression commands.
+See [CONSOLIDATION_REPORT.md](CONSOLIDATION_REPORT.md) for reconciled source,
+current tests, arithmetic-corrected 77.5% tracker and operational acceptance gates.
+Older startup/workspace references below are historical where they conflict.
+
 ## Current GIS and field interface (2026-12-08)
 
 Open /gis/properties for the Geographic Information System, or follow the existing

@@ -1,5 +1,16 @@
 ## Accelerated frontend continuation (2026-12-09)
 
+2026-12-10 consolidation: use the Windows checkout and Windows Git as primary;
+WSL provides its existing native Python/GIS environment against the same files.
+The Linux committed HEAD is already ancestral, so preserve/fast-forward instead
+of replaying old features. Back up local-only helpers; replace obsolete absolute
+checkout/database lifecycle behavior with explicit reviewed configuration.
+Publish only the reviewed feature branch to the user's named fork and prepare
+a draft PR to official uppercase Main; no Main merge or force push. Recalculate
+the existing tracker rows as 31/40 (77.5%), correcting the historical 31.5/40
+headline without awarding new acceptance. Source report/workflow documents
+supersede stale runtime assumptions; physical/operational approvals remain open.
+
 2026-12-10 audit frontend: clear cached rows on failed feed refresh and cancel
 obsolete reads. Link only valid UUID targets for existing resident, household,
 family and housing routes; health, cases and unknown targets remain identifiers.

@@ -1,5 +1,19 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-10 consolidated source and acceptance
+
+IAM-002/003/004/006, PRO-001..010/012, GIS-001..008 and NFR-SEC/MNT/ACC: the
+Windows target contains the ancestral native GIS implementation and subsequent
+registry/offline/session/synchronization increments. The protected boundary
+status endpoint and UI distinguish approved server metadata from the indicative
+outline. An OpenAPI geometry annotation defect was corrected and tested.
+Final frontend 437/437 and native PostGIS 492/492 passed; five concurrency and
+five startup-guard cases passed separately. Schema/migration checks and five
+production-browser modes passed. HSTS/redirect, real-device/HTTPS/official-data,
+privacy and production acceptance remain open. No operational migration/import.
+Existing weighted rows total **31/40 = 77.5%**, correcting the 78.75% historical
+headline by −1.25 points. See CONSOLIDATION_REPORT.md and DEVELOPMENT_WORKFLOW.md.
+
 ## 2026-12-10 audit frontend lifecycle
 
 IAM-003/004/006 and NFR-SEC-001/NFR-ACC-001: Activity Log cancels obsolete reads,

@@ -1,5 +1,28 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Consolidation audit — 2026-12-10 (current authoritative summary)
+
+**Audited weighted completion: 77.5% (31/40). Previous reported: 78.75%
+(31.5/40). Correction: −1.25 percentage points.** The ten existing phase rows
+sum to 31, not 31.5. This is an arithmetic correction without removed code or
+invented acceptance credit. Earlier dated percentages are historical headlines
+superseded by this audit; retain their test evidence, not their arithmetic.
+
+Windows `feature/offline-security-finalization` contains Linux HEAD `10f6468` and
+all official Main `bfa263b` history. Preserve both backup branches and local
+untracked-helper backups. Consolidate current boundary status and safe startup
+helpers here; Windows VS Code/Git is primary and WSL reuses the existing native
+environment. Full report: [CONSOLIDATION_REPORT.md](CONSOLIDATION_REPORT.md).
+Single-workspace commands: [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).
+
+Executed consolidated evidence: frontend 437/437 (69 files), TypeScript and
+production build; native PostGIS 492/492, no migration drift, validated OpenAPI
+after fixing its GeoJSON geometry annotation; five native concurrency scenarios;
+five startup rejection tests; all five production-browser modes. Native test
+clusters stopped. Deployment check retains HSTS/redirect warnings; no operational
+DB migration, seeding, service restart, public deployment or Main merge occurred.
+Physical-device/trusted HTTPS/official GIS/privacy/production acceptance stays open.
+
 ## Audit frontend lifecycle and navigation (2026-12-10)
 
 Completion stays **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.
@@ -152,8 +175,8 @@ predate this increment and cannot validate
 its new backend assertions. The Vite entry chunk still has its size advisory.
 
 
-**Official offline-first PWA/GIS completion: 78.75% (31.5/40), previous
-78.75%, change 0 percentage points.** Earlier percentages below are historical.
+**Historical headline, superseded by the 2026-12-10 arithmetic audit: 78.75%
+(31.5/40). Current auditable total is 77.5% (31/40).** Entries below are historical.
 The denominator is the ten-phase upgrade, not overall production acceptance
 or a completion claim for every proposed BIMS module.
 
@@ -778,7 +801,7 @@ The field workspace now accurately describes the existing online property GPS
 draft and explicit save requirement. Offline collection and synchronization
 remain unavailable; this wording correction adds no implementation credit.
 
-**Offline-first PWA/GIS master-prompt implementation: 79% (31.5/40 credits; exact 78.75%).**
+**Historical pre-audit headline: 79% (31.5/40 credits; exact 78.75%). Superseded by the 31/40 arithmetic audit above.**
 **Master-prompt Phase 1 inspection/planning: 100% (4/4 checkpoints).**
 **Phase 2 foundation: 88% (3.5/4); official boundary data review pending.**
 **Phase 3 responsive interface: 100% (4/4); dedicated manual sync center and field/status screens implemented.**
@@ -857,13 +880,13 @@ Tests, devices and production acceptance are reported separately below.
 | 1 Inspection/planning | P1.1 repository/tool inventory 1; P1.2 domain/API map 1; P1.3 phased file plan 1; P1.4 risks/acceptance gates 1 | 4/4 | `OFFLINE_GIS_PHASE1.md`; source inspection and validation inventory |
 | 2 Boundary/PWA foundation | P2.1 manifest/icons/install 1; P2.2 shell worker/fallback 1; P2.3 boundary provenance/version contract 0.5; P2.4 update handling 1 | 3.5/4 | `PWA_FOUNDATION.md`, build-generated allowlisted worker, 192/512 icons, installability/offline/update browser checks; versioned Polygon/MultiPolygon metadata supported, but reviewed official boundary data still missing |
 | 3 Responsive UI | P3.1 navigation/dashboard 1; P3.2 mobile records/forms 1; P3.3 touch GIS 1; P3.4 field/status/sync screens 1 | 4/4 | `StaffNavigation.tsx`, `responsive.css`, `FieldWorkspace.tsx`, `/field/sync`, `OfflineRecords.tsx`; synthetic authenticated browser checks at 320/390/768/1280px, queue review and status. Actual-device acceptance remains separate |
-| 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | `PropertyExplorer.tsx`, paginated source composition, property clustering/shading/filtering, independently protected relationship reads and distinct counts. Official/purok/roads/footprints, geofence metrics, dedicated snapshot/aggregate contracts and native spatial acceptance remain pending |
-| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | HousingUnit and HousingLocation, `gis/services.py`, `households/map_views.py`; protected database readiness, current-location page contract and expected-revision writes, locked correction/verification and preserved history. Missing boundary models/version contract, native runtime verification and sync APIs |
-| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Family registry, dated memberships/occupancies, household/property map links and protected details; map-to-family deep links and current resident/family-to-household-map navigation; manual property capture/correction/verification and revision provenance. Offline field capture, native GIS and physical-device acceptance remain pending |
+| 4 GIS dashboard | P4.1 configurable basemaps 1; P4.2 boundary/layers/fit 0.5; P4.3 property markers/search/filters 1; P4.4 GIS statistics 0.5 | 3/4 | Recorded-label snapshot, coverage APIs and native tests now exist. Official geographic layers and authoritative operational statistics remain pending. |
+| 5 Models/APIs | P5.1 property/location/boundary metadata 0.5; P5.2 protected marker/detail/validation APIs 1; P5.3 version/history/verification 1; P5.4 offline/health/sync APIs 0.5 | 3/4 | Property/location and immutable boundary/activation/validation models, migrations 0001..0004, explicit capabilities and versioned protected APIs are implemented and pass native PostGIS regression. Real official data and operational acceptance remain pending. |
+| 6 Registry integration | P6.1 persisted household/family/person/property relations 1; P6.2 two-way map navigation 1; P6.3 saved location metadata/preview 1; P6.4 capture/recapture/verify field actions 0.5 | 3.5/4 | Persisted distinct person/household/family/housing relations, map links, point history and explicit online/offline unverified capture are implemented. Physical field/verification acceptance remains pending. |
 | 7 GPS/geofencing | P7.1 GPS permission/timeout/accuracy 1; P7.2 manual pin/preview 1; P7.3 authoritative uncertainty validation 0.5; P7.4 version revalidation 0.5 | 3/4 | Online and offline manual point selection, coordinate review, GPS accuracy visualization, stale callback protection and explicit unverified capture. Cached indicative geographic boundary supports offline preview. Protected authoritative validation and version revalidation are implemented. Reviewed official boundary data, approved tolerance policy and operational acceptance remain pending |
 | 8 Offline data/maps | P8.1 scoped IndexedDB stores 0.5; P8.2 offline authorization/device handling 0.5; P8.3 licensed local layers 0.5; P8.4 restart-safe offline field collection 0.5 | 2/4 | Encrypted resident/household list and restart-safe housing-location queue under seven-day PIN/expiry/revocation policy. Cached indicative boundary supports offline geographic selection and coordinate preview. Additional reviewed geographic datasets, managed device enforcement, native GIS and physical-device acceptance remain pending |
-| 9 Synchronization | P9.1 durable operation queue 1; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0.5; P9.4 conflict review/center 1 | 3/4 | Encrypted queue survives restart and retains operation UUID/expected revision; ordered manual batch stops at first error, readiness gates uploads, 409 compares protected current point and offers explicit retry or discard. No automatic background retry, native PostGIS acceptance or silent merge |
-| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server permissions and audit exist; opt-in trusted HTTPS proxy handling and static LAN preflight added. No live ingress, certificate, backup/restore or physical-device acceptance; native offline authorization acceptance remains pending |
+| 9 Synchronization | P9.1 durable operation queue 1; P9.2 idempotent upload/version transactions 0.5; P9.3 retries/reachability 0.5; P9.4 conflict review/center 1 | 3/4 | Encrypted restart-safe manual queue, UUID replay, expected revisions, explicit retry/review, persistent conflict blocking per property and independent-property continuation. Native concurrency scenarios pass. No silent merge or background upload; physical multi-device/network acceptance remains pending. |
+| 10 Security/QA/deployment | P10.1 staff permissions/audit 1; P10.2 complete automated acceptance 0.5; P10.3 physical mobile/accessibility acceptance 0; P10.4 HTTPS LAN/backup/restore rollout 0.5 | 2/4 | Server capability/audit and full synthetic native/frontend checks, private ingress scaffolds and synthetic relational/spatial/media recovery exist. Physical devices, trusted HTTPS rollout and production backup/operations sign-off remain pending. |
 
 ## Validation and change history
 
