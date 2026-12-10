@@ -6,6 +6,11 @@ import GeographicMap from "./GeographicMap";
 import { loadRegistryBreakdown, type RegistryBreakdown } from "./dashboard";
 import { boundaryLabel, parseBoundary, type Boundary } from "./boundary";
 import {
+  boundaryStatusLabel,
+  loadBoundaryStatus,
+  type BoundaryStatus,
+} from "./boundaryStatus";
+import {
   buildProperties,
   filterProperties,
   loadCurrentPropertyLocation,
@@ -75,6 +80,10 @@ export default function PropertyExplorer() {
   const [refresh, setRefresh] = useState(0);
   const [boundary, setBoundary] = useState<Boundary | null>(null);
   const [boundaryError, setBoundaryError] = useState("");
+  const [authoritativeBoundary, setAuthoritativeBoundary] =
+    useState<BoundaryStatus | null>(null);
+  const [authoritativeBoundaryError, setAuthoritativeBoundaryError] =
+    useState(false);
   const [map, setMap] = useState<L.Map | null>(null);
   const [streetVisible, setStreetVisible] = useState(true);
   const [tileError, setTileError] = useState(false);
@@ -197,6 +206,8 @@ export default function PropertyExplorer() {
     setError("");
     setBoundary(null);
     setBoundaryError("");
+    setAuthoritativeBoundary(null);
+    setAuthoritativeBoundaryError(false);
     setTileError(false);
     setClusterIds([]);
     setServerSummary(null);
@@ -211,6 +222,14 @@ export default function PropertyExplorer() {
           new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
         );
         if (value.configuration.gis_enabled) {
+          void loadBoundaryStatus(controller.signal)
+            .then((status) => {
+              if (!controller.signal.aborted) setAuthoritativeBoundary(status);
+            })
+            .catch(() => {
+              if (!controller.signal.aborted)
+                setAuthoritativeBoundaryError(true);
+            });
           void loadServerPropertySummary(controller.signal)
             .then((summary) => {
               if (!controller.signal.aborted) setServerSummary(summary);
@@ -617,6 +636,17 @@ export default function PropertyExplorer() {
               </div>
             ))}
           </section>
+          {data.configuration.gis_enabled && (
+            <p className="gis-availability" role="status">
+              {authoritativeBoundary
+                ? boundaryStatusLabel(authoritativeBoundary)
+                : authoritativeBoundaryError
+                  ? "Authoritative boundary status unavailable for this account or connection."
+                  : "Checking authoritative boundary status…"}{" "}
+              The displayed map outline remains indicative and is separate from
+              the server's approved boundary.
+            </p>
+          )}
           {(!data.configuration.gis_enabled || data.locationError) && (
             <p className="gis-availability" role="status">
               Location service unavailable. Property records remain available;
