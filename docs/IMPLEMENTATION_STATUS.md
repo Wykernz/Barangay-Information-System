@@ -1,5 +1,21 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Frontend deadline integration (2026-12-09)
+
+Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.
+Frontend-only registry refresh/retry, relationship-summary invalidation, correct
+housing-property links, family deep-link defaults, cancellation-aware mutations,
+existing property-type selection, guarded report refresh and accurate staff
+settings are implemented. No backend/schema/policy change or live demo seeding.
+Full frontend regression: 405 tests / 67 files passed. Final affected-screen
+follow-up: 29 tests / two files passed, including four new cross-screen cases;
+409 distinct cases across separate runs. TypeScript, production builds and
+touched-file formatting passed. Main bundle advisory remains. Expanded production
+browser checks found and corrected narrow-screen forms layout; see
+[FRONTEND_DEADLINE_HANDOFF.md](FRONTEND_DEADLINE_HANDOFF.md) for exact evidence,
+browser results and the demo sequence. Physical mobile, trusted HTTPS, official
+GIS and production acceptance are not promoted. Backend-terminal commits preserved.
+
 ## Synthetic media recovery hardening (2026-12-09)
 
 Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage

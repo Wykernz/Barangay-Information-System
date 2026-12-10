@@ -10,7 +10,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import { householdMapUrl, householdUrl, type MapHousehold } from "../gis/api";
-import { propertyMapUrl } from "../gis/properties";
+import { propertyMapUrl, PROPERTY_TYPES } from "../gis/properties";
 
 type HousingUnit = {
   id: string;
@@ -19,6 +19,7 @@ type HousingUnit = {
   house_number: string;
   address_text: string;
   purok_sitio?: string;
+  property_type?: string;
   is_active: boolean;
 };
 type Page<T> = {
@@ -274,6 +275,7 @@ export function HousingUnitDirectory() {
                   <th>House number</th>
                   <th>Address</th>
                   <th>Recorded purok</th>
+                  <th>Property type</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -288,6 +290,10 @@ export function HousingUnitDirectory() {
                     <td>{unit.house_number || "Not assigned"}</td>
                     <td>{unit.address_text || "Not recorded"}</td>
                     <td>{unit.purok_sitio || "Not recorded"}</td>
+                    <td>
+                      {PROPERTY_TYPES[unit.property_type ?? ""] ??
+                        "Not recorded"}
+                    </td>
                     <td>
                       <span
                         className={`household-status ${unit.is_active ? "is-active" : ""}`}
@@ -346,22 +352,36 @@ function CreateHousingUnit({
   const [houseNumber, setHouseNumber] = useState("");
   const [address, setAddress] = useState("");
   const [purok, setPurok] = useState("");
+  const [propertyType, setPropertyType] = useState("PRIVATE_HOME");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (request.current && !request.current.signal.aborted) return;
+    const controller = new AbortController();
+    request.current = controller;
     setSaving(true);
     setError("");
     try {
-      await api.get("auth/csrf/");
-      await api.post("housing-units/", {
-        label: label.trim(),
-        house_number: houseNumber.trim(),
-        address_text: address.trim(),
-        purok_sitio: purok.trim(),
-      });
+      await api.get("auth/csrf/", { signal: controller.signal });
+      controller.signal.throwIfAborted();
+      await api.post(
+        "housing-units/",
+        {
+          label: label.trim(),
+          house_number: houseNumber.trim(),
+          address_text: address.trim(),
+          purok_sitio: purok.trim(),
+          property_type: propertyType,
+        },
+        { signal: controller.signal },
+      );
+      controller.signal.throwIfAborted();
       onCreated();
     } catch (failure) {
+      if (controller.signal.aborted) return;
       const response = (
         failure as {
           response?: { status?: number; data?: Record<string, unknown> };
@@ -375,6 +395,8 @@ function CreateHousingUnit({
             : "The housing unit was not saved. Check your connection and try again.",
       );
       setSaving(false);
+    } finally {
+      if (request.current === controller) request.current = null;
     }
   }
   return (
@@ -387,6 +409,20 @@ function CreateHousingUnit({
         </p>
       </div>
       <div className="housing-create-fields">
+        <label>
+          Property type
+          <select
+            value={propertyType}
+            disabled={saving}
+            onChange={(event) => setPropertyType(event.target.value)}
+          >
+            {Object.entries(PROPERTY_TYPES).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Housing unit label{" "}
           <input
@@ -460,6 +496,7 @@ export function HousingUnitDetail() {
   const [refresh, setRefresh] = useState(0);
   const [relationshipWarning, setRelationshipWarning] = useState("");
   const detailGeneration = useRef(0);
+  const detailMutation = useRef<AbortController | null>(null);
   useEffect(() => {
     let active = true;
     detailGeneration.current++;
@@ -527,6 +564,7 @@ export function HousingUnitDetail() {
       active = false;
       detailGeneration.current++;
       controller.abort();
+      detailMutation.current?.abort();
     };
   }, [id, refresh]);
   const current = occupancies.filter(
@@ -610,19 +648,30 @@ export function HousingUnitDetail() {
                 <dt>Record status</dt>
                 <dd>{unit.is_active ? "Active" : "Inactive"}</dd>
               </div>
+              <div>
+                <dt>Property type</dt>
+                <dd>
+                  {PROPERTY_TYPES[unit.property_type ?? ""] ?? "Not recorded"}
+                </dd>
+              </div>
             </dl>
             <form
               onSubmit={async (event) => {
                 event.preventDefault();
                 if (savingPurok) return;
                 const generation = detailGeneration.current;
+                const controller = new AbortController();
+                detailMutation.current = controller;
                 setSavingPurok(true);
                 setPurokError("");
                 try {
-                  await api.get("auth/csrf/");
+                  await api.get("auth/csrf/", { signal: controller.signal });
+                  controller.signal.throwIfAborted();
+                  if (generation !== detailGeneration.current) return;
                   const { data } = await api.patch<HousingUnit>(
                     `housing-units/${encodeURIComponent(id)}/`,
                     { purok_sitio: purok.trim() },
+                    { signal: controller.signal },
                   );
                   if (generation !== detailGeneration.current) return;
                   setUnit(data);

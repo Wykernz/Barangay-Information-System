@@ -2,6 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
@@ -55,16 +56,26 @@ test("directory reads database units and creates with CSRF before refreshing", a
   fireEvent.change(screen.getByLabelText("Housing unit label"), {
     target: { value: "New home" },
   });
+  fireEvent.change(screen.getByLabelText("Property type"), {
+    target: { value: "RENTAL_PROPERTY" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Save housing unit" }));
   await waitFor(() =>
-    expect(api.post).toHaveBeenCalledWith("housing-units/", {
-      label: "New home",
-      house_number: "",
-      address_text: "",
-      purok_sitio: "",
-    }),
+    expect(api.post).toHaveBeenCalledWith(
+      "housing-units/",
+      {
+        label: "New home",
+        house_number: "",
+        address_text: "",
+        purok_sitio: "",
+        property_type: "RENTAL_PROPERTY",
+      },
+      { signal: expect.any(AbortSignal) },
+    ),
   );
-  expect(api.get).toHaveBeenCalledWith("auth/csrf/");
+  expect(api.get).toHaveBeenCalledWith("auth/csrf/", {
+    signal: expect.any(AbortSignal),
+  });
 });
 
 test("unit detail shows effective occupancy and links to the household and map", async () => {
@@ -158,9 +169,13 @@ test("unit detail shows effective occupancy and links to the household and map",
   });
   fireEvent.click(screen.getByRole("button", { name: "Save recorded purok" }));
   await waitFor(() =>
-    expect(api.patch).toHaveBeenCalledWith(`housing-units/${id}/`, {
-      purok_sitio: "Purok 2",
-    }),
+    expect(api.patch).toHaveBeenCalledWith(
+      `housing-units/${id}/`,
+      {
+        purok_sitio: "Purok 2",
+      },
+      { signal: expect.any(AbortSignal) },
+    ),
   );
   expect(
     screen.getByRole("link", { name: /view household/i }).getAttribute("href"),
@@ -168,6 +183,41 @@ test("unit detail shows effective occupancy and links to the household and map",
   expect(
     screen.getByRole("link", { name: /view on map/i }).getAttribute("href"),
   ).toBe("/gis?household=house-id");
+});
+
+test("leaving housing creation during CSRF preparation cannot create a late property", async () => {
+  let resolve!: (value: { data: object }) => void;
+  const pending = new Promise<{ data: object }>((done) => {
+    resolve = done;
+  });
+  vi.mocked(api.get).mockImplementation(async (url) =>
+    url === "auth/csrf/"
+      ? pending
+      : {
+          data:
+            url === "housing-units/"
+              ? { count: 0, results: [], next: null, previous: null }
+              : {},
+        },
+  );
+  const view = render(
+    <MemoryRouter>
+      <HousingUnitDirectory />
+    </MemoryRouter>,
+  );
+  await screen.findByText("No housing units recorded");
+  fireEvent.click(screen.getByRole("button", { name: /Add housing unit/i }));
+  fireEvent.change(screen.getByLabelText("Housing unit label"), {
+    target: { value: "Synthetic pending property" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save housing unit" }));
+  const csrf = vi
+    .mocked(api.get)
+    .mock.calls.find(([url]) => url === "auth/csrf/")!;
+  view.unmount();
+  expect(csrf[1]?.signal?.aborted).toBe(true);
+  await act(async () => resolve({ data: {} }));
+  expect(api.post).not.toHaveBeenCalled();
 });
 
 test("housing search and status filters query all server pages and keep property links", async () => {

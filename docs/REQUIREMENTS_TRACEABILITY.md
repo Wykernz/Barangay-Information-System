@@ -1,5 +1,17 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-09 frontend deadline integration
+
+PRO-001/004/005/006, GIS-003, NFR-SEC-001/NFR-ACC-001: registry refresh and
+failure recovery; linked housing labels; parent summary updates after family and
+housing actions; cancellation across CSRF/mutation; existing property choices;
+direct family selection; unavailable relationship summaries; report cache guards;
+accurate staff settings and narrow-screen printable forms. Full frontend 405
+tests passed, plus four new integration cases and affected presentation checks
+(409 distinct cases across separate runs). TypeScript/build/format passed.
+See FRONTEND_DEADLINE_HANDOFF.md for browser evidence and remaining acceptance.
+No backend or reporting contract changes; weighted completion unchanged at 78.75%.
+
 ## 2026-12-09 synthetic media recovery hardening
 
 NFR-AVL/BCK: `scripts/check_media_recovery.py` now stages validated private

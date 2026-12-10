@@ -871,6 +871,10 @@ try {
         "/households",
         "/families",
         "/housing",
+        "/reports",
+        "/settings",
+        "/forms",
+        "/forms/kp-24",
         "/gis",
         `/residents?household=${syntheticHousehold}`,
       ]) {
@@ -893,6 +897,9 @@ try {
               ),
             "loaded family table",
           );
+        if (path === "/forms" && width < 760) {
+          assert.ok(await evaluate(`document.querySelector('.printable-form-directory h1').getBoundingClientRect().width >= ${width} - 100`), "form heading retains readable full-width layout");
+        }
         if (path === "/households")
           await eventually(
             () =>
@@ -982,7 +989,7 @@ try {
             `person form controls fit ${width}px`,
           );
         }
-        if (width === 390 && ["/field", "/families"].includes(path)) {
+        if (width === 390 && ["/field", "/families", "/forms", "/settings"].includes(path)) {
           const screenshot = await command("Page.captureScreenshot", {
             format: "png",
             captureBeyondViewport: false,

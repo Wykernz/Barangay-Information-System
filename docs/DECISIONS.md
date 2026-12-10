@@ -1,5 +1,12 @@
 ## Accelerated frontend continuation (2026-12-09)
 
+Deadline frontend refinement: reuse existing registry APIs, property-type choices,
+family ownership/effective dates and explicit offline synchronization. Add refresh,
+retry and cancellation guards; do not replace server records with samples or
+report failed reads as empty results. Staff settings describe the approved PIN,
+device-lock and seven-day-copy policy. No new domain assumptions, endpoint,
+backend migration, production deployment or official geographic approval.
+
 User authorizes related security, registry/GIS and mobile integration batches
 on the existing system under the deadline. `Main` at `bfa263b` is the official
 baseline; local review work stays on `feature/offline-security-finalization`.

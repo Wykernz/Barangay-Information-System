@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -62,12 +63,17 @@ function localDate() {
   return `${value.year}-${value.month}-${value.day}`;
 }
 
-async function allPages<T>(url: string, params: Record<string, string> = {}) {
+async function allPages<T>(
+  url: string,
+  params: Record<string, string> = {},
+  signal?: AbortSignal,
+) {
   const rows: T[] = [];
   let page = 1;
   while (true) {
     const response = await api.get<Page<T>>(url, {
       params: { ...params, page },
+      signal,
     });
     rows.push(...response.data.results);
     if (!response.data.next) return rows;
@@ -120,39 +126,76 @@ export default function HouseholdAssignments({
   const [transitionDate, setTransitionDate] = useState(localDate());
   const [housingUnit, setHousingUnit] = useState("");
   const [moveDate, setMoveDate] = useState(localDate());
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [memberRows, occupancyRows, residentRows, householdRows, unitRows] =
-        await Promise.all([
-          allPages<Membership>("household-memberships/", {
-            household: householdId,
-          }),
-          allPages<Occupancy>("household-occupancies/", {
-            household: householdId,
-          }),
-          allPages<Resident>("residents/"),
-          allPages<Household>("households/"),
-          allPages<HousingUnit>("housing-units/"),
-        ]);
-      setMemberships(memberRows);
-      setOccupancies(occupancyRows);
-      setResidents(residentRows);
-      setHouseholds(householdRows);
-      setUnits(unitRows);
-    } catch {
-      setError(
-        "Household assignments are unavailable or your account does not have access.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  const [loadError, setLoadError] = useState("");
+  const mutation = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setResidentId("");
+    setManagedMembership("");
+    setDestinationHousehold("");
+    setHousingUnit("");
+    setNotice("");
+    setSaving(false);
+    return () => mutation.current?.abort();
   }, [householdId]);
 
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      setLoading(true);
+      setError("");
+      setLoadError("");
+      try {
+        const [
+          memberRows,
+          occupancyRows,
+          residentRows,
+          householdRows,
+          unitRows,
+        ] = await Promise.all([
+          allPages<Membership>(
+            "household-memberships/",
+            {
+              household: householdId,
+            },
+            signal,
+          ),
+          allPages<Occupancy>(
+            "household-occupancies/",
+            {
+              household: householdId,
+            },
+            signal,
+          ),
+          allPages<Resident>("residents/", {}, signal),
+          allPages<Household>("households/", {}, signal),
+          allPages<HousingUnit>("housing-units/", {}, signal),
+        ]);
+        if (signal.aborted) return;
+        setMemberships(memberRows);
+        setOccupancies(occupancyRows);
+        setResidents(residentRows);
+        setHouseholds(householdRows);
+        setUnits(unitRows);
+      } catch {
+        if (signal.aborted) return;
+        setMemberships([]);
+        setOccupancies([]);
+        setResidents([]);
+        setHouseholds([]);
+        setUnits([]);
+        setLoadError(
+          "Household assignments are unavailable or your account does not have access.",
+        );
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    },
+    [householdId],
+  );
+
   useEffect(() => {
-    void load();
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
   }, [load, refresh]);
 
   const residentById = useMemo(
@@ -168,41 +211,54 @@ export default function HouseholdAssignments({
   );
   const currentOccupancy = occupancies.find((occupancy) => !occupancy.valid_to);
 
-  async function mutate(action: string, request: () => Promise<unknown>) {
-    if (saving) return;
+  async function mutate(
+    action: string,
+    request: (signal: AbortSignal) => Promise<unknown>,
+  ) {
+    if (mutation.current && !mutation.current.signal.aborted) return;
+    const controller = new AbortController();
+    mutation.current = controller;
     setSaving(true);
     setError("");
     setNotice("");
     try {
-      await api.get("auth/csrf/");
-      await request();
+      await api.get("auth/csrf/", { signal: controller.signal });
+      controller.signal.throwIfAborted();
+      await request(controller.signal);
+      controller.signal.throwIfAborted();
       setNotice(`${action} saved. Previous dated records remain in history.`);
       onChanged?.();
       setRefresh((value) => value + 1);
     } catch (failure) {
-      setError(failureMessage(failure, action.toLowerCase()));
+      if (!controller.signal.aborted)
+        setError(failureMessage(failure, action.toLowerCase()));
     } finally {
-      setSaving(false);
+      if (!controller.signal.aborted) setSaving(false);
+      if (mutation.current === controller) mutation.current = null;
     }
   }
 
   function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void mutate("Member assignment", () =>
-      api.post(`households/${encodeURIComponent(householdId)}/members/`, {
-        resident: residentId,
-        relationship: relationship.trim(),
-        occupancy_type: "FAMILY_MEMBER",
-        is_head: false,
-        effective_date: effectiveDate,
-      }),
+    void mutate("Member assignment", (signal) =>
+      api.post(
+        `households/${encodeURIComponent(householdId)}/members/`,
+        {
+          resident: residentId,
+          relationship: relationship.trim(),
+          occupancy_type: "FAMILY_MEMBER",
+          is_head: false,
+          effective_date: effectiveDate,
+        },
+        { signal },
+      ),
     );
   }
 
   function transferMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const membership = memberships.find((row) => row.id === managedMembership);
-    void mutate("Member transfer", () =>
+    void mutate("Member transfer", (signal) =>
       api.post(
         `household-memberships/${encodeURIComponent(managedMembership)}/transfer/`,
         {
@@ -212,32 +268,47 @@ export default function HouseholdAssignments({
           is_head: false,
           effective_date: transitionDate,
         },
+        { signal },
       ),
     );
   }
 
   function endMember() {
-    void mutate("Membership closure", () =>
+    void mutate("Membership closure", (signal) =>
       api.post(
         `household-memberships/${encodeURIComponent(managedMembership)}/end/`,
         {
           effective_date: transitionDate,
         },
+        { signal },
       ),
     );
   }
 
   function moveHousehold(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void mutate("Housing assignment", () =>
-      api.post(`households/${encodeURIComponent(householdId)}/move/`, {
-        housing_unit: housingUnit,
-        effective_date: moveDate,
-      }),
+    void mutate("Housing assignment", (signal) =>
+      api.post(
+        `households/${encodeURIComponent(householdId)}/move/`,
+        {
+          housing_unit: housingUnit,
+          effective_date: moveDate,
+        },
+        { signal },
+      ),
     );
   }
 
   if (loading) return <p role="status">Loading household assignments…</p>;
+  if (loadError)
+    return (
+      <section className="notice" role="alert">
+        <p>{loadError}</p>
+        <button type="button" onClick={() => setRefresh((value) => value + 1)}>
+          Retry household assignments
+        </button>
+      </section>
+    );
   return (
     <div className="household-assignment-sections">
       {error && (

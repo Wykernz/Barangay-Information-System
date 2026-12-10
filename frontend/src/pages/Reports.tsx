@@ -17,10 +17,11 @@ export default function Reports() {
   const [notice, setNotice] = useState("");
   const query = useQuery({
     queryKey: ["report-overview"],
-    queryFn: async () => (await api.get<Overview>("overview/")).data,
+    queryFn: async ({ signal }) =>
+      (await api.get<Overview>("overview/", { signal })).data,
     retry: false,
   });
-  const data = query.data;
+  const data = query.isError ? undefined : query.data;
   const metrics: [string, number | string][] = data
     ? [
         ["Registered persons", data.registered_persons],

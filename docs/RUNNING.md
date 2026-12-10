@@ -438,6 +438,11 @@ Port 5174 already belongs to this repository; do not start a duplicate server.
 
 ### Synthetic demonstration preparation
 
+Frontend deadline verification and a concise staff demonstration sequence are in
+[FRONTEND_DEADLINE_HANDOFF.md](FRONTEND_DEADLINE_HANDOFF.md). Use registry Refresh
+records after separately approved backend data preparation; no browser reload is
+needed. Production offline testing requires the trusted HTTPS static-build origin.
+
 See [SYNTHETIC_DEMO_DATA.md](SYNTHETIC_DEMO_DATA.md) for seed_demo, pinned database
 identity/configuration prerequisites, exact WSL dry-run/apply commands and isolated
 acceptance results. Default execution rolls back. No invocation against the running
