@@ -123,7 +123,9 @@ const server = createServer(async (request, response) => {
           return;
         }
         const results =
-          path === "/api/v1/households/"
+          path === "/api/v1/audit/events/"
+            ? [{ id: "00000000-0000-4000-8000-000000000005", occurred_at: "2026-12-10T00:00:00Z", actor: 1, actor_username: "synthetic-staff", action: "households.household.update", target_type: "households.household", target_id: syntheticHousehold }]
+            : path === "/api/v1/households/"
             ? [
                 {
                   id: syntheticHousehold,
@@ -875,6 +877,7 @@ try {
         "/housing",
         "/housing/00000000-0000-4000-8000-000000000004",
         "/reports",
+        "/audit",
         "/settings",
         "/forms",
         "/forms/kp-24",
@@ -901,6 +904,11 @@ try {
             const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
             await writeFile(resolve(root, ".local/housing-editor-390.png"), Buffer.from(shot.data, "base64"));
           }
+        }
+        if (path === "/audit") {
+          await eventually(() => evaluate("document.body.textContent.includes('households.household.update')"), "audit event table available");
+          assert.equal(await evaluate("document.querySelector('.audit-record-link')?.getAttribute('href')"), `/households/${syntheticHousehold}`, "audit links use the existing household route");
+          if (width < 900) assert.ok(await evaluate("document.querySelector('.audit-record-link').getBoundingClientRect().height >= 44"), "audit record link has a touch-sized target");
         }
         if (path === "/families")
           await eventually(
@@ -1002,7 +1010,7 @@ try {
             `person form controls fit ${width}px`,
           );
         }
-        if (width === 390 && ["/field", "/families", "/forms", "/settings"].includes(path)) {
+        if (width === 390 && ["/field", "/families", "/forms", "/settings", "/audit"].includes(path)) {
           const screenshot = await command("Page.captureScreenshot", {
             format: "png",
             captureBeyondViewport: false,

@@ -1,5 +1,15 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-10 audit frontend lifecycle
+
+IAM-003/004/006 and NFR-SEC-001/NFR-ACC-001: Activity Log cancels obsolete reads,
+hides cached events after feed failure and resets filters/page/validation. Links
+are limited to valid UUIDs for core registry routes; health and case targets do
+not gain links or inferred access. Tests verify stale-feed recovery, cancellation,
+filters/pagination and link restrictions: 13 passed. Server projection, permissions,
+private metadata and export contracts remain unchanged. See AUDIT_FRONTEND_HANDOFF.md
+for production-browser evidence. Completion remains 78.75%, change zero.
+
 ## 2026-12-10 housing metadata editor
 
 PRO-004/005 and GIS-003, NFR-SEC-001/NFR-ACC-001: edit existing physical housing

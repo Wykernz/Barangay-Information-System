@@ -1,5 +1,18 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Audit frontend lifecycle and navigation (2026-12-10)
+
+Completion stays **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.
+Failed audit refreshes hide cached rows; canceled queries abort the read request.
+Clear filters resets search, action, staff, dates, validation and page. Valid core
+registry UUIDs link to existing authorized pages; health, case, unknown and
+malformed targets remain unlinked IDs. No private metadata or new export.
+TypeScript and all 13 audit tests passed (6.91s). Adaptive filters and expanded
+browser coverage are documented in [AUDIT_FRONTEND_HANDOFF.md](AUDIT_FRONTEND_HANDOFF.md).
+Production build/TypeScript, formatting, seven-width browser acceptance and PWA
+shell/cache checks passed. No backend contract change or physical/production
+acceptance; other terminal GIS work is preserved. See the handoff for commands.
+
 ## Housing metadata editor (2026-12-10)
 
 Completion stays **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.

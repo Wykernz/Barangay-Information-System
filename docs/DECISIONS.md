@@ -1,5 +1,11 @@
 ## Accelerated frontend continuation (2026-12-09)
 
+2026-12-10 audit frontend: clear cached rows on failed feed refresh and cancel
+obsolete reads. Link only valid UUID targets for existing resident, household,
+family and housing routes; health, cases and unknown targets remain identifiers.
+Links neither grant access nor request private metadata. Preserve the protected
+read-only audit projection, permissions, filters and reporting/export contracts.
+
 2026-12-10 housing detail editing: expose the existing protected PATCH fields
 label, house_number, address_text and property_type. Preserve unknown property
 values unless staff explicitly selects an existing supported choice. Submit only
