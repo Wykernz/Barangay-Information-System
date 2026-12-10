@@ -54,6 +54,18 @@ Physical Android/iOS and authoritative native GIS acceptance remain separate gat
 
 # Requirements and Architecture Decision Register
 
+## Portable isolated recovery acceptance (2026-12-10)
+
+The synthetic database recovery utility now locates PostgreSQL executables
+for Windows or Unix and stores its disposable artifacts under the host's
+temporary directory. The isolated test helper shares this executable lookup.
+PostgreSQL listens on loopback with Unix socket creation disabled for the
+test cluster. This permits the existing PostGIS backup/restore check to run
+unaltered on the approved Debian test environment. It does not configure a
+production backup destination, encryption, retention, custodian or recovery
+objective, and it does not authorize restoration of operational data.
+
+
 ## Synthetic media restore hardening (2026-12-09)
 
 The existing synthetic private-media recovery check now requires an absent

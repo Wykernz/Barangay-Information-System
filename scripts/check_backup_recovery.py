@@ -10,7 +10,7 @@ import hashlib
 import os
 import secrets
 import subprocess
-import uuid
+import tempfile
 from pathlib import Path
 
 from test_backend_isolated import BIN, free_loopback_port, run_tool
@@ -52,15 +52,7 @@ def main() -> int:
     )
     arguments = parser.parse_args()
     # Store synthetic recovery artifacts outside the Git repository.
-    root = (
-        Path.home()
-        / "AppData"
-        / "Local"
-        / "BIMS-Recovery-Tests"
-        / uuid.uuid4().hex
-    ).resolve()
-
-    root.mkdir(parents=True, exist_ok=False)
+    root = Path(tempfile.mkdtemp(prefix="bims-recovery-test-")).resolve()
 
     data = root / "data"
     password_file = root / "initial-password"
@@ -85,7 +77,7 @@ def main() -> int:
     def execute_sql(database: str, statement: str) -> str:
         result = subprocess.run(
             [
-                str(BIN / "psql.exe"),
+                str(BIN / ("psql.exe" if os.name == "nt" else "psql")),
                 *connection,
                 "-X",
                 "-w",
@@ -125,7 +117,7 @@ def main() -> int:
             "pg_ctl",
             "-D", str(data),
             "-l", str(log),
-            "-o", f"-h 127.0.0.1 -p {port}",
+            "-o", f"-h 127.0.0.1 -p {port} -c unix_socket_directories=",
             "-w", "start",
             env=environment,
         )

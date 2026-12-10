@@ -1,5 +1,16 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-10 portable synthetic PostGIS recovery
+
+NFR-AVL/BCK and P10.4: `scripts/check_backup_recovery.py` and
+`scripts/test_backend_isolated.py` now run without Windows-only PostgreSQL
+executable names. The synthetic PostGIS recovery command passed all recorded
+checks in a disposable Debian cluster, including restored spatial indexes,
+constraints and corrupted backup refusal. This improves repeatability of an
+existing partial checkpoint; production recovery acceptance and the 78.75%
+implementation score are unchanged.
+
+
 ## 2026-12-09 frontend deadline integration
 
 PRO-001/004/005/006, GIS-003, NFR-SEC-001/NFR-ACC-001: registry refresh and
@@ -11,6 +22,19 @@ tests passed, plus four new integration cases and affected presentation checks
 (409 distinct cases across separate runs). TypeScript/build/format passed.
 See FRONTEND_DEADLINE_HANDOFF.md for browser evidence and remaining acceptance.
 No backend or reporting contract changes; weighted completion unchanged at 78.75%.
+
+## 2026-12-09 native backend regression closure
+
+PRO-004/005, ANA-001 and the existing backend contracts: the committed source
+and boundary fixture passed **487/487 native backend tests** in a disposable
+PostgreSQL/PostGIS cluster. `common/tests.py` passed **3/3**, including the
+family count and family-view permission case. The runner stopped its cluster.
+The first full copy omitted the committed GeoJSON fixture and failed that one
+file lookup; the complete copy passed. Physical and operational acceptance
+remain pending. Weighted tracker stays 78.75% (31.5/40).
+See `NATIVE_BACKEND_REGRESSION_2026-12-10.md` for the exact isolation and
+command evidence.
+
 
 ## 2026-12-09 synthetic media recovery hardening
 

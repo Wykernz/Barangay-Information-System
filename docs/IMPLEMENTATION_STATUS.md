@@ -1,5 +1,22 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Portable PostGIS recovery verification (2026-12-10)
+
+Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage
+points**. The isolated recovery helpers now resolve PostgreSQL executable
+names on Windows and Unix and use a host temporary directory for synthetic
+artifacts. In a disposable Debian PostgreSQL 18/PostGIS cluster,
+`POSTGRES_BIN=/usr/lib/postgresql/18/bin
+/home/Adrian/bis-gis/.venv/bin/python scripts/check_backup_recovery.py
+--postgis` passed backup checksum, restored relational and spatial records,
+SRID, spatial query, GiST index, primary-key enforcement, corrupt-backup
+rejection and cluster shutdown. The new scripts were copied from the worktree
+into an isolated source directory; no operational DB or resident data was used.
+Production backup encryption, retention, ownership and coordinated recovery
+remain open. The full committed backend regression passed 487/487 separately;
+see `NATIVE_BACKEND_REGRESSION_2026-12-10.md`.
+
+
 ## Frontend deadline integration (2026-12-09)
 
 Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.
