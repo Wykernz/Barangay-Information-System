@@ -1,5 +1,17 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-10 GIS recorded breakdown snapshot
+
+GIS-006 and ANA-001/003: `backend/gis/dashboard.py` uses a read-only
+repeatable-read transaction for the protected recorded-label breakdown when
+it owns the transaction, and reports the actual snapshot guarantee. The
+frontend contract allows true or false. Native test
+`backend/gis/test_dashboard_snapshot.py` proves an independent concurrent
+write is excluded from the in-flight response while visible afterward.
+Official boundary/spatial metrics and cross-endpoint atomicity remain open;
+P4.4 stays partial and the overall score remains 78.75%.
+
+
 ## 2026-12-10 portable synthetic PostGIS recovery
 
 NFR-AVL/BCK and P10.4: `scripts/check_backup_recovery.py` and

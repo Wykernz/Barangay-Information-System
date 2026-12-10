@@ -2,7 +2,7 @@ import { api } from "../../api";
 
 export type RegistryBreakdown = {
   generated_at: string;
-  snapshot_consistent: false;
+  snapshot_consistent: boolean;
   property_types: Record<string, number>;
   property_puroks: Record<string, number>;
   household_puroks: Record<string, number>;

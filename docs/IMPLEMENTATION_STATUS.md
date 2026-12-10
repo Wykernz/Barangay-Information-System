@@ -1,5 +1,28 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## GIS recorded breakdown snapshot (2026-12-10)
+
+Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage
+points**. The protected GIS registry breakdown now reads its recorded label
+counts in one PostgreSQL repeatable-read, read-only snapshot when it owns the
+transaction. It reports `snapshot_consistent: true` then; callers already in
+a transaction retain their isolation and receive `false`. The frontend type
+accepts both outcomes. A native acceptance case creates a synthetic household
+on a second connection between aggregate queries and verifies that the first
+request does not see it, while a later query does. Official spatial layers,
+boundary approval and cross-endpoint dashboard snapshots remain pending.
+Executed: focused native GIS/API tests **9/9** and full native backend suite
+**488/488 in 76.54 seconds** using a disposable PostgreSQL/PostGIS cluster;
+the first focused test run exposed Django's prohibited GIS-table TRUNCATE in
+transactional teardown, so the acceptance case uses explicit synthetic
+cleanup in the isolated runner. Frontend GIS tests passed **17/17**;
+TypeScript/production build, Ruff, Prettier and `git diff --check` passed.
+A full frontend Vitest rerun was interrupted after prolonged silence while
+unrelated housing editor files were changing in the shared worktree; no
+full-suite result is claimed for this increment. The last committed frontend
+suite remains the separately reported 405-pass run.
+
+
 ## Portable PostGIS recovery verification (2026-12-10)
 
 Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage

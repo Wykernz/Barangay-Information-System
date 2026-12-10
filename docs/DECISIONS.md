@@ -54,6 +54,18 @@ Physical Android/iOS and authoritative native GIS acceptance remain separate gat
 
 # Requirements and Architecture Decision Register
 
+## GIS recorded breakdown snapshot (2026-12-10)
+
+The protected registry breakdown uses a PostgreSQL repeatable-read, read-only
+transaction when it owns the request transaction. Its recorded property,
+household, family and resident labels then come from one database snapshot and
+the response reports `snapshot_consistent: true`. If called inside an existing
+transaction, it preserves the caller's isolation and reports `false` because
+this service cannot strengthen an already started transaction. This is a
+recorded-label consistency guarantee, not an official boundary, geofence or
+atomic snapshot of separately requested dashboard endpoints.
+
+
 ## Portable isolated recovery acceptance (2026-12-10)
 
 The synthetic database recovery utility now locates PostgreSQL executables
