@@ -13,6 +13,24 @@ Production build/TypeScript, formatting, seven-width browser acceptance and PWA
 shell/cache checks passed. No backend contract change or physical/production
 acceptance; other terminal GIS work is preserved. See the handoff for commands.
 
+## GIS snapshot presentation (2026-12-10)
+
+Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage
+points**. The property dashboard's recorded registry breakdown now presents
+the backend's `snapshot_consistent` flag accurately. It distinguishes a shared
+snapshot within that breakdown from separately loaded dashboard sections and
+from geographic boundary classification. Both response states have focused
+component tests. No API, schema, GIS source or permission changed.
+Validation: focused property tests **19/19**; full frontend suite **434/434
+across 69 files** with one worker after raising the timeout only for two
+long profiling UI flows; TypeScript and production build passed; touched
+Prettier check passed. The first full run under a concurrent build timed out
+in the profiling presentation file; an isolated rerun passed 25/25, followed
+by the passing full suite. The Edge property browser check failed twice before
+page load because DevTools `Page.enable` timed out. That browser mode is not
+accepted for this increment; earlier browser results are historical.
+
+
 ## Housing metadata editor (2026-12-10)
 
 Completion stays **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.

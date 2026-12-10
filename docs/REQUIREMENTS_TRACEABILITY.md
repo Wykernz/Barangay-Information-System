@@ -10,6 +10,18 @@ filters/pagination and link restrictions: 13 passed. Server projection, permissi
 private metadata and export contracts remain unchanged. See AUDIT_FRONTEND_HANDOFF.md
 for production-browser evidence. Completion remains 78.75%, change zero.
 
+## 2026-12-10 GIS snapshot presentation
+
+GIS-006 and ANA-001/003: `frontend/src/features/gis/PropertyExplorer.tsx`
+describes the protected breakdown's actual `snapshot_consistent` value and
+scope. Component tests cover true and false responses. This completes the
+presentation of the existing database contract, while cross-endpoint
+atomicity and official spatial metrics remain open. Score unchanged at 78.75%.
+Focused property tests 19/19 and full frontend tests 434/434 passed; the
+production build passed. The Edge property browser check timed out during
+`Page.enable` before loading the dashboard and remains unverified in this run.
+
+
 ## 2026-12-10 housing metadata editor
 
 PRO-004/005 and GIS-003, NFR-SEC-001/NFR-ACC-001: edit existing physical housing

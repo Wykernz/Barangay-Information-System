@@ -1381,12 +1381,17 @@ export default function PropertyExplorer() {
                 <p className="muted">
                   Counts use each record's stored classification or purok label,
                   including Not recorded. They do not classify boundaries or
-                  share one database snapshot. Property counts include all
+                  assign geographic membership. Property counts include all
                   housing units; household and family counts use active records,
                   and resident counts exclude archived profiles.
                 </p>
                 {registryBreakdown ? (
                   <>
+                    <p className="muted">
+                      {registryBreakdown.snapshot_consistent
+                        ? "These breakdown counts share one database snapshot. Other dashboard sections are loaded separately."
+                        : "These breakdown counts were read separately and may reflect changes made during loading."}
+                    </p>
                     <CountBreakdown
                       title="Property classifications"
                       rows={registryBreakdown.property_types}

@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PropertyExplorer from "./PropertyExplorer";
+import { loadRegistryBreakdown } from "./dashboard";
 import {
   loadCurrentPropertyLocation,
   loadPropertyData,
@@ -27,6 +28,7 @@ vi.mock("./properties", async (original) => ({
   savePropertyLocation: vi.fn(),
   verifyPropertyLocation: vi.fn(),
 }));
+vi.mock("./dashboard", () => ({ loadRegistryBreakdown: vi.fn() }));
 vi.mock("./GeographicMap", () => ({
   default: ({
     onTileError,
@@ -82,6 +84,15 @@ const fixture = (): PropertyData => ({
   locationError: false,
 });
 beforeEach(() => {
+  vi.mocked(loadRegistryBreakdown).mockResolvedValue({
+    generated_at: "2026-12-10T00:00:00Z",
+    snapshot_consistent: true,
+    property_types: {},
+    property_puroks: {},
+    household_puroks: {},
+    family_puroks: {},
+    resident_puroks: {},
+  });
   vi.mocked(loadPropertyData).mockResolvedValue(fixture());
   vi.mocked(loadServerPropertySummary).mockResolvedValue({
     total: 2,
@@ -108,6 +119,39 @@ function page() {
     </MemoryRouter>,
   );
 }
+test("recorded breakdown explains its snapshot scope", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  page();
+  expect(
+    await screen.findByText(
+      /These breakdown counts share one database snapshot/,
+    ),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/Other dashboard sections are loaded separately/),
+  ).toBeTruthy();
+});
+
+test("recorded breakdown labels a caller-owned transaction as separate reads", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadRegistryBreakdown).mockResolvedValue({
+    generated_at: "2026-12-10T00:00:00Z",
+    snapshot_consistent: false,
+    property_types: {},
+    property_puroks: {},
+    household_puroks: {},
+    family_puroks: {},
+    resident_puroks: {},
+  });
+  page();
+  expect(
+    await screen.findByText(/These breakdown counts were read separately/),
+  ).toBeTruthy();
+});
 test("unlinked physical properties remain selectable and disabled GIS is unknown", async () => {
   page();
   fireEvent.click(
