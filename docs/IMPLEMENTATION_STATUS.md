@@ -1,5 +1,20 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Housing metadata editor (2026-12-10)
+
+Completion stays **78.75% (31.5/40), previous 78.75%, change 0 percentage points**.
+The saved housing profile now edits existing label, house number, address and
+property-type fields through changed-field PATCH. Unknown property choices stay
+unchanged; CSRF/PATCH cancellation and retained error drafts are tested. Metadata
+and purok saves serialize locally. Failed occupancy reads show Unavailable while
+permitted property details remain usable. The affected 20 tests / three files
+passed in 18.33s after an initial existing move-test timeout passed in isolation.
+TypeScript/build/format checks passed. Expanded responsive checks identified and
+corrected a 320px legacy detail-layout issue; all seven widths and the production
+PWA shell/cache check passed on the final build. See
+[HOUSING_EDITOR_HANDOFF.md](HOUSING_EDITOR_HANDOFF.md) for final browser evidence.
+No backend/schema/status/location policy changes or production/mobile acceptance.
+
 ## GIS recorded breakdown snapshot (2026-12-10)
 
 Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage

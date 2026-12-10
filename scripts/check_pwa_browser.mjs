@@ -162,6 +162,8 @@ const server = createServer(async (request, response) => {
               }
             : path === "/api/v1/overview/"
               ? syntheticOverview
+              : path === "/api/v1/housing-units/00000000-0000-4000-8000-000000000004/"
+                ? { id: "00000000-0000-4000-8000-000000000004", reference: "HU-SYNTHETIC", label: "Synthetic house", house_number: "S-4", address_text: "Synthetic test address", purok_sitio: "", property_type: "RENTAL_PROPERTY", is_active: true }
               : path === "/api/v1/gis/config/"
                 ? {
                     center: [0, 0],
@@ -871,6 +873,7 @@ try {
         "/households",
         "/families",
         "/housing",
+        "/housing/00000000-0000-4000-8000-000000000004",
         "/reports",
         "/settings",
         "/forms",
@@ -889,6 +892,16 @@ try {
         await evaluate(
           "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))",
         );
+        if (path.startsWith("/housing/")) {
+          await eventually(() => evaluate("[...document.querySelectorAll('button')].some(button => button.textContent === 'Edit housing details')"), "saved housing editor available");
+          await evaluate("[...document.querySelectorAll('button')].find(button => button.textContent === 'Edit housing details').click()");
+          await eventually(() => evaluate("!!document.querySelector('.housing-details-editor textarea')"), "saved housing editor open");
+          assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.housing-details-editor input, .housing-details-editor select, .housing-details-editor textarea')).filter(el => { const bounds = el.getBoundingClientRect(); return bounds.left < -1 || bounds.right > ${width} + 1; }).map(el => el.tagName)`), [], "housing editor controls fit viewport");
+          if (width === 390) {
+            const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+            await writeFile(resolve(root, ".local/housing-editor-390.png"), Buffer.from(shot.data, "base64"));
+          }
+        }
         if (path === "/families")
           await eventually(
             () =>

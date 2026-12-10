@@ -11,17 +11,8 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import { householdMapUrl, householdUrl, type MapHousehold } from "../gis/api";
 import { propertyMapUrl, PROPERTY_TYPES } from "../gis/properties";
-
-type HousingUnit = {
-  id: string;
-  reference: string;
-  label: string;
-  house_number: string;
-  address_text: string;
-  purok_sitio?: string;
-  property_type?: string;
-  is_active: boolean;
-};
+import type { HousingUnit } from "./types";
+import HousingDetailsEditor from "./HousingDetailsEditor";
 type Page<T> = {
   count: number;
   results: T[];
@@ -492,9 +483,11 @@ export function HousingUnitDetail() {
   const [error, setError] = useState("");
   const [purok, setPurok] = useState("");
   const [savingPurok, setSavingPurok] = useState(false);
+  const [savingMetadata, setSavingMetadata] = useState(false);
   const [purokError, setPurokError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [relationshipWarning, setRelationshipWarning] = useState("");
+  const [occupancyUnavailable, setOccupancyUnavailable] = useState(false);
   const detailGeneration = useRef(0);
   const detailMutation = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -506,7 +499,9 @@ export function HousingUnitDetail() {
     setOccupancies([]);
     setHouseholds([]);
     setRelationshipWarning("");
+    setOccupancyUnavailable(false);
     setSavingPurok(false);
+    setSavingMetadata(false);
     setPurokError("");
     setError("");
     Promise.all([
@@ -517,7 +512,10 @@ export function HousingUnitDetail() {
         "household-occupancies/",
         { housing_unit: id },
         controller.signal,
-      ),
+      ).catch(() => {
+        if (active) setOccupancyUnavailable(true);
+        return [];
+      }),
       allPages<HouseholdLink>("households/", {}, controller.signal).catch(
         () => {
           if (active)
@@ -655,10 +653,20 @@ export function HousingUnitDetail() {
                 </dd>
               </div>
             </dl>
+            <HousingDetailsEditor
+              key={unit.id}
+              unit={unit}
+              disabled={savingPurok}
+              onPendingChange={setSavingMetadata}
+              onSaved={(saved) => {
+                setUnit(saved);
+                setPurok(saved.purok_sitio || "");
+              }}
+            />
             <form
               onSubmit={async (event) => {
                 event.preventDefault();
-                if (savingPurok) return;
+                if (savingPurok || savingMetadata) return;
                 const generation = detailGeneration.current;
                 const controller = new AbortController();
                 detailMutation.current = controller;
@@ -691,11 +699,12 @@ export function HousingUnitDetail() {
                 Update recorded purok{" "}
                 <input
                   maxLength={150}
+                  disabled={savingMetadata || savingPurok}
                   value={purok}
                   onChange={(event) => setPurok(event.target.value)}
                 />
               </label>
-              <button type="submit" disabled={savingPurok}>
+              <button type="submit" disabled={savingPurok || savingMetadata}>
                 Save recorded purok
               </button>
               {purokError && <p role="alert">{purokError}</p>}
@@ -704,9 +713,27 @@ export function HousingUnitDetail() {
           <section className="panel housing-detail-card housing-occupancy-card">
             <h2>
               <Building2 size={19} /> Current household occupancy{" "}
-              <span>{current.length}</span>
+              <span>
+                {occupancyUnavailable ? "Unavailable" : current.length}
+              </span>
             </h2>
-            {!current.length ? (
+            {occupancyUnavailable ? (
+              <div role="status">
+                <p>
+                  Household occupancy could not be loaded. Housing details
+                  remain available; no vacancy or household count has been
+                  inferred.
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={savingMetadata || savingPurok}
+                  onClick={() => setRefresh((value) => value + 1)}
+                >
+                  Retry occupancy details
+                </button>
+              </div>
+            ) : !current.length ? (
               <p>No effective household occupancy is recorded for this unit.</p>
             ) : (
               <div className="housing-linked-list">

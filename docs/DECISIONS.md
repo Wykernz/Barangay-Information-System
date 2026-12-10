@@ -1,5 +1,12 @@
 ## Accelerated frontend continuation (2026-12-09)
 
+2026-12-10 housing detail editing: expose the existing protected PATCH fields
+label, house_number, address_text and property_type. Preserve unknown property
+values unless staff explicitly selects an existing supported choice. Submit only
+changed fields; keep identity, status, occupants and location revisions separate.
+No schema, endpoint or permission change. Existing metadata PATCH has no revision
+token: same-field concurrent updates remain last-write-wins, not conflict-proof.
+
 Deadline frontend refinement: reuse existing registry APIs, property-type choices,
 family ownership/effective dates and explicit offline synchronization. Add refresh,
 retry and cancellation guards; do not replace server records with samples or

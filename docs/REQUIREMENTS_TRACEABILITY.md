@@ -1,5 +1,17 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-10 housing metadata editor
+
+PRO-004/005 and GIS-003, NFR-SEC-001/NFR-ACC-001: edit existing physical housing
+metadata using only changed supported fields, preserving identities and relation/
+location workflows. Unknown property types are not inferred. Tests cover CSRF,
+permission denial, cancellation, retained drafts, unknown values, successful
+profile updates and partial occupancy-read access. Affected frontend regression:
+20 tests / three files passed. TypeScript and production build passed. Expanded
+production-browser detail/editor coverage and limitations are recorded in
+HOUSING_EDITOR_HANDOFF.md. No backend API/schema change or production acceptance;
+overall completion unchanged at 78.75% (31.5/40).
+
 ## 2026-12-10 GIS recorded breakdown snapshot
 
 GIS-006 and ANA-001/003: `backend/gis/dashboard.py` uses a read-only

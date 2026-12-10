@@ -312,3 +312,106 @@ test("housing directory failure exposes retry and never presents a false empty s
   await screen.findByText("No housing units recorded");
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+test("saved housing metadata updates the profile and serializes with purok edits", async () => {
+  const unit = {
+    id: "synthetic-editor-unit",
+    reference: "HU-SYNTHETIC",
+    label: "Synthetic original property",
+    house_number: "S-1",
+    address_text: "",
+    purok_sitio: "",
+    property_type: "PRIVATE_HOME",
+    is_active: true,
+  };
+  vi.mocked(api.get).mockImplementation(async (url) => ({
+    data:
+      url === `housing-units/${unit.id}/` ? unit : { results: [], next: null },
+  }));
+  let resolve!: (response: { data: typeof unit }) => void;
+  vi.mocked(api.patch).mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  render(
+    <MemoryRouter initialEntries={[`/housing/${unit.id}`]}>
+      <Routes>
+        <Route path="/housing/:id" element={<HousingUnitDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Edit housing details" }),
+  );
+  fireEvent.change(screen.getByLabelText("Housing unit label"), {
+    target: { value: "Synthetic corrected property" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save housing details" }));
+  await waitFor(() =>
+    expect(api.patch).toHaveBeenCalledWith(
+      `housing-units/${unit.id}/`,
+      { label: "Synthetic corrected property" },
+      { signal: expect.any(AbortSignal) },
+    ),
+  );
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Save recorded purok",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  await act(async () =>
+    resolve({ data: { ...unit, label: "Synthetic corrected property" } }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Synthetic corrected property" }),
+  ).toBeTruthy();
+  expect(screen.getByText(unit.reference)).toBeTruthy();
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Save recorded purok",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(false);
+});
+
+test("denied occupancy access does not block housing details or imply an empty property", async () => {
+  const unit = {
+    id: "synthetic-view-unit",
+    reference: "HU-SYNTHETIC",
+    label: "Synthetic restricted relationship property",
+    is_active: true,
+  };
+  vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url === "household-occupancies/")
+      throw new Error("synthetic permission denial");
+    return {
+      data:
+        url === `housing-units/${unit.id}/`
+          ? unit
+          : { results: [], next: null },
+    };
+  });
+  render(
+    <MemoryRouter initialEntries={[`/housing/${unit.id}`]}>
+      <Routes>
+        <Route path="/housing/:id" element={<HousingUnitDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("heading", { name: unit.label })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Edit housing details" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/no vacancy or household count has been inferred/),
+  ).toBeTruthy();
+  expect(
+    screen.queryByText(
+      "No effective household occupancy is recorded for this unit.",
+    ),
+  ).toBeNull();
+});
