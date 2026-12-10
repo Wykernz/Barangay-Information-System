@@ -33,6 +33,15 @@ browser checks found and corrected narrow-screen forms layout; see
 browser results and the demo sequence. Physical mobile, trusted HTTPS, official
 GIS and production acceptance are not promoted. Backend-terminal commits preserved.
 
+Startup follow-up (2026-12-10): defer staff Workspace loading until the session
+selects it. Twelve access/session tests and production build/TypeScript passed.
+Initial JS decreases from 595.13 kB to 409.92 kB (about 31%); no chunk exceeds
+500 kB and the existing size advisory is removed. Existing PWA allowlists include
+the emitted lazy code/CSS. Completion remains 78.75%, change zero; this is not
+physical-device or production acceptance. All five production-browser modes
+passed again after the split, including encrypted offline reopening/queue and
+direct mobile field entry. See the handoff for commands and browser evidence.
+
 ## Synthetic media recovery hardening (2026-12-09)
 
 Completion remains **78.75% (31.5/40), previous 78.75%, change 0 percentage

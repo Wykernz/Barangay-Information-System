@@ -54,7 +54,8 @@ Results: TypeScript passed; full frontend **405 tests / 67 files passed** in
 These are **409 distinct frontend cases across separate runs**, not 409 cases in
 one full-suite execution. Production builds and TypeScript checking passed,
 including after the relationship-availability and printable-form layout fixes.
-Main JS chunk: 595.13 kB (180.90 kB gzip); Vite's existing >500 kB advisory remains.
+At this integration checkpoint the main JS chunk was 595.13 kB (180.90 kB gzip).
+The subsequent startup-loading refinement below removes that size advisory.
 Only changed frontend files were formatted using the installed Prettier tool.
 There is no configured lint or test:e2e package script.
 
@@ -128,3 +129,35 @@ Official boundaries, geographic tolerance policy and production/privacy approval
 remain unresolved. Overall tracker completion stays **78.75% (31.5/40)**,
 previous **78.75%**, change **0 percentage points**. Functional frontend regression
 is evidence of implementation, not physical or production acceptance.
+
+## Startup loading refinement — 2026-12-10
+
+`App` defers the main staff Workspace import until the session permits that
+workspace, showing an accessible loading state during the import. Healthcare
+and dedicated field routing, account keys, server permissions and offline vault
+behavior are unchanged. This is a download optimization, not an authorization
+boundary. The production shell generator already includes all emitted JS/CSS
+chunks, including the deferred workspace, in its public-code cache allowlist.
+
+Executed from `frontend`:
+
+```powershell
+npm.cmd test -- src/App.access.test.tsx --maxWorkers=1
+npm.cmd run build
+npx.cmd prettier --check src/App.tsx
+```
+
+All 12 access/session tests passed in 5.31 seconds. TypeScript and production
+build passed (12.76 seconds). Initial JS decreased from 595.13 kB to **409.92 kB**,
+about **31% smaller** (gzip 131.62 kB); the deferred workspace is 160.35 kB.
+Initial CSS is 32.80 kB, with 40.56 kB deferred workspace CSS. No emitted chunk
+exceeds 500 kB, and the previous Vite chunk advisory is gone. This measures build
+output, not physical-phone startup latency. Overall completion remains 78.75%,
+change zero. No backend files or runtime services were changed.
+
+All five existing production-browser modes passed again after this change:
+shell/installability/cache update, encrypted offline records and queue/expiry,
+dedicated mobile field entry, property GIS and responsive staff routes. This
+confirms the emitted lazy code/CSS remain available in the prepared public shell.
+Tests use synthetic APIs and isolated desktop profiles, not live staff records
+or physical phones. Prettier and Git whitespace checks also passed.

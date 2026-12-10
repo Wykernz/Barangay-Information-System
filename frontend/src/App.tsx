@@ -8,7 +8,6 @@ import {
   type FormEvent,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Workspace from "./Workspace";
 import HealthWorkspace from "./HealthWorkspace";
 import { api, cancelStaffRequests, getSession, signIn } from "./api";
 import { clearOfflineSnapshot, offlineSnapshotInfo } from "./pwa/offlineVault";
@@ -18,6 +17,7 @@ import { OfflineRecords } from "./pwa/OfflineRecords";
 const MobileFieldWorkspace = lazy(
   () => import("./features/field/MobileFieldWorkspace"),
 );
+const Workspace = lazy(() => import("./Workspace"));
 
 function Login() {
   const queryClient = useQueryClient();
@@ -285,11 +285,19 @@ export default function App() {
       <button onClick={() => void logout()}>Sign out</button>
     </main>
   ) : (
-    <Workspace
-      key={session.data.username}
-      username={session.data.display_name || session.data.username}
-      logout={() => void logout()}
-      logoutError={logoutError}
-    />
+    <Suspense
+      fallback={
+        <main className="status" role="status">
+          Opening staff workspace...
+        </main>
+      }
+    >
+      <Workspace
+        key={session.data.username}
+        username={session.data.display_name || session.data.username}
+        logout={() => void logout()}
+        logoutError={logoutError}
+      />
+    </Suspense>
   );
 }
