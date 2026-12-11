@@ -34,6 +34,47 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "geolocation");
 });
 
+test("metadata loading does not claim that storage is empty", () => {
+  vi.mocked(offlineSnapshotInfo).mockReturnValue(new Promise(() => {}));
+  render(<OfflineRecords field />);
+  expect(
+    screen.queryByText("No current offline copy is available."),
+  ).toBeNull();
+  expect(screen.getByText("Checking prepared offline copy...")).toBeTruthy();
+});
+
+test("an older metadata read cannot hide a newly prepared copy", async () => {
+  let finish!: (value: null) => void;
+  vi.mocked(offlineSnapshotInfo)
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    )
+    .mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 100000,
+    });
+  render(<OfflineRecords field />);
+  act(() => announceLifecycleChange("offline-copy"));
+  await screen.findByLabelText("Offline app PIN");
+  await act(async () => finish(null));
+  expect(screen.getByLabelText("Offline app PIN")).toBeTruthy();
+});
+
+test("foreground return retries metadata after a temporary storage failure", async () => {
+  vi.mocked(offlineSnapshotInfo)
+    .mockRejectedValueOnce(new Error("temporary"))
+    .mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 100000,
+    });
+  render(<OfflineRecords field />);
+  await screen.findByText("Offline storage is unavailable.");
+  fireEvent(document, new Event("visibilitychange"));
+  expect(await screen.findByLabelText("Offline app PIN")).toBeTruthy();
+});
+
 test("one offline device reading is only an unsaved draft until staff queues it", async () => {
   vi.mocked(offlineSnapshotInfo).mockResolvedValue({
     owner: "synthetic-staff",

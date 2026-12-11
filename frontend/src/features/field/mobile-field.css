@@ -395,6 +395,15 @@
   border-radius: 10px;
   display: grid;
   gap: 7px;
+  max-height: calc(100dvh - 140px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.mobile-field .mobile-menu button {
+  background: #106d5c;
+  color: #fff;
+}
+.mobile-field .mobile-menu .pwa-status {
+  margin: 0;
 }
 .mobile-menu a {
   min-height: 44px;
@@ -536,6 +545,9 @@
 }
 .field-attribution {
   bottom: 10px;
+}
+.mobile-field .leaflet-bottom.leaflet-right {
+  bottom: 12px;
 }
 .field-boundary-provenance {
   font-size: 11px;

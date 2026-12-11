@@ -40,6 +40,7 @@ import {
 } from "../../pwa/offlineVault";
 import { checkServer, type Connection } from "../../pwa/connection";
 import { LocationSync } from "./FieldWorkspace";
+import { ApplicationStatus } from "../../pwa/PwaStatus";
 import type { MapConfiguration, MapHousehold } from "../gis/api";
 import "../gis/properties.css";
 import "./mobile-field.css";
@@ -72,6 +73,7 @@ export default function MobileFieldWorkspace({
   const [menu, setMenu] = useState(false);
   const [locked, setLocked] = useState(false);
   const [connection, setConnection] = useState<Connection>("checking");
+  const checkConnection = useRef<() => void>(() => {});
   useEffect(() => {
     let controller: AbortController | undefined;
     let alive = true;
@@ -86,6 +88,7 @@ export default function MobileFieldWorkspace({
         if (alive && current === controller) setConnection(value);
       });
     };
+    checkConnection.current = probe;
     const visibility = () => {
       if (document.hidden) {
         setLocked(true);
@@ -102,6 +105,7 @@ export default function MobileFieldWorkspace({
     window.addEventListener("offline", probe);
     return () => {
       alive = false;
+      checkConnection.current = () => {};
       controller?.abort();
       clearInterval(interval);
       document.removeEventListener("visibilitychange", visibility);
@@ -137,6 +141,10 @@ export default function MobileFieldWorkspace({
       </header>
       {menu && (
         <nav className="mobile-menu" aria-label="Field menu">
+          <ApplicationStatus
+            fieldConnection={connection}
+            onCheck={() => checkConnection.current()}
+          />
           <Link to="/gis/properties">Full property workspace</Link>
           <Link to="/field">Prepare offline copy & app status</Link>
           <button

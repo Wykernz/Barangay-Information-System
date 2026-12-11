@@ -1,3 +1,32 @@
+## Offline remediation integration preparation (2026-12-11)
+
+The owner authorizes checkpointing the remaining eleven-file remediation under
+`C:\Users\ASUS\BIMS-Backups`, fresh frontend and disposable native regression,
+reviewed commits, isolated integration/rehearsal, a normal fork push and a new
+pull request targeting official uppercase `Main`. Stop before merging the PR.
+This supersedes the earlier no-commit/no-publication restriction for this
+increment only. Preserve both recovery stashes, all historical branches and the
+Debian reference mirror. Keep `renz` separate; do not apply recovery stashes.
+No operational migrations, database/service changes, force push or redesign.
+
+## Offline diagnosis maintenance (2026-12-10)
+
+User authorizes unattended diagnosis and reversible corrections within existing
+offline/GIS scope, with no commits, pushes, publication, service restarts,
+operational migrations or operator browser-storage removal. Preserve existing
+cryptography, owner reconciliation, authorization, history and explicit sync.
+Separate metadata checking, confirmed absence and storage errors; retry metadata
+without creating or decrypting a copy. Superseded responses cannot replace newer
+metadata. Field App status uses the existing workspace readiness probe and lives
+inside its menu, retaining direct-entry production shell registration.
+
+Unresolved: the historical zero-record inspection and 3–37 second readiness
+durations have no captured causal trace. Do not assume network loss deleted
+storage or that browser duration equals backend processing time. Origin/build
+differences and physical-device behavior need operator-environment evidence;
+official boundary, tolerance and production decisions remain unchanged. Evidence:
+[OFFLINE_DIAGNOSIS_2026-12-10.md](OFFLINE_DIAGNOSIS_2026-12-10.md).
+
 ## Accelerated frontend continuation (2026-12-09)
 
 2026-12-10 consolidation: use the Windows checkout and Windows Git as primary;
