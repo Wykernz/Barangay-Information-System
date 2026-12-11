@@ -591,14 +591,13 @@ export default function PropertyExplorer() {
     ["Location records needing review", summary.review],
   ];
   return (
-    <div className="property-explorer">
-      <Link className="mobile-field-entry" to="/field/map">
-        Open dedicated field map
-      </Link>
+    <div
+      className={`property-explorer${selected ? " has-selection" : ""}${selectedId && !selected ? " has-requested-selection" : ""}${clusterIds.length ? " has-marker-group" : ""}`}
+    >
       <header className="gis-command-header">
         <div>
           <p className="eyebrow">BARANGAY PAYAHAN / GEOGRAPHIC INFORMATION</p>
-          <h1>Property workspace</h1>
+          <h1>Property map</h1>
           <span className="muted">Calbayog City, Samar</span>
         </div>
         <div className="gis-header-actions">
@@ -613,8 +612,8 @@ export default function PropertyExplorer() {
           >
             Refresh properties
           </button>
-          <Link to="/field" className="gis-action-link">
-            Field workspace
+          <Link to="/field/map" className="gis-action-link">
+            Fieldwork map
           </Link>
           <Link to="/gis">Household map</Link>
         </div>
@@ -673,73 +672,78 @@ export default function PropertyExplorer() {
                   placeholder="Reference, label, house number or linked household"
                 />
               </label>
-              <label>
-                Property status
-                <select
-                  value={filters.status}
-                  onChange={(e) =>
-                    setFilters({ ...filters, status: e.target.value })
-                  }
-                >
-                  <option value="all">All statuses</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </label>
-              <label>
-                Property classification
-                <select
-                  value={filters.type}
-                  onChange={(e) =>
-                    setFilters({ ...filters, type: e.target.value })
-                  }
-                >
-                  <option value="all">All classifications</option>
-                  {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Location status
-                <select
-                  value={filters.location}
-                  onChange={(e) =>
-                    setFilters({ ...filters, location: e.target.value })
-                  }
-                >
-                  {[
-                    "all",
-                    "mapped",
-                    "unmapped",
-                    "verified",
-                    "unverified",
-                    "rejected",
-                    "conflict",
-                    "invalid",
-                    "unknown",
-                  ].map((value) => (
-                    <option key={value} value={value}>
-                      {value === "all" ? "All locations" : value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Household links
-                <select
-                  value={filters.linked}
-                  onChange={(e) =>
-                    setFilters({ ...filters, linked: e.target.value })
-                  }
-                >
-                  <option value="all">All properties</option>
-                  <option value="linked">With household links</option>
-                  <option value="unlinked">Without household links</option>
-                </select>
-              </label>
+              <details className="gis-extra-filters">
+                <summary>More filters</summary>
+                <div className="gis-extra-filter-grid">
+                  <label>
+                    Property status
+                    <select
+                      value={filters.status}
+                      onChange={(e) =>
+                        setFilters({ ...filters, status: e.target.value })
+                      }
+                    >
+                      <option value="all">All statuses</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                  </label>
+                  <label>
+                    Property classification
+                    <select
+                      value={filters.type}
+                      onChange={(e) =>
+                        setFilters({ ...filters, type: e.target.value })
+                      }
+                    >
+                      <option value="all">All classifications</option>
+                      {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Location status
+                    <select
+                      value={filters.location}
+                      onChange={(e) =>
+                        setFilters({ ...filters, location: e.target.value })
+                      }
+                    >
+                      {[
+                        "all",
+                        "mapped",
+                        "unmapped",
+                        "verified",
+                        "unverified",
+                        "rejected",
+                        "conflict",
+                        "invalid",
+                        "unknown",
+                      ].map((value) => (
+                        <option key={value} value={value}>
+                          {value === "all" ? "All locations" : value}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Household links
+                    <select
+                      value={filters.linked}
+                      onChange={(e) =>
+                        setFilters({ ...filters, linked: e.target.value })
+                      }
+                    >
+                      <option value="all">All properties</option>
+                      <option value="linked">With household links</option>
+                      <option value="unlinked">Without household links</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
             </section>
             <div ref={container} className="property-map-workspace">
               <div className="toolbar property-map-toolbar">
@@ -918,8 +922,8 @@ export default function PropertyExplorer() {
                           aria-pressed={p.id === selectedId}
                           aria-label={`${p.reference} ${p.label}`}
                         >
-                          <strong>{p.reference}</strong>
-                          <span>{p.label}</span>
+                          <strong>{p.label || p.reference}</strong>
+                          <span>{p.reference}</span>
                         </button>
                         <span>
                           {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
@@ -994,155 +998,189 @@ export default function PropertyExplorer() {
                           ) : (
                             <div>
                               <p>
-                                Click the map or drag the proposed point. Review
-                                the coordinates and source before saving. The
-                                displayed boundary is not a jurisdiction check.
+                                Set the house location using the map, GPS or
+                                known coordinates. Review the proposed point and
+                                source before saving. The displayed boundary is
+                                not a jurisdiction check.
                               </p>
-                              <GeographicValidationStatus pending />
-                              <p>Collection method: {collectionMethod}</p>
-                              <p>
-                                Proposed coordinates:{" "}
-                                {draft
-                                  ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
-                                  : "Choose a point on the map"}
-                              </p>
-                              <p>
-                                Place the pin at the house, or enter its known
-                                WGS84 coordinates and preview the point before
-                                saving.
-                              </p>
-                              <label>
-                                House latitude
-                                <input
-                                  type="number"
-                                  min="-90"
-                                  max="90"
-                                  step="any"
-                                  value={latitudeInput}
-                                  onChange={(event) =>
-                                    setLatitudeInput(event.target.value)
-                                  }
-                                />
-                              </label>
-                              <label>
-                                House longitude
-                                <input
-                                  type="number"
-                                  min="-180"
-                                  max="180"
-                                  step="any"
-                                  value={longitudeInput}
-                                  onChange={(event) =>
-                                    setLongitudeInput(event.target.value)
-                                  }
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                className="secondary"
-                                onClick={previewCoordinates}
-                                disabled={saving}
-                              >
-                                Preview typed coordinates
-                              </button>
-                              {coordinateError && (
-                                <p role="alert">{coordinateError}</p>
-                              )}
-                              <button
-                                type="button"
-                                className="secondary"
-                                disabled={saving}
-                                onClick={useDevicePosition}
-                              >
-                                Propose device position
-                              </button>
-                              {gpsStatus && <p role="status">{gpsStatus}</p>}
-                              <label>
-                                Location source
-                                <input
-                                  value={source}
-                                  onChange={(event) =>
-                                    setSource(event.target.value)
-                                  }
-                                  maxLength={200}
-                                />
-                              </label>
-                              <label>
-                                Accuracy in meters (optional)
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="0.01"
-                                  value={accuracy}
-                                  onChange={(event) =>
-                                    setAccuracy(event.target.value)
-                                  }
-                                />
-                              </label>
-                              <div className="toolbar">
-                                <button
-                                  disabled={
-                                    !draftMatchesInput ||
-                                    !source.trim() ||
-                                    saving ||
-                                    Boolean(conflictReview)
-                                  }
-                                  onClick={() => void saveLocation()}
-                                >
-                                  Save unverified location
-                                </button>
-                                <label>
-                                  Offline app PIN
-                                  <input
-                                    type="password"
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    value={queuePin}
-                                    onChange={(event) =>
-                                      setQueuePin(event.target.value)
-                                    }
-                                    minLength={8}
-                                    maxLength={16}
-                                  />
-                                </label>
+
+                              <section className="gis-capture-step">
+                                <h3>1. Set the house location</h3>
+                                <p>
+                                  Stand at the house to use GPS, or select its
+                                  position directly on the map.
+                                </p>
                                 <button
                                   type="button"
                                   className="secondary"
-                                  disabled={
-                                    !draftMatchesInput ||
-                                    !source.trim() ||
-                                    queuePin.length < 8 ||
-                                    saving ||
-                                    Boolean(conflictReview)
-                                  }
-                                  onClick={() => void saveForUpload()}
-                                >
-                                  Queue encrypted location
-                                </button>
-                                <button
-                                  className="secondary"
                                   disabled={saving}
-                                  onClick={() => {
-                                    positionRequest.current++;
-                                    if (conflictReview)
-                                      setRefresh((value) => value + 1);
-                                    setConflictReview(null);
-                                    setVerificationConflictRevision(null);
-                                    setSaveError("");
-                                    setGpsStatus("");
-                                    setEditing(false);
-                                    setDraft(null);
-                                    setSource("");
-                                    setAccuracy("");
-                                    setCollectionMethod("Staff map selection");
-                                    setLatitudeInput("");
-                                    setLongitudeInput("");
-                                    setCoordinateError("");
-                                  }}
+                                  onClick={useDevicePosition}
                                 >
-                                  Cancel
+                                  Propose device position
                                 </button>
-                              </div>
+                                {gpsStatus && <p role="status">{gpsStatus}</p>}
+                                <p className="gis-capture-hint">
+                                  To place a pin manually, click the house
+                                  position on the map.
+                                </p>
+                                <details className="gis-coordinate-entry" open>
+                                  <summary>Enter known coordinates</summary>
+
+                                  <label>
+                                    House latitude
+                                    <input
+                                      type="number"
+                                      min="-90"
+                                      max="90"
+                                      step="any"
+                                      value={latitudeInput}
+                                      onChange={(event) =>
+                                        setLatitudeInput(event.target.value)
+                                      }
+                                    />
+                                  </label>
+                                  <label>
+                                    House longitude
+                                    <input
+                                      type="number"
+                                      min="-180"
+                                      max="180"
+                                      step="any"
+                                      value={longitudeInput}
+                                      onChange={(event) =>
+                                        setLongitudeInput(event.target.value)
+                                      }
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={previewCoordinates}
+                                    disabled={saving}
+                                  >
+                                    Preview typed coordinates
+                                  </button>
+                                  {coordinateError && (
+                                    <p role="alert">{coordinateError}</p>
+                                  )}
+                                </details>
+                              </section>
+
+                              <section className="gis-capture-step">
+                                <h3>2. Review the location</h3>
+                                <GeographicValidationStatus pending />
+                                <p>Collection method: {collectionMethod}</p>
+                                <p>
+                                  Proposed coordinates:{" "}
+                                  {draft
+                                    ? `${draft.latitude.toFixed(6)}, ${draft.longitude.toFixed(6)}`
+                                    : "Choose a point on the map"}
+                                </p>
+                                <label>
+                                  Location source
+                                  <input
+                                    value={source}
+                                    onChange={(event) =>
+                                      setSource(event.target.value)
+                                    }
+                                    maxLength={200}
+                                  />
+                                </label>
+                                <label>
+                                  Accuracy in meters (optional)
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={accuracy}
+                                    onChange={(event) =>
+                                      setAccuracy(event.target.value)
+                                    }
+                                  />
+                                </label>
+                              </section>
+                              <section className="gis-capture-step">
+                                <h3>3. Save the location</h3>
+                                <p>
+                                  Save directly to the server when connected.
+                                  New locations require separate verification.
+                                </p>
+                                <div className="toolbar gis-capture-actions">
+                                  <button
+                                    disabled={
+                                      !draftMatchesInput ||
+                                      !source.trim() ||
+                                      saving ||
+                                      Boolean(conflictReview)
+                                    }
+                                    onClick={() => void saveLocation()}
+                                  >
+                                    Save unverified location
+                                  </button>
+
+                                  <details className="gis-offline-save" open>
+                                    <summary>Save offline instead</summary>
+                                    <p>
+                                      Keep an encrypted copy on this device for
+                                      upload later.
+                                    </p>
+                                    <label>
+                                      Offline app PIN
+                                      <input
+                                        type="password"
+                                        inputMode="numeric"
+                                        autoComplete="new-password"
+                                        value={queuePin}
+                                        onChange={(event) =>
+                                          setQueuePin(event.target.value)
+                                        }
+                                        minLength={8}
+                                        maxLength={16}
+                                      />
+                                    </label>
+                                    <button
+                                      type="button"
+                                      className="secondary"
+                                      disabled={
+                                        !draftMatchesInput ||
+                                        !source.trim() ||
+                                        queuePin.length < 8 ||
+                                        saving ||
+                                        Boolean(conflictReview)
+                                      }
+                                      onClick={() => void saveForUpload()}
+                                    >
+                                      Queue encrypted location
+                                    </button>
+                                  </details>
+                                  <button
+                                    className="secondary"
+                                    disabled={saving}
+                                    onClick={() => {
+                                      positionRequest.current++;
+                                      if (conflictReview)
+                                        setRefresh((value) => value + 1);
+                                      setConflictReview(null);
+                                      setVerificationConflictRevision(null);
+                                      setSaveError("");
+                                      setGpsStatus("");
+                                      setQueuePin("");
+                                      setEditing(false);
+                                      setDraft(null);
+                                      setSource("");
+                                      setAccuracy("");
+                                      setCollectionMethod(
+                                        "Staff map selection",
+                                      );
+                                      setLatitudeInput("");
+                                      setLongitudeInput("");
+                                      setCoordinateError("");
+                                    }}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </section>
                             </div>
                           )}
                           {selected.location?.verification_status ===

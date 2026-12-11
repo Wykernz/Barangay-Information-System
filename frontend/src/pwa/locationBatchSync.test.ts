@@ -18,9 +18,7 @@ const networkFailure = new Error("Network unavailable");
 function setup() {
   return {
     operations,
-    selectedIds: operations.map(
-      (operation) => operation.operation_id,
-    ),
+    selectedIds: operations.map((operation) => operation.operation_id),
     ensureActive: vi.fn(),
     upload: vi.fn(async (_operation) => {}),
     confirm: vi.fn(async (_operation) => {}),
@@ -36,12 +34,7 @@ describe("independent location synchronization", () => {
 
     const result = await synchronizeLocationBatch(options);
 
-    expect(result.uploaded).toEqual([
-      "a1",
-      "b1",
-      "b2",
-      "c1",
-    ]);
+    expect(result.uploaded).toEqual(["a1", "b1", "b2", "c1"]);
 
     expect(result.remaining).toEqual([]);
     expect(options.confirm).toHaveBeenCalledTimes(4);
@@ -63,9 +56,7 @@ describe("independent location synchronization", () => {
     expect(result.blocked).toEqual(["b2"]);
     expect(result.remaining).toEqual(["b1", "b2"]);
 
-    expect(options.upload).not.toHaveBeenCalledWith(
-      operations[2],
-    );
+    expect(options.upload).not.toHaveBeenCalledWith(operations[2]);
 
     expect(options.confirm).toHaveBeenCalledTimes(2);
   });
@@ -79,9 +70,7 @@ describe("independent location synchronization", () => {
       }
     });
 
-    await expect(
-      synchronizeLocationBatch(options),
-    ).rejects.toMatchObject({
+    await expect(synchronizeLocationBatch(options)).rejects.toMatchObject({
       result: {
         uploaded: ["a1"],
         remaining: ["b1", "b2", "c1"],
@@ -95,13 +84,11 @@ describe("independent location synchronization", () => {
   it("stops after a permission failure", async () => {
     const options = setup();
 
-    options.upload.mockRejectedValue(
-      new Error("Permission denied"),
-    );
+    options.upload.mockRejectedValue(new Error("Permission denied"));
 
-    await expect(
-      synchronizeLocationBatch(options),
-    ).rejects.toBeInstanceOf(BatchSyncInterrupted);
+    await expect(synchronizeLocationBatch(options)).rejects.toBeInstanceOf(
+      BatchSyncInterrupted,
+    );
 
     expect(options.upload).toHaveBeenCalledTimes(1);
     expect(options.confirm).not.toHaveBeenCalled();
@@ -114,9 +101,7 @@ describe("independent location synchronization", () => {
       new Error("Encrypted storage unavailable"),
     );
 
-    await expect(
-      synchronizeLocationBatch(options),
-    ).rejects.toMatchObject({
+    await expect(synchronizeLocationBatch(options)).rejects.toMatchObject({
       result: {
         uploaded: [],
         remaining: ["a1", "b1", "b2", "c1"],
@@ -134,9 +119,9 @@ describe("independent location synchronization", () => {
       throw new Error("Screen locked");
     });
 
-    await expect(
-      synchronizeLocationBatch(options),
-    ).rejects.toBeInstanceOf(BatchSyncInterrupted);
+    await expect(synchronizeLocationBatch(options)).rejects.toBeInstanceOf(
+      BatchSyncInterrupted,
+    );
 
     expect(options.upload).not.toHaveBeenCalled();
   });
@@ -156,9 +141,9 @@ describe("independent location synchronization", () => {
 
     options.selectedIds = ["missing-operation"];
 
-    await expect(
-      synchronizeLocationBatch(options),
-    ).rejects.toBeInstanceOf(BatchSyncInterrupted);
+    await expect(synchronizeLocationBatch(options)).rejects.toBeInstanceOf(
+      BatchSyncInterrupted,
+    );
 
     expect(options.upload).not.toHaveBeenCalled();
   });

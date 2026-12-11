@@ -175,8 +175,12 @@ export default function MobileFieldWorkspace({
             <button onClick={() => setLocked(false)}>Resume field work</button>
           </section>
         ) : tab === "sync" ? (
-          <section className="mobile-scroll-pane" key="sync">
+          <section className="mobile-scroll-pane mobile-sync-pane" key="sync">
             <h1>Synchronization</h1>
+            <p className="field-upload-intro">
+              Review and upload saved locations. Staff verification happens
+              separately.
+            </p>
             {offline ? (
               <p>
                 Reconnect and sign in to upload. Encrypted operations remain on
@@ -257,6 +261,10 @@ function QueueReview({
   return (
     <section className="mobile-scroll-pane">
       <h1>Encrypted location queue</h1>
+      <p className="field-upload-intro">
+        These locations are saved securely on this device. They have not yet
+        been confirmed by the barangay database.
+      </p>
       <button onClick={copy.lock}>Lock copy</button>
       <p role="status">
         {copy.snapshot.queuedLocations?.length ?? 0} pending synchronization
@@ -279,8 +287,8 @@ function QueueReview({
         </article>
       ))}
       <p>
-        Uploads and revision conflicts are reviewed in the Sync tab after
-        reconnecting. Switching tabs locks this copy.
+        To upload these locations, reconnect and open the Sync tab. Switching
+        tabs locks this copy for your security.
       </p>
     </section>
   );
@@ -735,7 +743,7 @@ function FieldCapture({
             </a>
           </div>
           <section
-            className={`field-bottom-sheet ${expanded || review ? "is-expanded" : ""}`}
+            className={`field-bottom-sheet ${expanded || review ? "is-expanded" : ""}${manual && !review ? " is-manual-capture" : ""}${selected ? " has-property" : ""}${position ? " has-draft" : ""}${review ? " is-reviewing" : ""}`}
             aria-label="Selected field property"
           >
             <button
@@ -919,7 +927,9 @@ function FieldCapture({
                     </Link>
                   </div>
                 )}
-                <p className="field-property-summary-line">
+                <p
+                  className={`field-property-summary-line${expanded ? " is-visible" : ""}`}
+                >
                   House {selected.house_number || "number unavailable"} /{" "}
                   {PROPERTY_TYPES[selected.property_type] ?? "Type unavailable"}
                   {selected.purok_sitio ? ` / ${selected.purok_sitio}` : ""}
@@ -931,6 +941,18 @@ function FieldCapture({
                   <p role="status">
                     Location capture unavailable for this property or account.
                   </p>
+                )}
+                {position && authorized && !review && (
+                  <button
+                    className="field-primary-review"
+                    disabled={busy}
+                    onClick={() => {
+                      setReview(true);
+                      setExpanded(false);
+                    }}
+                  >
+                    Review location
+                  </button>
                 )}
                 {authorized && (
                   <div className="field-capture-actions">
@@ -950,12 +972,14 @@ function FieldCapture({
                         changed();
                         setManual(true);
                         setReview(false);
+                        setExpanded(false);
                       }}
                     >
                       Set location manually
                     </button>
                   </div>
                 )}
+
                 {copy ? (
                   <p className="field-hint" role="status">
                     Geographic validation requires a connection to the barangay
@@ -1044,18 +1068,6 @@ function FieldCapture({
                     </p>
                   </div>
                 )}
-                {position && authorized && !review && (
-                  <button
-                    className="field-primary-review"
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(true);
-                      setExpanded(false);
-                    }}
-                  >
-                    Review location
-                  </button>
-                )}
                 {review && (
                   <div className="field-save-actions">
                     {!copy && (
@@ -1071,7 +1083,7 @@ function FieldCapture({
                       <input
                         type="password"
                         inputMode="numeric"
-                        autoComplete="off"
+                        autoComplete="new-password"
                         value={pin}
                         onChange={(event) => setPin(event.target.value)}
                         maxLength={16}
@@ -1113,8 +1125,20 @@ function FieldCapture({
             )}
             {message && (
               <p
-                className={`field-feedback ${/Revision conflict|not confirmed/.test(message) ? "is-error" : ""}`}
+                className={`field-feedback ${
+                  message ===
+                  "Saved locally / Pending synchronization / Unverified. Database upload is not confirmed."
+                    ? "is-pending"
+                    : message ===
+                        "Uploaded to database / Unverified. Staff verification is still required."
+                      ? "is-success"
+                      : /Revision conflict|not confirmed/.test(message)
+                        ? "is-error"
+                        : ""
+                }`}
                 role={
+                  message !==
+                    "Saved locally / Pending synchronization / Unverified. Database upload is not confirmed." &&
                   /Revision conflict|not confirmed/.test(message)
                     ? "alert"
                     : "status"

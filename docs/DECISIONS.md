@@ -1119,3 +1119,32 @@ The identity file is an operator attestation of isolation, not automatic proof
 that arbitrary database contents are synthetic. It must never authorize production.
 No invocation against the running demonstration database is authorized yet,
 including dry-run. No migrations or reporting-contract changes are needed.
+
+## 2026-12-11 - GIS functional acceptance
+
+Adopt Ash & Pencil for the GIS and fieldwork interface refinement.
+Prioritize readable property identification, map interaction,
+explicit review and task-oriented synchronization.
+
+Distinguish successful local persistence from confirmed server
+upload. Pending synchronization is not an upload failure.
+Geographic authorization restrictions are informational and
+must not imply failed location capture.
+
+Preserve explicit geographic read permissions and database-backed
+validation capabilities, including for superusers.
+
+The inspected administrator lacks all five explicit geographic
+read permissions. The demonstration environment has no configured
+validation scope or registered authoritative boundary.
+
+Do not weaken authorization, invent official approval or activate
+indicative geography to remove an availability restriction.
+
+Protected boundary import remains draft-only. Approval and
+activation remain separate authorized operations.
+
+No additional weighted completion credit is assigned without
+reconciliation of tracker acceptance criteria.
+
+See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md).
