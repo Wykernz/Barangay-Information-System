@@ -1,3 +1,13 @@
+## Current frontend basemap policy (2026-12-08)
+
+[GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md) supersedes earlier
+frontend satellite/hybrid/provider setup instructions below. Both Leaflet pages
+use only OpenStreetMap street tiles online, without ArcGIS credentials. Public
+tiles are not cached offline. The existing indicative local boundary and manual/GPS
+capture remain available without tiles. Legacy backend provider configuration is
+unchanged but cannot activate alternative imagery in the frontend. No official
+boundary or authoritative validation approval is implied.
+
 # Payahan household map
 
 UI update (2026-11-22): the staff map shows coverage for distinct housing units

@@ -20,6 +20,7 @@ type Overview = {
   registered_persons: number;
   verified_residents: number;
   active_households: number;
+  registered_families?: number | null;
   housing_units: number;
   occupied_units: number;
   mapped_units: number | null;
@@ -200,12 +201,23 @@ export default function Dashboard() {
                 <small>{note}</small>
               </Link>
             ))}
-            <div className="overview-stat unavailable">
-              <Users size={22} aria-hidden="true" />
-              <span>Registered families</span>
-              <strong>—</strong>
-              <small>Database family registry pending</small>
-            </div>
+            {data.registered_families == null ? (
+              <div className="overview-stat unavailable">
+                <Users size={22} aria-hidden="true" />
+                <span>Registered families</span>
+                <strong>—</strong>
+                <small>Family count unavailable for this account</small>
+              </div>
+            ) : (
+              <Link className="overview-stat" to="/families">
+                <Users size={22} aria-hidden="true" />
+                <span>Registered families</span>
+                <strong>
+                  {data.registered_families.toLocaleString("en-PH")}
+                </strong>
+                <small>Active families in active households</small>
+              </Link>
+            )}
             <div className="overview-stat unavailable">
               <HeartHandshake size={22} aria-hidden="true" />
               <span>Active 4Ps households</span>
@@ -251,11 +263,15 @@ export default function Dashboard() {
                   <dd>{data.occupied_units}</dd>
                 </div>
                 <div>
-                  <dt>Mapped units</dt>
+                  <dt>Units with recorded locations</dt>
                   <dd>{data.mapped_units ?? "Unavailable"}</dd>
                 </div>
               </dl>
-              <Link to="/gis">
+              <p className="muted">
+                Recorded locations may be unverified or rejected. Review
+                usable-location coverage in the property map.
+              </p>
+              <Link to="/gis/properties">
                 View housing map <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </section>

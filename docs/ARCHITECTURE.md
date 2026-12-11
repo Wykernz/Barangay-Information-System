@@ -1,4 +1,49 @@
+## GIS frontend simplification (2026-12-08)
+
+The existing React PWA/Leaflet map pages now render OpenStreetMap street tiles
+only. The shared renderer rejects alternative providers and removes online tiles
+on offline events. Boundary-only offline rendering still passes no provider.
+ArcGIS hybrid frontend code and esri-leaflet dependency are removed; legacy backend
+configuration is tolerated without rendering it. No backend or queue API change.
+Geographic validation labels are a presentation component only; current callers
+show unavailable/pending until an authorized authoritative API exists. Recorded
+location coverage is separate from usable mapped/verified locations. See
+[GIS_INTERFACE_FINALIZATION.md](GIS_INTERFACE_FINALIZATION.md).
+
 # Preliminary Architecture Proposal
+
+2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static
+archive/PE inspection, Windows restrictions, candidate Debian development host
+and migration 0002 source risks. No runtime provisioned. The Windows ZIP has a
+missing core curl dependency and DLL conflicts; do not execute it standalone.
+An inert 15-stage acceptance plan creates no runtime or database connections.
+Keep infrastructure/native validation separate from new application layers.
+
+2026-12-07 additive GIS schema source now exists in gis/boundary_models.py and
+migration 0002 with frozen forward/reverse SQL companions. Four protected models,
+explicit capabilities and row/history/audit guards are implemented as source;
+no migration execution or operational API. HousingLocation is unchanged.
+See GIS_SCHEMA_SOURCE_CHECKPOINT.md for native GDAL blocker, scalar/source tests,
+decimal coercion limits and guarded rollback. Native acceptance and runtime grants
+remain pending; source code alone does not make authoritative GIS operational.
+
+2026-12-07 boundary persistence preparation: GIS_PERSISTENCE_DESIGN.md proposes
+four protected tables (version, selection, activation history, validation evidence),
+database guards, capabilities, lock ordering and migration/rollback acceptance.
+No schema changes yet. `gis/validation_contracts.py` implements pure metadata
+eligibility, policy replay consistency and context staleness only; it has no
+authority to activate boundaries or persist evidence. Review is required before
+models/migrations. Existing location history, verification and offline UUIDs stay
+unchanged. Policy and selection revisions participate in staleness.
+
+2026-12-07 P7.3 decision component: `gis/classification.py` separates supplied
+metric measurements from pure classification with explicit reason, tolerance and
+algorithm version. It has no Django/native/database imports and is not wired to
+capture APIs. See GIS_CLASSIFICATION_POLICY.md. Future boundary activation must
+require approved versions and explicit approval/activation permissions. Protect
+evidence from unauthorized edits/deletion; staleness includes location revision,
+active boundary and applicable algorithm versions. Staff verification, residency,
+ownership and offline idempotency remain independent and unchanged.
 
 2026-12-06 offline PIN reservation: each unlock now reserves an attempt in an
 IndexedDB read/write transaction before expensive PBKDF2 work. Parallel
@@ -417,3 +462,42 @@ Requires approval: major scaffolding, finalized schemas, real-data migration,
 coordinate collection, case workflow, retention automation, deployment topology,
 production internet exposure controls, and production procurement.
 
+
+2026-12-08 GIS frontend redesign: a compact header and four summary cards precede
+a responsive directory/map/details workspace. Existing protected APIs and service
+contracts are composed without backend changes. OSM is still the sole online
+basemap; boundary provenance and pending official validation remain visible.
+Offline form steps and expandable previews are presentation-only changes.
+See GIS_WORKSPACE_REDESIGN.md.
+
+2026-12-08 mobile field composition: App gates `/field/map` independently of viewport
+size, then lazy-loads MobileFieldWorkspace. OfflineRecords supplies its guarded
+unlocked copy through a render callback; useFieldLocationDraft shares the prior
+one-shot draft controller. Public shell chunks remain cacheable, private API data
+remains excluded. Existing LocationSync is unmounted on tabs/lock; manual upload
+requests are now aborted on screen removal. See MOBILE_FIELD_WORKSPACE.md.
+
+## 2026-12-09 - Frontend session and field integration
+
+The session query consumes AbortSignal. Identity or health-workspace changes
+cancel/remove private query cache entries before the next workspace renders;
+workspace keys isolate account-owned component/provider state. Session signals
+and identity changes cancel direct in-flight API work through shared controllers,
+while preserving caller abort signals. A canceled CSRF read cannot start its
+subsequent mutation. These guards cannot undo a request already committed by the
+server; unconfirmed location commands retain UUIDs for safe explicit replay.
+Domain HTTP 401 responses request identity revalidation; ordinary permission 403 responses do
+not trigger recursive login checks. Session and offline-copy lifecycle signals
+contain only opaque nonces. Storage-event delivery is best effort; periodic
+and visibility checks remain. This is UI lifecycle protection, not authorization.
+
+Encrypted preparation can be canceled before vault replacement. Envelope
+comparison, PIN reservations, seven-day expiry, queue UUIDs and expected revisions
+remain unchanged. Manual deletion/sign-out now require an application-level loss
+acknowledgement. Conditional expiry avoids deleting a replacement envelope.
+
+Housing directory search composes existing DRF search/is_active pagination.
+Housing-to-field links use /field/map?property=<housing UUID>. Mobile conflict
+comparison reads the existing protected current-location API, and explicit draft
+discard reloads the property; no automatic rebase or merge is introduced.
+Native/server contracts, offline projections and database schema are unchanged.

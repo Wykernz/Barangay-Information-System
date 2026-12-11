@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import GeographicMap from "./GeographicMap";
 import type { MapConfiguration, MapHousehold } from "./api";
 
@@ -13,13 +13,10 @@ const state = vi.hoisted(() => ({
     draggable: boolean;
   }[],
   tiles: vi.fn(),
+  tileRemove: vi.fn(),
   tooltips: vi.fn(),
-  hybrid: vi.fn(),
-  hybridAdd: vi.fn(),
-  hybridRemove: vi.fn(),
   remove: vi.fn(),
 }));
-vi.mock("./EsriHybrid", () => ({ createHybridLayer: state.hybrid }));
 vi.mock("leaflet", () => {
   const layer = () => ({
     addTo: vi.fn().mockReturnThis(),
@@ -43,7 +40,7 @@ vi.mock("leaflet", () => {
       geoJSON: layer,
       tileLayer: (...args: unknown[]) => {
         state.tiles(...args);
-        return layer();
+        return { ...layer(), remove: state.tileRemove };
       },
       marker: (position: number[], options: { draggable?: boolean }) => {
         const events: Record<string, () => void> = {};
@@ -65,6 +62,33 @@ vi.mock("leaflet", () => {
       },
     },
   };
+});
+
+test("offline transition removes street tiles and reconnect restores only street tiles", () => {
+  const connected = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  render(
+    <GeographicMap
+      configuration={config}
+      provider={config.providers[0]}
+      households={[]}
+      selected={undefined}
+      draft={null}
+      editing={false}
+      boundary={null}
+      onSelect={vi.fn()}
+      onPosition={vi.fn()}
+      onTileError={vi.fn()}
+    />,
+  );
+  expect(state.tiles).toHaveBeenCalledOnce();
+  connected.mockReturnValue(false);
+  fireEvent(window, new Event("offline"));
+  expect(state.tileRemove).toHaveBeenCalledOnce();
+  expect(state.tiles).toHaveBeenCalledOnce();
+  connected.mockReturnValue(true);
+  fireEvent(window, new Event("online"));
+  expect(state.tiles).toHaveBeenCalledTimes(2);
+  connected.mockRestore();
 });
 const config: MapConfiguration = {
   center: [12.0715, 124.5922],
@@ -103,13 +127,6 @@ const household: MapHousehold = {
   },
 };
 beforeEach(() => {
-  const hybrid = {
-    addTo: state.hybridAdd,
-    on: vi.fn(),
-    remove: state.hybridRemove,
-  };
-  state.hybridAdd.mockReturnValue(hybrid);
-  state.hybrid.mockResolvedValue(hybrid);
   state.markers.length = 0;
   vi.stubGlobal(
     "ResizeObserver",
@@ -120,34 +137,24 @@ beforeEach(() => {
   );
 });
 
-test("switching from hybrid to street removes both hybrid imagery and labels", async () => {
-  const props = {
-    configuration: config,
-    households: [],
-    selected: undefined,
-    draft: null,
-    editing: false,
-    boundary: null,
-    onSelect: vi.fn(),
-    onPosition: vi.fn(),
-    onTileError: vi.fn(),
-  };
-  const view = render(
+test("legacy hybrid configuration cannot render online tiles", () => {
+  render(
     <GeographicMap
-      {...props}
-      provider={{
-        ...config.providers[0],
-        engine: "esri",
-        available: true,
-        access_token: "synthetic-test-only",
-        url: null,
-      }}
+      configuration={config}
+      provider={{ ...config.providers[0], engine: "esri", url: null }}
+      households={[]}
+      selected={undefined}
+      draft={null}
+      editing={false}
+      boundary={null}
+      onSelect={vi.fn()}
+      onPosition={vi.fn()}
+      onTileError={vi.fn()}
     />,
   );
-  await waitFor(() => expect(state.hybridAdd).toHaveBeenCalled());
-  view.rerender(<GeographicMap {...props} provider={config.providers[0]} />);
-  expect(state.hybridRemove).toHaveBeenCalledOnce();
+  expect(state.tiles).not.toHaveBeenCalled();
 });
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import axios from "axios";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../api";
 import { householdMapUrl } from "../gis/api";
@@ -45,8 +46,10 @@ const today = () =>
 
 export default function FamilyRegistry({
   householdId,
+  onChanged,
 }: {
   householdId?: string;
+  onChanged?: () => void;
 }) {
   const [params, setParams] = useSearchParams();
   const familyId = params.get("family") ?? "";
@@ -70,13 +73,29 @@ export default function FamilyRegistry({
   const [member, setMember] = useState("");
   const [target, setTarget] = useState("");
   const [effective, setEffective] = useState(today());
+  const mutation = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setBusy(false);
+    setEditor(null);
+    if (householdId) setHousehold(householdId);
+    return () => mutation.current?.abort();
+  }, [householdId]);
   useEffect(() => {
     setSelected(familyId);
   }, [familyId]);
   useEffect(() => {
+    setMember("");
+    setTarget(selected);
+    setEffective(today());
+  }, [selected]);
+  useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
+    setFamilies([]);
+    setHouseholds([]);
+    setMembers([]);
+    setResidents([]);
     Promise.all([
       all<Family>("families/", controller.signal),
       all<Household>("households/", controller.signal),
@@ -101,7 +120,9 @@ export default function FamilyRegistry({
       });
     return () => controller.abort();
   }, [refresh]);
-  const active = families.find((f) => f.id === selected);
+  const active = families.find(
+    (f) => f.id === selected && (!householdId || f.household === householdId),
+  );
   const owner = households.find((h) => h.id === active?.household);
   const person = (id: string) => {
     const r = residents.find((item) => item.id === id);
@@ -112,32 +133,63 @@ export default function FamilyRegistry({
   const current = members.filter(
     (m) => m.valid_from <= today() && (!m.valid_to || m.valid_to >= today()),
   );
-  async function mutate(action: () => Promise<unknown>, message: string) {
+  const visibleFamilies = families.filter(
+    (family) =>
+      (!household || family.household === household) &&
+      `${family.label} ${households.find((item) => item.id === family.household)?.label ?? ""}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  async function mutate(
+    action: (signal: AbortSignal) => Promise<unknown>,
+    message: string,
+  ) {
+    if (mutation.current && !mutation.current.signal.aborted) return;
+    const controller = new AbortController();
+    mutation.current = controller;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      await api.get("auth/csrf/");
-      await action();
+      await api.get("auth/csrf/", { signal: controller.signal });
+      controller.signal.throwIfAborted();
+      await action(controller.signal);
+      controller.signal.throwIfAborted();
       setNotice(message);
+      onChanged?.();
       setRefresh((n) => n + 1);
     } catch (caught) {
-      setError(householdError(caught));
+      if (!controller.signal.aborted) {
+        const status = axios.isAxiosError(caught)
+          ? caught.response?.status
+          : undefined;
+        setError(
+          status === 403
+            ? "Your account is not permitted to change these family records."
+            : status === 401
+              ? "Your staff session expired. Sign in again before changing family records."
+              : status === 404
+                ? "This family or membership is no longer available. Refresh the registry."
+                : householdError(caught),
+        );
+      }
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
+      if (mutation.current === controller) mutation.current = null;
     }
   }
   function save(event: FormEvent) {
     event.preventDefault();
     if (!editor) return;
-    void mutate(async () => {
+    void mutate(async (signal) => {
       const payload = {
         label: editor.label.trim(),
         household: editor.household,
       };
       const { data } = editor.id
-        ? await api.patch<Family>(`families/${editor.id}/`, payload)
-        : await api.post<Family>("families/", payload);
+        ? await api.patch<Family>(`families/${editor.id}/`, payload, { signal })
+        : await api.post<Family>("families/", payload, { signal });
+      signal.throwIfAborted();
       setSelected(data.id);
       setParams({ family: data.id });
       setEditor(null);
@@ -153,12 +205,15 @@ export default function FamilyRegistry({
       </p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <button disabled={busy} onClick={() => setRefresh((n) => n + 1)}>
+      <button
+        disabled={busy || loading}
+        onClick={() => setRefresh((n) => n + 1)}
+      >
         Refresh registry
       </button>
       {loading ? (
         <p role="status">Loading database families…</p>
-      ) : (
+      ) : error && families.length === 0 ? null : (
         <>
           <label>
             Search families
@@ -168,6 +223,7 @@ export default function FamilyRegistry({
             <label>
               Household
               <select
+                disabled={busy}
                 value={household}
                 onChange={(e) => {
                   setHousehold(e.target.value);
@@ -253,40 +309,55 @@ export default function FamilyRegistry({
                 </tr>
               </thead>
               <tbody>
-                {families
-                  .filter(
-                    (f) =>
-                      (!household || f.household === household) &&
-                      f.label.toLowerCase().includes(search.toLowerCase()),
-                  )
-                  .map((f) => (
-                    <tr key={f.id}>
-                      <td>
-                        <button
-                          onClick={() => {
-                            setSelected(f.id);
-                            setParams({ family: f.id });
-                            setMember("");
-                            setTarget(f.id);
-                          }}
-                        >
-                          {f.label}
-                        </button>
-                      </td>
-                      <td>
-                        <Link to={`/households/${f.household}`}>
-                          {households.find((h) => h.id === f.household)
-                            ?.label ?? f.household}
-                        </Link>
-                      </td>
-                      <td>{current.filter((m) => m.family === f.id).length}</td>
-                      <td>{f.is_active ? "Active" : "Archived"}</td>
-                    </tr>
-                  ))}
+                {visibleFamilies.map((f) => (
+                  <tr key={f.id}>
+                    <td>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          setSelected(f.id);
+                          setParams({ family: f.id });
+                          setMember("");
+                          setTarget(f.id);
+                        }}
+                      >
+                        {f.label}
+                      </button>
+                    </td>
+                    <td>
+                      <Link to={`/households/${f.household}`}>
+                        {households.find((h) => h.id === f.household)?.label ??
+                          f.household}
+                      </Link>
+                    </td>
+                    <td>{current.filter((m) => m.family === f.id).length}</td>
+                    <td>{f.is_active ? "Active" : "Archived"}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
           {families.length === 0 && <p>No database families registered.</p>}
+          {families.length > 0 && visibleFamilies.length === 0 && (
+            <div role="status">
+              <p>No families match these filters.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  if (!householdId) setHousehold("");
+                }}
+              >
+                Clear family filters
+              </button>
+            </div>
+          )}
+          {familyId && !active && (
+            <p role="status">
+              This family is unavailable. Choose an available family from the
+              registry.
+            </p>
+          )}
           {active && (
             <section aria-label="Selected family">
               <h2>{active.label}</h2>
@@ -313,10 +384,14 @@ export default function FamilyRegistry({
                 disabled={busy}
                 onClick={() =>
                   void mutate(
-                    () =>
-                      api.patch(`families/${active.id}/`, {
-                        is_active: !active.is_active,
-                      }),
+                    (signal) =>
+                      api.patch(
+                        `families/${active.id}/`,
+                        {
+                          is_active: !active.is_active,
+                        },
+                        { signal },
+                      ),
                     active.is_active
                       ? "Family archived; history retained."
                       : "Family restored.",
@@ -342,11 +417,15 @@ export default function FamilyRegistry({
                 onSubmit={(e) => {
                   e.preventDefault();
                   void mutate(
-                    () =>
-                      api.post(`household-memberships/${member}/family/`, {
-                        family: target || null,
-                        effective_date: effective,
-                      }),
+                    (signal) =>
+                      api.post(
+                        `household-memberships/${member}/family/`,
+                        {
+                          family: target || null,
+                          effective_date: effective,
+                        },
+                        { signal },
+                      ),
                     "Family assignment saved; previous segment retained.",
                   );
                 }}

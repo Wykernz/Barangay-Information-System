@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import {
   Activity,
   ChartNoAxesCombined,
@@ -21,7 +21,7 @@ import {
 } from "./features/housing/HousingRegistry";
 import ActivityLog from "./features/audit/ActivityLog";
 import FamilyRegistry from "./features/profiling/FamilyRegistry";
-import { DemoProvider, useDemo } from "./demo/store";
+import { DemoProvider } from "./demo/store";
 import { catalog } from "./demo/catalog";
 import RecordPage from "./components/RecordPage";
 import ModuleReadiness from "./components/ModuleReadiness";
@@ -31,6 +31,7 @@ import {
 } from "./features/forms/PrintableForms";
 import Dashboard from "./pages/Dashboard";
 import Reports from "./pages/Reports";
+import WorkspaceSettings from "./pages/WorkspaceSettings";
 import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
 import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
@@ -65,54 +66,6 @@ function HouseholdProfileRoute({ module }: { module: string }) {
 function Audit() {
   return <ActivityLog />;
 }
-function Settings() {
-  const { reset } = useDemo();
-  const [confirm, setConfirm] = useState(false);
-  const [notice, setNotice] = useState("");
-  return (
-    <>
-      <p className="eyebrow">WORKSPACE</p>
-      <h1>Settings</h1>
-      <section className="panel">
-        <h2>Workspace data</h2>
-        <p>
-          Current sample-data changes reset on reload or sign-out. Do not enter
-          real personal information.
-        </p>
-        {notice && <p role="status">{notice}</p>}
-        {confirm ? (
-          <div>
-            <p>Discard all changes to presentation sample records?</p>
-            <button
-              onClick={() => {
-                reset();
-                setConfirm(false);
-                setNotice("Presentation sample records restored.");
-              }}
-            >
-              Confirm reset
-            </button>
-            <button className="secondary" onClick={() => setConfirm(false)}>
-              Keep changes
-            </button>
-          </div>
-        ) : (
-          <button className="secondary" onClick={() => setConfirm(true)}>
-            Restore sample records
-          </button>
-        )}
-      </section>
-      <section className="panel">
-        <h2>Account security</h2>
-        <p>
-          Contact your system administrator for password changes and access
-          assignments. Sensitive permissions will be enforced by each module’s
-          server API.
-        </p>
-      </section>
-    </>
-  );
-}
 export default function Workspace({
   username,
   logout,
@@ -125,13 +78,14 @@ export default function Workspace({
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard, "WORKSPACE"],
     ["/field", "Field workspace", ClipboardList],
+    ["/field/map", "Field map", MapPinned],
     ["/field/sync", "Location sync", ClipboardList],
     ["/health", "Health", HeartPulse],
     ["/residents", "Residents", Users, "COMMUNITY RECORDS"],
     ["/households", "Households", UsersRound],
     ["/families", "Families", UsersRound],
     ["/housing", "Housing units", House],
-    ["/gis", "Housing map", MapPinned],
+    ["/gis/properties", "Housing map", MapPinned],
     [
       "/social-assistance",
       "Social assistance",
@@ -183,9 +137,9 @@ export default function Workspace({
                   Data source
                 </strong>
                 <span>
-                  Overview totals come from the database. Some profiling views
-                  still include labeled session samples; map locations are saved
-                  separately.
+                  Registries and overview totals use saved server records. Field
+                  captures remain on this device until you explicitly review and
+                  upload them.
                 </span>
               </div>
               <Routes>
@@ -276,7 +230,7 @@ export default function Workspace({
                 <Route path="/forms/:id" element={<PrintableFormDetail />} />
                 <Route path="/reports" element={<Reports />} />
                 <Route path="/audit" element={<Audit />} />
-                <Route path="/settings" element={<Settings />} />
+                <Route path="/settings" element={<WorkspaceSettings />} />
                 <Route
                   path="*"
                   element={
@@ -291,11 +245,11 @@ export default function Workspace({
             <footer className="workspace-footer">
               BIMS · Staff workspace{" "}
               <details className="system-status">
-                <summary>Sample records · System information</summary>
+                <summary>Records &amp; offline availability</summary>
                 <p>
-                  Staff login and database household map locations are connected
-                  to the server. Sample profiling records use browser memory and
-                  reset on reload or sign-out.
+                  Server records require staff access. Prepared offline copies
+                  are encrypted, PIN protected and time limited. Location
+                  uploads require your explicit review in Location sync.
                 </p>
               </details>
             </footer>

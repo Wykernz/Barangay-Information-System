@@ -48,6 +48,7 @@ router.register("housing-units", HousingUnitViewSet, basename="housing-unit")
 router.register("household-memberships", HouseholdMembershipViewSet, basename="membership")
 router.register("household-occupancies", HouseholdOccupancyViewSet, basename="occupancy")
 if settings.GIS_ENABLED:
+    from gis.boundary_status import boundary_status
     from gis.views import HousingLocationViewSet
 
     router.register("housing-locations", HousingLocationViewSet, basename="housing-location")
@@ -56,6 +57,7 @@ urlpatterns = [
     path("api/v1/readiness/", readiness),
     path("api/v1/overview/", overview),
     path("api/v1/gis/config/", map_views.configuration),
+    *([path("api/v1/gis/boundary-status/", boundary_status)] if settings.GIS_ENABLED else []),
     path("api/v1/gis/tiles/<str:style>/<int:z>/<int:x>/<str:filename>", map_views.local_tile),
     path("api/v1/gis/households/", map_views.household_directory),
     path("api/v1/gis/households/<uuid:pk>/", map_views.household_detail),

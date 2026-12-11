@@ -1,0 +1,36 @@
+.activity-log,
+.activity-log .audit-table-panel {
+  min-width: 0;
+}
+.activity-log .housing-page-heading > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+}
+.activity-log .audit-filter-bar {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.audit-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.audit-filter-actions button {
+  margin: 0;
+}
+.activity-log .housing-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.audit-record-link {
+  display: inline-block;
+  margin-top: 6px;
+}
+@media (max-width: 900px) {
+  .audit-record-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

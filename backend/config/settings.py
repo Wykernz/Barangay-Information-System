@@ -32,7 +32,9 @@ INSTALLED_APPS = [
     "households",
 ]
 if GIS_ENABLED:
-    INSTALLED_APPS.extend(["django.contrib.gis", "gis"])
+    # Preserve the local GIS label used by migrations and permissions.
+    # GeoDjango spatial libraries do not require separate app registration.
+    INSTALLED_APPS.append("gis")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
