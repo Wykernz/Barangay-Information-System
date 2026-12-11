@@ -163,6 +163,40 @@ export async function checkMobileField({
       0,
       "GPS and manual selection never save automatically",
     );
+
+    assert.ok(
+      await evaluate(`(() => {
+        const button = document.querySelector(
+          '.field-primary-review'
+        );
+
+        const sheet = document.querySelector(
+          '.field-bottom-sheet'
+        );
+
+        const nav = document.querySelector(
+          '.mobile-bottom-nav'
+        );
+
+        if (!button || !sheet || !nav) return false;
+
+        const b = button.getBoundingClientRect();
+        const s = sheet.getBoundingClientRect();
+        const n = nav.getBoundingClientRect();
+
+        return (
+          b.width >= 44 &&
+          b.height >= 44 &&
+          b.top >= s.top &&
+          b.bottom <= s.bottom - 1 &&
+          b.bottom <= n.top &&
+          b.left >= s.left &&
+          b.right <= s.right
+        );
+      })()`),
+      `review action fully visible after GPS capture ${width}`,
+    );
+
     if ([360, 390, 1440].includes(width)) {
       await evaluate("new Promise(done=>setTimeout(done,250))");
       const shot = await command("Page.captureScreenshot", {
@@ -175,8 +209,176 @@ export async function checkMobileField({
       );
     }
     await click("Set location manually");
-    await evaluate(
-      "(() => {const r=document.querySelector('.field-map-stage .leaflet-container').getBoundingClientRect();const x=r.x+r.width/2;const y=r.y+r.height/2; const el=document.elementFromPoint(x,y);el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y}));})()",
+
+    await eventually(
+      () =>
+        evaluate(
+          "!!document.querySelector('.field-review-form')",
+        ),
+      "manual capture controls available",
+    );
+
+    const manualMapClick = await evaluate(`(() => {
+      const map = document.querySelector(
+        '.field-map-stage .leaflet-container'
+      );
+
+      if (!map) {
+        return { clicked: false, reason: 'Map unavailable' };
+      }
+
+      const r = map.getBoundingClientRect();
+
+      const candidates = [
+        [0.50, 0.25],
+        [0.35, 0.25],
+        [0.65, 0.25],
+        [0.50, 0.35],
+        [0.35, 0.35],
+        [0.65, 0.35],
+        [0.50, 0.15],
+        [0.25, 0.40],
+        [0.75, 0.40],
+      ];
+
+      for (const [fx, fy] of candidates) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+
+        const target = document.elementFromPoint(x, y);
+
+        if (!target || !map.contains(target)) continue;
+
+        if (target.closest(
+          '.field-bottom-sheet, ' +
+          '.leaflet-control, ' +
+          '.leaflet-marker-icon, ' +
+          'button, a, input'
+        )) continue;
+
+        target.dispatchEvent(
+          new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            view: window,
+          })
+        );
+
+        return {
+          clicked: true,
+          x,
+          y,
+          target: target.className?.baseVal ??
+            String(target.className)
+        };
+      }
+
+      return {
+        clicked: false,
+        reason: 'No unobstructed map target'
+      };
+    })()`);
+
+    if (!manualMapClick.clicked) {
+      const diagnostics = await evaluate(`(() => {
+        const selectors = [
+          '.mobile-field',
+          '.mobile-field-body',
+          '.field-capture',
+          '.mobile-search',
+          '.field-map-stage',
+          '.leaflet-container',
+          '.field-map-context',
+          '.field-floating-controls',
+          '.field-map-notice',
+          '.field-bottom-sheet',
+          '.mobile-bottom-nav'
+        ];
+
+        const elements = selectors.map(selector => {
+          const el = document.querySelector(selector);
+
+          if (!el) return { selector, missing: true };
+
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+
+          return {
+            selector,
+            classes: el.className,
+            x: r.x,
+            y: r.y,
+            width: r.width,
+            height: r.height,
+            bottom: r.bottom,
+            position: s.position,
+            zIndex: s.zIndex,
+            pointerEvents: s.pointerEvents,
+            overflow: s.overflow,
+            maxHeight: s.maxHeight
+          };
+        });
+
+        const map = document.querySelector(
+          '.field-map-stage .leaflet-container'
+        );
+
+        const r = map.getBoundingClientRect();
+        const points = [];
+
+        for (const fy of [0.15, 0.25, 0.35, 0.5, 0.65, 0.8]) {
+          for (const fx of [0.25, 0.5, 0.75]) {
+            const x = r.left + r.width * fx;
+            const y = r.top + r.height * fy;
+            const el = document.elementFromPoint(x, y);
+
+            points.push({
+              x: Math.round(x),
+              y: Math.round(y),
+              tag: el?.tagName,
+              classes: el?.getAttribute('class'),
+              insideMap: !!el && map.contains(el),
+              stack: document.elementsFromPoint(x, y)
+                .slice(0, 5)
+                .map(node => ({
+                  tag: node.tagName,
+                  classes: node.getAttribute('class')
+                }))
+            });
+          }
+        }
+
+        return {
+          viewport: {
+            width: innerWidth,
+            height: innerHeight
+          },
+          elements,
+          points
+        };
+      })()`);
+
+      console.log(
+        "GIS MANUAL CAPTURE DIAGNOSTICS",
+        JSON.stringify(diagnostics, null, 2),
+      );
+
+      const shot = await command("Page.captureScreenshot", {
+        format: "png",
+        captureBeyondViewport: false,
+      });
+
+      await writeFile(
+        resolve(root, ".local/mobile-manual-failure.png"),
+        Buffer.from(shot.data, "base64"),
+      );
+    }
+
+    assert.ok(
+      manualMapClick.clicked,
+      `manual map target available ${width}: ${JSON.stringify(manualMapClick)}`,
     );
     await eventually(
       () =>

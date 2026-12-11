@@ -825,3 +825,64 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* GIS UI-07A: visible review action */
+
+.mobile-field .field-primary-review {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 4px;
+}
+
+.mobile-field .field-bottom-sheet:has(.field-primary-review) {
+  scroll-padding-block: 12px;
+}
+
+@media (max-width: 767px) {
+  .mobile-field .field-bottom-sheet:has(.field-primary-review) {
+    max-height: 48%;
+  }
+
+  .mobile-field
+    .field-bottom-sheet:has(.field-primary-review)
+    .field-property-summary-line {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .mobile-field
+    .field-bottom-sheet:has(.field-primary-review)
+    .field-capture-actions {
+    gap: 6px;
+  }
+
+  .mobile-field
+    .field-bottom-sheet:has(.field-primary-review)
+    .field-capture-actions
+    button {
+    padding: 8px;
+  }
+}
+
+@media (min-width: 768px) {
+  .mobile-field .field-bottom-sheet {
+    width: 380px;
+  }
+
+  .mobile-field .field-bottom-sheet:has(.field-primary-review) {
+    max-height: 65%;
+  }
+}
+
+/* GIS UI-07A.3: manual capture layout */
+
+@media (max-width: 767px) {
+  .mobile-field .field-bottom-sheet.is-manual-capture:not(.is-expanded) {
+    max-height: 32%;
+  }
+
+  .mobile-field .field-bottom-sheet.is-manual-capture.is-expanded {
+    max-height: 58%;
+  }
+}

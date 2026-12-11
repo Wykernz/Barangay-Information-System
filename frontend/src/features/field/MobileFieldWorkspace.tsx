@@ -743,7 +743,7 @@ function FieldCapture({
             </a>
           </div>
           <section
-            className={`field-bottom-sheet ${expanded || review ? "is-expanded" : ""}`}
+            className={`field-bottom-sheet ${expanded || review ? "is-expanded" : ""}${manual && !review ? " is-manual-capture" : ""}`}
             aria-label="Selected field property"
           >
             <button
@@ -958,12 +958,26 @@ function FieldCapture({
                         changed();
                         setManual(true);
                         setReview(false);
+                        setExpanded(false);
                       }}
                     >
                       Set location manually
                     </button>
                   </div>
                 )}
+                {position && authorized && !review && (
+                  <button
+                    className="field-primary-review"
+                    disabled={busy}
+                    onClick={() => {
+                      setReview(true);
+                      setExpanded(false);
+                    }}
+                  >
+                    Review location
+                  </button>
+                )}
+
                 {copy ? (
                   <p className="field-hint" role="status">
                     Geographic validation requires a connection to the barangay
@@ -1051,18 +1065,6 @@ function FieldCapture({
                       requesting authoritative validation.
                     </p>
                   </div>
-                )}
-                {position && authorized && !review && (
-                  <button
-                    className="field-primary-review"
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(true);
-                      setExpanded(false);
-                    }}
-                  >
-                    Review location
-                  </button>
                 )}
                 {review && (
                   <div className="field-save-actions">
