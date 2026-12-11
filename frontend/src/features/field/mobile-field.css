@@ -560,3 +560,268 @@
   cursor: pointer;
   color: #106d5c;
 }
+
+/* GIS UI-04: Ash & Pencil mobile fieldwork */
+
+.mobile-field {
+  --field-pencil: #202124;
+  --field-graphite: #41454b;
+  --field-ash: #73777f;
+  --field-silver: #e4e5e7;
+  --field-paper: #f5f5f3;
+  --field-white: #ffffff;
+
+  background: var(--field-paper);
+  color: var(--field-pencil);
+}
+
+.mobile-field .mobile-field-header {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border-bottom: 1px solid var(--field-silver);
+  box-shadow: none;
+}
+
+.mobile-field-header strong {
+  color: var(--field-pencil);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.mobile-field-header small {
+  color: var(--field-graphite);
+}
+
+.mobile-field .mobile-field-header > button {
+  background: var(--field-paper);
+  color: var(--field-pencil);
+  border: 1px solid var(--field-silver);
+  border-radius: 6px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mobile-field .field-server {
+  color: var(--field-graphite);
+  font-size: 12px;
+}
+
+.mobile-field .field-server.reachable::before {
+  background: #356345;
+}
+
+.mobile-field .field-server.unavailable::before {
+  background: #94621b;
+}
+
+.mobile-field .mobile-search {
+  background: var(--field-white);
+  border-bottom: 1px solid var(--field-silver);
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.mobile-field input:not([type="checkbox"]):not([type="radio"]) {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border: 1px solid #c8cace;
+  border-radius: 5px;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.mobile-field .mobile-search input {
+  background: var(--field-paper);
+}
+
+.mobile-field .mobile-search summary {
+  color: var(--field-pencil);
+  font-weight: 500;
+}
+
+.mobile-field input[type="checkbox"] {
+  accent-color: var(--field-pencil);
+}
+
+.mobile-field .field-map-context span {
+  background: var(--field-white);
+  color: var(--field-graphite);
+  border: 1px solid var(--field-silver);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.mobile-field .field-floating-controls button {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border: 1px solid #c8cace;
+  border-radius: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  box-shadow: none;
+}
+
+.mobile-field .field-bottom-sheet {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border: 1px solid var(--field-silver);
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(32, 33, 36, 0.08);
+}
+
+.mobile-field .sheet-handle span {
+  background: #c8cace;
+}
+
+.mobile-field .field-sheet-heading h1 {
+  color: var(--field-pencil);
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.mobile-field .field-sheet-heading small {
+  color: var(--field-graphite);
+  letter-spacing: 0.04em;
+}
+
+.mobile-field .field-subtle {
+  background: var(--field-pencil);
+  color: var(--field-white);
+  border: 1px solid var(--field-pencil);
+  border-radius: 5px;
+  min-height: 44px;
+}
+
+.mobile-field .field-hint,
+.mobile-field .field-property-details,
+.mobile-field .field-property-summary-line {
+  color: var(--field-graphite);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mobile-field .field-capture-actions button,
+.mobile-field .field-save-actions button,
+.mobile-field .field-primary-review {
+  background: var(--field-pencil);
+  color: var(--field-white);
+  border: 1px solid var(--field-pencil);
+  border-radius: 5px;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.mobile-field .field-capture-actions button + button {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border-color: #c8cace;
+}
+
+.mobile-field .field-review-form {
+  background: var(--field-paper);
+  border: 1px solid var(--field-silver);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.mobile-field .mobile-bottom-nav {
+  background: var(--field-white);
+  border: 1px solid var(--field-silver);
+  box-shadow: none;
+}
+
+.mobile-field .mobile-bottom-nav button {
+  background: transparent;
+  color: var(--field-graphite);
+  border-radius: 4px;
+  min-height: 48px;
+  font-size: 12px;
+}
+
+.mobile-field .mobile-bottom-nav button[aria-current="page"] {
+  background: var(--field-paper);
+  color: var(--field-pencil);
+  font-weight: 650;
+  box-shadow: inset 0 -2px 0 var(--field-pencil);
+}
+
+.mobile-field .mobile-menu {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border: 1px solid var(--field-silver);
+  border-radius: 6px;
+}
+
+.mobile-field .mobile-menu a {
+  color: var(--field-pencil);
+}
+
+.mobile-field .mobile-menu button {
+  background: var(--field-paper);
+  color: var(--field-pencil);
+  border: 1px solid var(--field-silver);
+  border-radius: 5px;
+}
+
+.mobile-field .mobile-scroll-pane {
+  background: var(--field-paper);
+  color: var(--field-pencil);
+}
+
+.mobile-field .mobile-scroll-pane h1 {
+  color: var(--field-pencil);
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.mobile-field .mobile-property-card {
+  background: var(--field-white);
+  color: var(--field-pencil);
+  border: 1px solid var(--field-silver);
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.mobile-field .mobile-property-card small,
+.mobile-field .mobile-property-card p {
+  color: var(--field-graphite);
+}
+
+.mobile-field .mobile-property-card[aria-pressed="true"] {
+  background: var(--field-paper);
+  border-left: 3px solid var(--field-pencil);
+}
+
+.mobile-field button:disabled {
+  background: #e4e5e7;
+  color: #55585e;
+  border-color: #d4d5d7;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.mobile-field :focus-visible {
+  outline: 2px solid var(--field-pencil);
+  outline-offset: 3px;
+}
+
+.mobile-field .field-feedback.is-error {
+  background: #fff3f1;
+  color: #a33b36;
+  border-color: #a33b36;
+}
+
+@media (max-width: 767px) {
+  .mobile-field .field-bottom-sheet {
+    border-radius: 10px 10px 0 0;
+  }
+
+  .mobile-field .field-sheet-heading h1 {
+    font-size: 18px;
+  }
+
+  .mobile-field .coordinate-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

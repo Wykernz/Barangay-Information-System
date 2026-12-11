@@ -246,3 +246,260 @@
   outline: 2px solid #202124;
   outline-offset: 3px;
 }
+
+/* GIS UI-05: task-oriented fieldwork */
+
+.field-workspace {
+  --work-pencil: #202124;
+  --work-graphite: #41454b;
+  --work-silver: #e4e5e7;
+  --work-paper: #f5f5f3;
+  --work-white: #ffffff;
+  color: var(--work-pencil);
+}
+
+.field-workspace .page-heading h1 {
+  color: var(--work-pencil);
+  letter-spacing: -0.025em;
+}
+
+.field-workspace .eyebrow {
+  color: var(--work-graphite);
+}
+
+.field-workspace .panel {
+  background: var(--work-white);
+  border: 1px solid var(--work-silver);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.field-task-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.field-task {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+}
+
+.field-task-number {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #55585e;
+}
+
+.field-task h2 {
+  margin: 0;
+  color: #202124;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.field-task p {
+  flex: 1;
+  margin: 0;
+  color: #41454b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.field-task-primary,
+.field-task-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #202124;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.field-task .field-task-primary {
+  background: #202124;
+  color: #ffffff;
+}
+
+.field-task .field-task-secondary {
+  background: #ffffff;
+  color: #202124;
+}
+
+.field-task a:not(.field-task-primary):not(.field-task-secondary) {
+  color: #41454b;
+  font-size: 13px;
+}
+
+.field-task-primary:hover {
+  background: #41454b;
+}
+
+.field-task-secondary:hover {
+  background: #f5f5f3;
+}
+
+.field-preparation-section {
+  scroll-margin-top: 24px;
+  margin: 18px 0;
+}
+
+.field-offline-preparation {
+  max-width: 100%;
+}
+
+.field-offline-preparation h2,
+.field-offline-preparation h3 {
+  color: #202124;
+}
+
+.field-offline-preparation p {
+  color: #41454b;
+  line-height: 1.6;
+}
+
+.field-offline-preparation label:has(input[type="checkbox"]) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.field-offline-preparation input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  accent-color: #202124;
+}
+
+.field-offline-preparation input[type="password"],
+.field-upload-panel input[type="password"] {
+  width: 100%;
+  max-width: 340px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.field-offline-preparation button[type="submit"]:not(:disabled),
+.field-workspace .page-heading button:not(:disabled) {
+  background: #202124;
+  border-color: #202124;
+  color: #ffffff;
+}
+
+.field-upload-details {
+  margin: 16px 0;
+}
+
+.field-upload-details > summary {
+  cursor: pointer;
+  color: #202124;
+  font-weight: 600;
+}
+
+.field-upload-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.field-upload-panel h2 {
+  margin: 0;
+  color: #202124;
+}
+
+.field-upload-panel p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.field-upload-panel > label {
+  display: grid;
+  gap: 6px;
+}
+
+.field-upload-panel button {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.field-upload-item {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: #f5f5f3;
+  border: 1px solid #e4e5e7;
+  border-radius: 5px;
+}
+
+.field-upload-item [role="alert"] {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-left: 3px solid #94621b;
+  background: #ffffff;
+}
+
+.field-upload-intro {
+  color: #41454b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.field-workspace .field-summary-card,
+.field-workspace .field-shortcuts a {
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 5px;
+  color: #202124;
+  box-shadow: none;
+}
+
+.field-workspace .field-summary-card strong,
+.field-workspace .field-shortcuts strong {
+  color: #202124;
+}
+
+.field-workspace :focus-visible,
+.field-upload-panel :focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+  .field-task-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .field-task-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field-task {
+    padding: 16px;
+  }
+
+  .field-upload-panel input[type="password"],
+  .field-offline-preparation input[type="password"] {
+    max-width: 100%;
+  }
+}

@@ -177,6 +177,10 @@ export default function MobileFieldWorkspace({
         ) : tab === "sync" ? (
           <section className="mobile-scroll-pane" key="sync">
             <h1>Synchronization</h1>
+            <p className="field-upload-intro">
+              Upload saved house locations to the barangay database. Uploaded
+              locations still require staff verification.
+            </p>
             {offline ? (
               <p>
                 Reconnect and sign in to upload. Encrypted operations remain on
@@ -257,6 +261,10 @@ function QueueReview({
   return (
     <section className="mobile-scroll-pane">
       <h1>Encrypted location queue</h1>
+      <p className="field-upload-intro">
+        These locations are saved securely on this device. They have not yet
+        been confirmed by the barangay database.
+      </p>
       <button onClick={copy.lock}>Lock copy</button>
       <p role="status">
         {copy.snapshot.queuedLocations?.length ?? 0} pending synchronization
@@ -279,8 +287,8 @@ function QueueReview({
         </article>
       ))}
       <p>
-        Uploads and revision conflicts are reviewed in the Sync tab after
-        reconnecting. Switching tabs locks this copy.
+        To upload these locations, reconnect and open the Sync tab. Switching
+        tabs locks this copy for your security.
       </p>
     </section>
   );

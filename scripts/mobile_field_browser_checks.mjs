@@ -53,7 +53,58 @@ export async function checkMobileField({
     );
     assert.ok(await evaluate("!document.querySelector('.field-pwa-status')"), `no floating App overlap ${width}`);
     await evaluate("document.querySelector('[aria-label=\"Field menu\"][aria-expanded]').click()");
-    assert.ok(await evaluate("(() => {const b=[...document.querySelectorAll('.mobile-menu button')].find(e=>e.textContent.includes('Lock workspace'));const c=getComputedStyle(b);return c.color==='rgb(255, 255, 255)' && c.backgroundColor==='rgb(16, 109, 92)';})()"), `readable menu button ${width}`);
+    assert.ok(
+      await evaluate(`(() => {
+        const button = [
+          ...document.querySelectorAll('.mobile-menu button')
+        ].find(el => el.textContent.includes('Lock workspace'));
+
+        if (!button) return false;
+
+        const style = getComputedStyle(button);
+
+        const luminance = (color) => {
+          const values = color.match(/[0-9.]+/g);
+
+          if (!values || values.length < 3) return NaN;
+
+          if (values.length === 4 && Number(values[3]) !== 1)
+            return NaN;
+
+          const channels = values.slice(0, 3).map(value => {
+            const channel = Number(value) / 255;
+
+            return channel <= 0.04045
+              ? channel / 12.92
+              : Math.pow((channel + 0.055) / 1.055, 2.4);
+          });
+
+          return (
+            channels[0] * 0.2126 +
+            channels[1] * 0.7152 +
+            channels[2] * 0.0722
+          );
+        };
+
+        const foreground = luminance(style.color);
+        const background = luminance(style.backgroundColor);
+
+        const contrast =
+          (Math.max(foreground, background) + 0.05) /
+          (Math.min(foreground, background) + 0.05);
+
+        const rect = button.getBoundingClientRect();
+
+        return (
+          Number.isFinite(contrast) &&
+          contrast >= 4.5 &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          style.visibility === 'visible'
+        );
+      })()`),
+      `readable menu button with WCAG AA contrast ${width}`,
+    );
     assert.ok(await evaluate("!!document.querySelector('.mobile-menu [aria-label=\"Application connection and installation\"]')"), `App status in menu ${width}`);
     await evaluate("document.querySelector('[aria-label=\"Field menu\"][aria-expanded]').click()");
     assert.ok(

@@ -229,7 +229,10 @@ export function OfflinePreparation() {
   }
 
   return (
-    <section className="panel" aria-label="Offline records">
+    <section
+      className="panel field-offline-preparation"
+      aria-label="Offline records"
+    >
       <h2>Offline read-only records</h2>
 
       <p>
@@ -251,7 +254,7 @@ export function OfflinePreparation() {
           This phone has a screen lock enabled
         </label>
 
-        <h3 className="field-step">3 / Save securely for synchronization</h3>
+        <h3 className="field-step">Protect your offline records</h3>
         <p className="field-save-note">
           Saving here encrypts the draft on this device. Upload and verification
           happen separately.

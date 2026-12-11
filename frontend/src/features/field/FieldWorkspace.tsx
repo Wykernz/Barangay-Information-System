@@ -538,8 +538,12 @@ export function LocationSync() {
     }
   }
   return (
-    <section className="panel" aria-label="Location sync">
+    <section className="panel field-upload-panel" aria-label="Location sync">
       <h2>Location sync</h2>
+      <p className="field-upload-intro">
+        Review your saved house locations before sending them to the barangay
+        database.
+      </p>
       <p>
         Saved locally means encrypted on this device. Pending synchronization
         means the database has not confirmed the operation.
@@ -555,10 +559,11 @@ export function LocationSync() {
         </p>
       )}
       <p>
-        Unlock the encrypted copy to review queued house pins. Upload one at a
-        time after reconnecting. Revision conflicts retain the affected property
-        while unrelated properties can continue. A staff-triggered retry makes
-        at most three attempts while this screen stays open and unlocked.
+        Enter your offline PIN to review saved locations. Upload individual
+        locations or all pending locations after reconnecting. If a property has
+        changed on the server, review the conflict before continuing with that
+        property. Manual retry makes at most three attempts while this screen
+        stays open and unlocked.
       </p>
       <p role="status">
         Database connection:{" "}
@@ -619,7 +624,7 @@ export function LocationSync() {
           item.housing_unit,
         );
         return (
-          <div key={item.operation_id}>
+          <div className="field-upload-item" key={item.operation_id}>
             <p>
               <strong>
                 {conflict
@@ -752,14 +757,14 @@ export default function FieldWorkspace() {
   const data = query.data;
   return (
     <div className="field-workspace">
-      <Link className="mobile-field-entry" to="/field/map">
-        Open dedicated field map
-      </Link>
       <div className="page-heading">
         <div>
           <p className="eyebrow">FIELD WORK</p>
-          <h1>Field workspace</h1>
-          <p>Open staff records and prepare household visits from one place.</p>
+          <h1>Fieldwork</h1>
+          <p>
+            Prepare for visits, record house locations and upload completed
+            work.
+          </p>
         </div>
         <button
           type="button"
@@ -787,19 +792,50 @@ export default function FieldWorkspace() {
           staff review.
         </p>
       </details>
-      <nav className="field-navigation" aria-label="Field navigation">
-        <Link to="/households">Records</Link>
-        <Link to="/gis/properties">Geotagging</Link>
-        <Link to="/field/sync">Synchronization</Link>
-      </nav>
-      <OfflinePreparation />
-      <p>
-        <Link to="/field/sync">Open the full location sync screen</Link>
-      </p>
-      <details className="panel">
+
+      <section className="field-task-grid" aria-label="Fieldwork tasks">
+        <article className="field-task">
+          <span className="field-task-number">STEP 01</span>
+          <h2>Prepare for fieldwork</h2>
+          <p>Save secure offline records before leaving the barangay office.</p>
+          <a className="field-task-primary" href="#prepare-offline">
+            Prepare offline records
+          </a>
+        </article>
+
+        <article className="field-task">
+          <span className="field-task-number">STEP 02</span>
+          <h2>Record house locations</h2>
+          <p>Choose a property and record its position using GPS or the map.</p>
+          <Link className="field-task-secondary" to="/field/map">
+            Open field map
+          </Link>
+          <Link to="/gis/properties">Open desktop property map</Link>
+        </article>
+
+        <article className="field-task">
+          <span className="field-task-number">STEP 03</span>
+          <h2>Review and upload</h2>
+          <p>Review locally saved locations and upload them when connected.</p>
+          <Link className="field-task-secondary" to="/field/sync">
+            Review pending uploads
+          </Link>
+        </article>
+      </section>
+
+      <section
+        id="prepare-offline"
+        className="field-preparation-section"
+        aria-label="Prepare offline records"
+      >
+        <OfflinePreparation />
+      </section>
+
+      <details className="panel field-upload-details">
         <summary>Review local queue and synchronization</summary>
         <LocationSync />
       </details>
+
       {query.isPending && <p role="status">Loading database summary…</p>}
       {query.isError && (
         <section className="panel" role="alert">
