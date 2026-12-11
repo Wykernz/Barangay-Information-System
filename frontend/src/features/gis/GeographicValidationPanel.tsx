@@ -1,8 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 
 import axios from "axios";
 
@@ -23,10 +19,7 @@ type Props = {
   disabled?: boolean;
 };
 
-const classificationLabels: Record<
-  GeographicClassification,
-  string
-> = {
+const classificationLabels: Record<GeographicClassification, string> = {
   INSIDE: "Inside barangay boundary",
   OUTSIDE: "Outside barangay boundary",
   UNCERTAIN: "GPS accuracy overlaps boundary",
@@ -34,32 +27,23 @@ const classificationLabels: Record<
 };
 
 const availabilityLabels: Record<string, string> = {
-  SCOPE_NOT_CONFIGURED:
-    "The geographic validation scope is not configured.",
+  SCOPE_NOT_CONFIGURED: "The geographic validation scope is not configured.",
 
-  MISSING_SELECTION:
-    "No boundary selection has been configured.",
+  MISSING_SELECTION: "No boundary selection has been configured.",
 
-  MISSING_BOUNDARY:
-    "No approved boundary is active.",
+  MISSING_BOUNDARY: "No approved boundary is active.",
 
-  BOUNDARY_NOT_APPROVED:
-    "The selected boundary has not been approved.",
+  BOUNDARY_NOT_APPROVED: "The selected boundary has not been approved.",
 
-  UNSUPPORTED_POLICY:
-    "The boundary validation policy is unsupported.",
+  UNSUPPORTED_POLICY: "The boundary validation policy is unsupported.",
 
-  MISSING_TOLERANCE_POLICY:
-    "An approved tolerance policy is required.",
+  MISSING_TOLERANCE_POLICY: "An approved tolerance policy is required.",
 
-  INACTIVE_HOUSING_UNIT:
-    "This physical property is inactive.",
+  INACTIVE_HOUSING_UNIT: "This physical property is inactive.",
 
-  LOCATION_SUPERSEDED:
-    "This location has been replaced by a newer revision.",
+  LOCATION_SUPERSEDED: "This location has been replaced by a newer revision.",
 
-  MISSING_CURRENT_LOCATION:
-    "No current location revision is available.",
+  MISSING_CURRENT_LOCATION: "No current location revision is available.",
 };
 
 function errorMessage(error: unknown): string {
@@ -97,19 +81,18 @@ export default function GeographicValidationPanel({
   online,
   disabled = false,
 }: Props) {
-  const [snapshot, setSnapshot] =
-    useState<GeographicValidationSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<GeographicValidationSnapshot | null>(
+    null,
+  );
 
   const [loading, setLoading] = useState(false);
   const [validating, setValidating] = useState(false);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
 
-  const pendingOperation =
-    useRef<GeographicValidationRequest | null>(null);
+  const pendingOperation = useRef<GeographicValidationRequest | null>(null);
 
-  const requestController =
-    useRef<AbortController | null>(null);
+  const requestController = useRef<AbortController | null>(null);
 
   const generation = useRef(0);
 
@@ -192,21 +175,18 @@ export default function GeographicValidationPanel({
     setError("");
 
     try {
-      const payload =
-        pendingOperation.current ?? {
-          expected_selection_revision:
-            snapshot.selection_revision,
-          operation_id: crypto.randomUUID(),
-        };
+      const payload = pendingOperation.current ?? {
+        expected_selection_revision: snapshot.selection_revision,
+        operation_id: crypto.randomUUID(),
+      };
 
       pendingOperation.current = payload;
 
-      const result =
-        await geographicValidationApi.validate(
-          locationId,
-          payload,
-          controller.signal,
-        );
+      const result = await geographicValidationApi.validate(
+        locationId,
+        payload,
+        controller.signal,
+      );
 
       if (
         controller.signal.aborted ||
@@ -247,9 +227,7 @@ export default function GeographicValidationPanel({
   }
 
   const currentSnapshot =
-    snapshot?.location_id === locationId
-      ? snapshot
-      : null;
+    snapshot?.location_id === locationId ? snapshot : null;
 
   const evidence = currentSnapshot?.evidence;
 
@@ -281,9 +259,7 @@ export default function GeographicValidationPanel({
   } else if (currentSnapshot?.freshness === "STALE") {
     status = "STALE";
     heading = "Previous validation is stale";
-  } else if (
-    currentSnapshot?.freshness === "NOT_VALIDATED"
-  ) {
+  } else if (currentSnapshot?.freshness === "NOT_VALIDATED") {
     status = "PENDING";
     heading = "Not yet geographically validated";
   } else if (currentEvidence && evidence) {
@@ -314,23 +290,16 @@ export default function GeographicValidationPanel({
       aria-busy={loading || validating}
     >
       <header className="gv-header">
-        <span className="gv-eyebrow">
-          GEOGRAPHIC VALIDATION
-        </span>
+        <span className="gv-eyebrow">GEOGRAPHIC VALIDATION</span>
 
-        <span className="gv-server-label">
-          Server-based
-        </span>
+        <span className="gv-server-label">Server-based</span>
       </header>
 
       <div
         className={`gv-status gv-status-${status.toLowerCase()}`}
         role="status"
       >
-        <span
-          className="gv-status-dot"
-          aria-hidden="true"
-        />
+        <span className="gv-status-dot" aria-hidden="true" />
 
         <div>
           <strong>{heading}</strong>
@@ -343,138 +312,117 @@ export default function GeographicValidationPanel({
         </div>
       </div>
 
-      {online &&
-        !error &&
-        currentSnapshot?.availability_reason && (
-          <p className="gv-notice">
-            {availabilityLabels[
-              currentSnapshot.availability_reason
-            ] ??
-              "Geographic validation is unavailable for this location."}
-          </p>
-        )}
+      {online && !error && currentSnapshot?.availability_reason && (
+        <p className="gv-notice">
+          {availabilityLabels[currentSnapshot.availability_reason] ??
+            "Geographic validation is unavailable for this location."}
+        </p>
+      )}
 
-      {online &&
-        !error &&
-        !loading &&
-        !validating &&
-        evidence && (
-          <div className="gv-evidence">
-            <h4>
-              {currentEvidence
-                ? "Validation evidence"
-                : "Historical or unconfirmed evidence"}
-            </h4>
+      {online && !error && !loading && !validating && evidence && (
+        <div className="gv-evidence">
+          <h4>
+            {currentEvidence
+              ? "Validation evidence"
+              : "Historical or unconfirmed evidence"}
+          </h4>
+
+          <dl>
+            <div>
+              <dt>Recorded classification</dt>
+
+              <dd>
+                {classificationLabels[evidence.classification] ?? "Unknown"}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Evidence freshness</dt>
+              <dd>{currentSnapshot.freshness}</dd>
+            </div>
+
+            <div>
+              <dt>GPS accuracy</dt>
+
+              <dd>
+                {evidence.accuracy_m === null
+                  ? "Not recorded"
+                  : `${evidence.accuracy_m} m`}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Distance to boundary</dt>
+
+              <dd>
+                {evidence.distance_to_boundary_m === null
+                  ? "Unavailable"
+                  : `${evidence.distance_to_boundary_m} m`}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Recorded tolerance</dt>
+
+              <dd>
+                {evidence.tolerance_m === null
+                  ? "Unavailable"
+                  : `${evidence.tolerance_m} m`}
+              </dd>
+            </div>
+          </dl>
+
+          <details className="gv-technical">
+            <summary>Evidence details</summary>
 
             <dl>
               <div>
-                <dt>Recorded classification</dt>
-
-                <dd>
-                  {classificationLabels[
-                    evidence.classification
-                  ] ?? "Unknown"}
-                </dd>
+                <dt>Evidence ID</dt>
+                <dd>{evidence.id}</dd>
               </div>
 
               <div>
-                <dt>Evidence freshness</dt>
-                <dd>{currentSnapshot.freshness}</dd>
+                <dt>Boundary version ID</dt>
+
+                <dd>{evidence.boundary_version_id ?? "Unavailable"}</dd>
               </div>
 
               <div>
-                <dt>GPS accuracy</dt>
-
-                <dd>
-                  {evidence.accuracy_m === null
-                    ? "Not recorded"
-                    : `${evidence.accuracy_m} m`}
-                </dd>
+                <dt>Algorithm version</dt>
+                <dd>{evidence.algorithm_version}</dd>
               </div>
 
               <div>
-                <dt>Distance to boundary</dt>
-
-                <dd>
-                  {evidence.distance_to_boundary_m === null
-                    ? "Unavailable"
-                    : `${evidence.distance_to_boundary_m} m`}
-                </dd>
+                <dt>Measurement policy</dt>
+                <dd>{evidence.metric_policy_version}</dd>
               </div>
 
               <div>
-                <dt>Recorded tolerance</dt>
+                <dt>Tolerance policy</dt>
 
-                <dd>
-                  {evidence.tolerance_m === null
-                    ? "Unavailable"
-                    : `${evidence.tolerance_m} m`}
-                </dd>
+                <dd>{evidence.tolerance_policy_version}</dd>
+              </div>
+
+              <div>
+                <dt>Reason</dt>
+                <dd>{evidence.reason}</dd>
               </div>
             </dl>
+          </details>
+        </div>
+      )}
 
-            <details className="gv-technical">
-              <summary>Evidence details</summary>
+      {online && !error && Boolean(currentSnapshot?.stale_reasons.length) && (
+        <div className="gv-notice">
+          <strong>Evidence needs review</strong>
 
-              <dl>
-                <div>
-                  <dt>Evidence ID</dt>
-                  <dd>{evidence.id}</dd>
-                </div>
-
-                <div>
-                  <dt>Boundary version ID</dt>
-
-                  <dd>
-                    {evidence.boundary_version_id ??
-                      "Unavailable"}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Algorithm version</dt>
-                  <dd>{evidence.algorithm_version}</dd>
-                </div>
-
-                <div>
-                  <dt>Measurement policy</dt>
-                  <dd>{evidence.metric_policy_version}</dd>
-                </div>
-
-                <div>
-                  <dt>Tolerance policy</dt>
-
-                  <dd>
-                    {evidence.tolerance_policy_version}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Reason</dt>
-                  <dd>{evidence.reason}</dd>
-                </div>
-              </dl>
-            </details>
-          </div>
-        )}
-
-      {online &&
-        !error &&
-        Boolean(currentSnapshot?.stale_reasons.length) && (
-          <div className="gv-notice">
-            <strong>Evidence needs review</strong>
-
-            <ul>
-              {currentSnapshot?.stale_reasons.map(
-                (reason) => (
-                  <li key={reason}>
-                    {reason.replace(/_/g, " ").toLowerCase()}
-                  </li>
-                ),
-              )}
-            </ul>
-          </div>
-        )}
+          <ul>
+            {currentSnapshot?.stale_reasons.map((reason) => (
+              <li key={reason}>{reason.replace(/_/g, " ").toLowerCase()}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {error && (
         <p className="gv-error" role="alert">
@@ -510,10 +458,9 @@ export default function GeographicValidationPanel({
       )}
 
       <p className="gv-disclaimer">
-        Staff verification is separate. Geographic
-        validation does not determine residency or
-        legal jurisdiction. The displayed map boundary
-        is indicative only.
+        Staff verification is separate. Geographic validation does not determine
+        residency or legal jurisdiction. The displayed map boundary is
+        indicative only.
       </p>
     </section>
   );
