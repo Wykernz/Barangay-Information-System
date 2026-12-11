@@ -2,7 +2,9 @@
   background: #eaf4f0;
   border-bottom: 1px solid #cbded6;
   color: #173f38;
-  padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left));
+  padding: calc(10px + env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) 10px
+    max(20px, env(safe-area-inset-left));
   font-size: 13px;
 }
 .pwa-status-line {
@@ -35,13 +37,186 @@
 .pwa-update {
   font-weight: 600;
 }
+.field-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+.field-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b9cec6;
+  border-radius: 4px;
+  color: #173f38;
+  background: #f5faf7;
+}
+.field-geotagging {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 16px;
+}
+.field-geotagging form {
+  display: grid;
+  gap: 12px;
+}
+.field-geotagging label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field-geotagging input,
+.field-geotagging select,
+.field-geotagging button {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.field-geotagging :focus-visible,
+.field-navigation a:focus-visible {
+  outline: 3px solid #245dba;
+  outline-offset: 3px;
+}
+.field-property-summary {
+  border-left: 3px solid #0d6b5f;
+  background: #f5faf7;
+  padding: 12px;
+}
 @media (max-width: 600px) {
   .pwa-status {
-    padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+    padding: calc(10px + env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right)) 10px
+      max(12px, env(safe-area-inset-left));
   }
 }
 @media print {
   .pwa-status {
     display: none;
   }
+}
+.field-geotagging {
+  border: 1px solid #b9cec6;
+  border-radius: 12px;
+  background: #f8fbf9;
+  padding: 20px;
+  margin-block: 18px;
+}
+.field-geotagging > h2 {
+  font-size: 24px;
+  margin: 4px 0 12px;
+  color: #173f38;
+}
+.field-geotagging > p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.field-geotagging form {
+  background: white;
+  padding: 18px;
+  border: 1px solid #d4e2dc;
+  border-radius: 8px;
+}
+.field-step {
+  margin: 12px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #d4e2dc;
+  color: #0d6b5f;
+  font-size: 15px;
+}
+.field-step:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.field-geotagging input,
+.field-geotagging select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.field-geotagging button {
+  min-height: 48px;
+  white-space: normal;
+}
+.field-geotagging label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.field-save-note {
+  font-size: 12px;
+  margin: 0;
+  color: #49635b;
+}
+.field-property-summary {
+  border-radius: 6px;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .field-geotagging {
+    padding: 12px;
+  }
+  .field-geotagging form {
+    padding: 12px;
+  }
+}
+.field-instructions {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.field-instructions summary,
+.field-geotagging [aria-label="Offline location review"] > details > summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #49635b;
+  font-size: 12px;
+}
+.field-geotagging [aria-label="Offline geographic map"] {
+  padding: 12px;
+}
+.field-geotagging [aria-label="Offline location review"] h3 {
+  font-size: 16px;
+}
+.mobile-field-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #106d5c;
+  color: white;
+  margin-bottom: 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.field-pwa-status {
+  position: fixed;
+  right: 0;
+  top: 64px;
+  z-index: 1400;
+  font-size: 10px;
+}
+.field-pwa-status > summary {
+  min-height: 44px;
+  padding: 14px 10px;
+  background: #103c40;
+  color: white;
+  border-radius: 0 0 0 8px;
+  cursor: pointer;
+}
+.field-pwa-status[open] {
+  width: min(360px, 100%);
+  max-height: 70dvh;
+  overflow-y: auto;
+  background: white;
+  box-shadow: 0 4px 20px #103c4030;
+}
+.field-property-summary-line {
+  font-size: 10px;
+  margin: 4px 0 8px;
+  color: #627a71;
+  line-height: 1.4;
+}
+.field-pwa-status {
+  top: 132px;
+  right: 66px;
 }

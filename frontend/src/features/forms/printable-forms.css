@@ -2,6 +2,8 @@
 .kp-form-viewer,
 .printable-form-catalog {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 .printable-form-toolbar,
@@ -28,6 +30,7 @@
   gap: 5px;
   color: var(--ui-muted);
   font-size: 12px;
+  min-width: 0;
 }
 .printable-form-toolbar input {
   min-width: 245px;
@@ -46,6 +49,7 @@
   border: 1px solid var(--ui-line);
   border-radius: 10px;
   background: #fff;
+  min-width: 0;
 }
 .printable-form-card-icon {
   display: grid;
@@ -63,6 +67,22 @@
 .printable-form-grid h3 {
   margin: 3px 0;
   font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.printable-form-directory .housing-page-heading > div,
+.printable-form-toolbar > div,
+.kp-form-heading > div {
+  min-width: 0;
+}
+.printable-form-directory .housing-page-heading > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.printable-form-directory h1,
+.kp-form-heading h1 {
+  overflow-wrap: anywhere;
 }
 .printable-form-grid article > div > span,
 .printable-form-grid p {
@@ -128,6 +148,7 @@
   }
   .printable-form-toolbar input {
     min-width: 0;
+    width: 100%;
   }
   .kp-form-actions {
     justify-content: flex-start;

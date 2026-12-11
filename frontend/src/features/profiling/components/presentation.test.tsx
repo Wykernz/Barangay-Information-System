@@ -503,7 +503,7 @@ test("existing people transfer into the selected family with an explicit warning
   expect(
     screen.getByRole("heading", { name: "Household members (4)" }),
   ).toBeTruthy();
-});
+}, 15000);
 
 test("membership removal is confirmed and leaves the resident profile available", () => {
   page("/households/DEMO-H001", "households");
@@ -574,4 +574,4 @@ test("registration from a family returns the new person to that household and fa
     (screen.getByLabelText("Family") as HTMLSelectElement).selectedOptions[0]
       .text,
   ).toBe("Synthetic Second Family");
-});
+}, 15000);

@@ -17,10 +17,11 @@ export default function Reports() {
   const [notice, setNotice] = useState("");
   const query = useQuery({
     queryKey: ["report-overview"],
-    queryFn: async () => (await api.get<Overview>("overview/")).data,
+    queryFn: async ({ signal }) =>
+      (await api.get<Overview>("overview/", { signal })).data,
     retry: false,
   });
-  const data = query.data;
+  const data = query.isError ? undefined : query.data;
   const metrics: [string, number | string][] = data
     ? [
         ["Registered persons", data.registered_persons],
@@ -28,7 +29,10 @@ export default function Reports() {
         ["Active households", data.active_households],
         ["Active housing units", data.housing_units],
         ["Occupied housing units", data.occupied_units],
-        ["Mapped housing units", data.mapped_units ?? "Unavailable"],
+        [
+          "Housing units with recorded locations",
+          data.mapped_units ?? "Unavailable",
+        ],
       ]
     : [];
   function download() {
@@ -112,9 +116,11 @@ export default function Reports() {
             </div>
           ))}
           <p className="muted">
-            Counts use the current overview endpoint. Family, 4Ps, purok, and
-            detailed exports are not available until their source records and
-            approved definitions are implemented.
+            Counts use the current overview endpoint. Recorded locations may be
+            unverified or rejected; use the property map for usable-location
+            coverage. Families and recorded purok breakdowns are available in
+            their respective workspaces. This report does not include those
+            breakdowns, 4Ps or detailed personal exports.
           </p>
         </section>
       )}

@@ -276,36 +276,17 @@ test("read-only staff cannot enter location capture", async () => {
   ).toBeNull();
 });
 
-test("failed hybrid credentials offer explicit recovery to the street map", async () => {
+test("legacy hybrid default is ignored and street tile failures retain capture", async () => {
   vi.mocked(gisApi.config).mockResolvedValue({
     ...config,
     default_provider: "hybrid",
-    providers: [
-      ...config.providers,
-      {
-        ...config.providers[0],
-        id: "hybrid",
-        label: "Hybrid",
-        engine: "esri",
-        available: true,
-        access_token: "synthetic-test-only",
-        url: null,
-      },
-    ],
   });
   page("/gis");
   fireEvent.click(
     await screen.findByRole("button", { name: "Simulate provider failure" }),
   );
-  expect(await screen.findByRole("alert")).toHaveProperty(
-    "textContent",
-    expect.stringContaining("Hybrid could not load"),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Use Street map" }));
-  expect((screen.getByLabelText("Map layer") as HTMLSelectElement).value).toBe(
-    "street",
-  );
-  expect(screen.queryByText(/Hybrid could not load/)).toBeNull();
+  expect(await screen.findByText(/Street tiles could not load/)).toBeTruthy();
+  expect(screen.queryByLabelText("Map layer")).toBeNull();
 });
 
 test("admin sees why assignment is disabled when server location storage is missing", async () => {
@@ -321,36 +302,15 @@ test("admin sees why assignment is disabled when server location storage is miss
   });
   expect((button as HTMLButtonElement).disabled).toBe(true);
   expect(
-    screen.getByText(
-      /After that, the admin can place and save house pins here without changing code/,
-    ),
+    screen.getByText(/Location saving is unavailable on this server/),
   ).toBeTruthy();
 });
 
-test("hybrid without a provider key is disabled while the street map stays usable", async () => {
-  vi.mocked(gisApi.config).mockResolvedValue({
-    ...config,
-    providers: [
-      ...config.providers,
-      {
-        ...config.providers[0],
-        id: "hybrid",
-        label: "Hybrid",
-        url: null,
-        engine: "esri",
-        available: false,
-      },
-    ],
-  });
+test("alternative provider setup is not offered", async () => {
   page("/gis");
-  expect(
-    (
-      (await screen.findByRole("option", {
-        name: "Hybrid — setup required",
-      })) as HTMLOptionElement
-    ).disabled,
-  ).toBe(true);
-  expect(screen.getByLabelText("Test map")).toBeTruthy();
+  await screen.findByLabelText("Test map");
+  expect(screen.queryByLabelText("Map layer")).toBeNull();
+  expect(screen.queryByText(/ArcGIS browser key/)).toBeNull();
 });
 
 test("outdated backend shows recovery instructions and retry loads the map", async () => {
@@ -361,7 +321,7 @@ test("outdated backend shows recovery instructions and retry loads the map", asy
   page("/gis");
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
-    expect.stringContaining("Restart the backend"),
+    expect.stringContaining("The map service is unavailable"),
   );
   expect(screen.queryByText("Loading map configuration…")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Retry map" }));

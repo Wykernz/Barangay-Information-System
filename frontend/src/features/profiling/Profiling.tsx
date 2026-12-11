@@ -53,6 +53,9 @@ import { ResidentProfileDetails } from "./components/ResidentProfileDetails";
 const Context = createContext<{
   state: Relationships;
   change: (next: Relationships) => void;
+  refresh: () => void;
+  loading: boolean;
+  error: string;
 } | null>(null);
 export function ProfilingProvider({
   children,
@@ -69,9 +72,14 @@ export function ProfilingProvider({
       ? { families: [], memberships: [], occupancies: [] }
       : initialRelationships(),
   );
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(persist);
+  const [error, setError] = useState("");
   useEffect(() => {
     if (!persist) return;
     const controller = new AbortController();
+    setLoading(true);
+    setError("");
     Promise.all([
       loadMemberships(controller.signal),
       loadOccupancies(controller.signal),
@@ -88,12 +96,30 @@ export function ProfilingProvider({
         }
       })
       .catch(() => {
-        // Leave empty if relationship endpoints are unavailable or unauthorized.
+        if (!controller.signal.aborted) {
+          change({ families: [], memberships: [], occupancies: [] });
+          setError(
+            "Household relationships could not be loaded. Refresh records to retry.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [persist]);
+  }, [persist, version]);
   return (
-    <Context.Provider value={{ state, change }}>{children}</Context.Provider>
+    <Context.Provider
+      value={{
+        state,
+        change,
+        refresh: () => setVersion((value) => value + 1),
+        loading,
+        error,
+      }}
+    >
+      {children}
+    </Context.Provider>
   );
 }
 function useProfiling() {
@@ -124,11 +150,33 @@ export function ProfilingPage({
     residentLoadError,
     saveHousehold,
     householdLoadError,
+    residentLoading,
+    householdLoading,
+    refreshResidents,
+    refreshHouseholds,
   } = useDemo();
-  const { state, change } = useProfiling();
+  const {
+    state,
+    change,
+    refresh: refreshRelationships,
+    loading: relationshipsLoading,
+    error: relationshipsError,
+  } = useProfiling();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const registryLoading =
+    module === "residents"
+      ? residentLoading
+      : module === "households"
+        ? householdLoading
+        : false;
+  const registryError =
+    module === "residents"
+      ? residentLoadError
+      : module === "households"
+        ? householdLoadError
+        : "";
   const [search, setSearch] = useState("");
   const [classificationFilter, setClassificationFilter] = useState("");
   const [purokFilter, setPurokFilter] = useState("");
@@ -1369,10 +1417,35 @@ export function ProfilingPage({
             : "Back to directory"}
         </Link>
       )}
-      {id && !current && (
+      {id && !current && !registryLoading && !registryError && (
         <p role="alert">Record not found. Return to the directory.</p>
       )}
       {message && <ProfileFeedback message={message} />}
+      {module === "households" && relationshipsError && (
+        <p role="alert">{relationshipsError}</p>
+      )}
+      {registryLoading && <p role="status">Loading database records…</p>}
+      {(module === "residents"
+        ? saveResident
+        : module === "households"
+          ? saveHousehold
+          : false) && (
+        <button
+          type="button"
+          className="secondary"
+          disabled={registryLoading || saving || !!draft}
+          onClick={() => {
+            setPage(1);
+            if (module === "residents") refreshResidents();
+            else {
+              refreshHouseholds();
+              refreshRelationships();
+            }
+          }}
+        >
+          {registryLoading ? "Refreshing records…" : "Refresh records"}
+        </button>
+      )}
       {module === "residents" && databaseOnly && !id && saveResident && (
         <p className="notice">
           This directory shows database resident records. Session-only
@@ -1606,13 +1679,23 @@ export function ProfilingPage({
                           </td>
                           <td>{row.purok ?? "Not recorded"}</td>
                           <td>
-                            {
-                              memberships.filter(
-                                (item) => item.householdId === row.id,
-                              ).length
-                            }
+                            {relationshipsLoading || relationshipsError
+                              ? "Unavailable"
+                              : memberships.filter(
+                                  (item) => item.householdId === row.id,
+                                ).length}
                           </td>
-                          <td>{unitFor(row.id)?.material ?? "Not assigned"}</td>
+                          <td>
+                            {relationshipsLoading || relationshipsError ? (
+                              "Unavailable"
+                            ) : unitFor(row.id) ? (
+                              <Link to={`/housing/${unitFor(row.id)!.id}`}>
+                                {unitFor(row.id)!.name}
+                              </Link>
+                            ) : (
+                              "Not assigned"
+                            )}
+                          </td>
                         </>
                       )}
                       {module === "housing" && (
@@ -1664,7 +1747,7 @@ export function ProfilingPage({
               </button>
             </nav>
           )}
-          {!visibleRows.length && (
+          {!visibleRows.length && !registryLoading && !registryError && (
             <p className="profile-empty">
               No matching records. Try another search or show archived records.
             </p>
@@ -1831,20 +1914,28 @@ export function ProfilingPage({
                 </div>
                 <div>
                   <dt>Household head</dt>
-                  <dd>{householdHead(current.id)}</dd>
+                  <dd>
+                    {relationshipsLoading || relationshipsError
+                      ? "Unavailable"
+                      : householdHead(current.id)}
+                  </dd>
                 </div>
                 <div>
                   <dt>Members</dt>
-                  <dd>{householdMembers.length}</dd>
+                  <dd>
+                    {relationshipsLoading || relationshipsError
+                      ? "Unavailable"
+                      : householdMembers.length}
+                  </dd>
                 </div>
                 <div>
                   <dt>Families</dt>
                   <dd>
-                    {
-                      (state.families ?? []).filter(
-                        (family) => family.householdId === current.id,
-                      ).length
-                    }
+                    {relationshipsLoading || relationshipsError
+                      ? "Unavailable"
+                      : (state.families ?? []).filter(
+                          (family) => family.householdId === current.id,
+                        ).length}
                   </dd>
                 </div>
                 <div>
@@ -1854,7 +1945,9 @@ export function ProfilingPage({
                 <div>
                   <dt>Housing unit</dt>
                   <dd>
-                    {unitFor(current.id) ? (
+                    {relationshipsLoading || relationshipsError ? (
+                      "Unavailable"
+                    ) : unitFor(current.id) ? (
                       <Link to={`/housing/${unitFor(current.id)!.id}`}>
                         {unitFor(current.id)!.name}
                       </Link>
@@ -1940,8 +2033,17 @@ export function ProfilingPage({
         <>
           {current._storage === "database" ? (
             <>
-              <HouseholdAssignments householdId={current.id} />
-              <FamilyRegistry householdId={current.id} />
+              <HouseholdAssignments
+                householdId={current.id}
+                onChanged={() => {
+                  refreshRelationships();
+                  refreshHouseholds();
+                }}
+              />
+              <FamilyRegistry
+                householdId={current.id}
+                onChanged={refreshRelationships}
+              />
             </>
           ) : (
             <HouseholdMembers

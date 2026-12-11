@@ -21,6 +21,7 @@ test("overview uses database aggregates and labels unsupported statistics", asyn
         registered_persons: 12,
         verified_residents: 7,
         active_households: 4,
+        registered_families: 6,
         housing_units: 5,
         occupied_units: 3,
         mapped_units: null,
@@ -70,7 +71,11 @@ test("overview uses database aggregates and labels unsupported statistics", asyn
   expect(screen.getByText("7").closest("a")?.getAttribute("href")).toBe(
     "/residents",
   );
-  expect(screen.getByText("Database family registry pending")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: /Registered families/ })
+      .getAttribute("href"),
+  ).toBe("/families");
   expect(screen.getByText("Verified program data pending")).toBeTruthy();
   expect(
     screen.getByRole("region", { name: "Household-size distribution" }),
@@ -81,7 +86,8 @@ test("overview uses database aggregates and labels unsupported statistics", asyn
   expect(screen.getByText("75+ (classification pending)")).toBeTruthy();
   expect(
     screen.getByRole("link", { name: /View housing map/ }).getAttribute("href"),
-  ).toBe("/gis");
+  ).toBe("/gis/properties");
+  expect(screen.getByText("Units with recorded locations")).toBeTruthy();
   expect(api.get).toHaveBeenCalledWith("overview/");
 });
 

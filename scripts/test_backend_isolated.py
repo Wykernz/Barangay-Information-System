@@ -15,7 +15,7 @@ BIN = Path(os.environ.get("POSTGRES_BIN", r"C:\Program Files\PostgreSQL\18\bin")
 
 
 def run_tool(name: str, *arguments: str, env: dict[str, str] | None = None) -> None:
-    executable = BIN / f"{name}.exe"
+    executable = BIN / (f"{name}.exe" if os.name == "nt" else name)
     if not executable.is_file():
         raise RuntimeError(f"PostgreSQL tool unavailable: {name}")
     # PostgreSQL's child processes can inherit pg_ctl's captured pipes and

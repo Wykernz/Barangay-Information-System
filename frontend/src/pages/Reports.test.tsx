@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { api } from "../api";
@@ -37,9 +43,56 @@ test("reports use database aggregates and explain unavailable sources", async ()
   );
   expect(await screen.findByText("Registered persons")).toBeTruthy();
   expect(
-    screen.getByText(
-      /Family, 4Ps, purok, and detailed exports are not available/,
-    ),
+    screen.getByText(/Recorded locations may be unverified or rejected/),
   ).toBeTruthy();
-  expect(api.get).toHaveBeenCalledWith("overview/");
+  expect(
+    screen.getByText("Housing units with recorded locations"),
+  ).toBeTruthy();
+  expect(screen.getByText("Unavailable")).toBeTruthy();
+  expect(api.get).toHaveBeenCalledWith("overview/", {
+    signal: expect.any(AbortSignal),
+  });
+});
+
+test("a denied refresh hides cached aggregates and disables export until recovery", async () => {
+  const response = {
+    data: {
+      as_of: "2026-12-09",
+      registered_persons: 60,
+      verified_residents: 0,
+      active_households: 15,
+      housing_units: 12,
+      occupied_units: 12,
+      mapped_units: 0,
+    },
+  };
+  vi.mocked(api.get)
+    .mockResolvedValueOnce(response)
+    .mockRejectedValueOnce(new Error("synthetic denial"))
+    .mockResolvedValue(response);
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <Reports />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("heading", { name: "Operational summary" });
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  await screen.findByRole("alert");
+  expect(
+    screen.queryByRole("heading", { name: "Operational summary" }),
+  ).toBeNull();
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Download summary CSV",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await screen.findByRole("heading", { name: "Operational summary" });
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
