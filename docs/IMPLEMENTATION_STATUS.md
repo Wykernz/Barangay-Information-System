@@ -1,5 +1,47 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Offline remediation PR preparation — 2026-12-11
+
+Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
+points**. Owner approved the eleven-file remediation commit, isolated integration
+and a new fork PR targeting official uppercase `Main`; stop before PR merge.
+PR #18 already merged as `51ed49d1abc38993a861475840c8e5d8988cfa1d`.
+The external checkpoint contains verified source hashes, complete Git history
+and both recovery stash objects. Historical branches, `renz` and Debian mirror
+remain separate and preserved.
+
+Fresh checks: TypeScript and external production build passed; focused tests
+15/15; full frontend **442/442 across 70 files** with one worker and a 15-second
+test timeout; native **492/492**, schema/migration-state/OpenAPI, concurrency
+**5/5**, changed-source formatting, whitespace and all five synthetic browser
+modes passed. The first completed full frontend run had 438 passes and four
+five-second timeouts while browser checks overlapped. The successful rerun had
+no concurrent browser/backend run and no source/assertion changes. An earlier
+external-copy full-test attempt was stopped after stalling; its build passed.
+Deployment checks retain HSTS/HTTPS-redirect warnings. Detailed commands and
+limits are in `OFFLINE_DIAGNOSIS_2026-12-10.md`.
+
+No operational database/migration/service changes, force push, stash restoration
+or redesign. Physical-device, official GIS, privacy and production acceptance
+remain open; source integration earns no additional completion credit.
+
+## Offline diagnosis maintenance — 2026-12-10
+
+Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
+points** against the audited PWA/GIS tracker below. Fixed reproduced offline
+metadata loading/race/retry defects, removed duplicate field readiness polling,
+and corrected field menu contrast, floating App overlap and attribution clearance.
+Cryptography, expiry, server authorization and explicit sync contracts remain.
+See [OFFLINE_DIAGNOSIS_2026-12-10.md](OFFLINE_DIAGNOSIS_2026-12-10.md) for
+commands, baseline-failing reproduction, actual validation and runtime limits.
+Frontend: **442 passed / 70 files**; native regression: **492 passed**;
+native concurrency: **5/5**; TypeScript, build, changed-source formatting and
+all five synthetic production-browser modes passed. Physical-device acceptance,
+original zero-copy incident attribution and historical readiness latency
+attribution remain open. Changes were uncommitted at this diagnosis checkpoint;
+the December 11 PR-preparation entry supersedes that publication status. No
+production acceptance or additional phase credit is claimed.
+
 ## Consolidation audit — 2026-12-10 (current authoritative summary)
 
 **Audited weighted completion: 77.5% (31/40). Previous reported: 78.75%
