@@ -46,12 +46,15 @@ const availabilityLabels: Record<string, string> = {
   MISSING_CURRENT_LOCATION: "No current location revision is available.",
 };
 
+const RESTRICTED_MESSAGE =
+  "Your account does not have permission for this geographic validation operation.";
+
 function errorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
 
     if (status === 401 || status === 403) {
-      return "Your account does not have permission for this geographic validation operation.";
+      return RESTRICTED_MESSAGE;
     }
 
     if (status === 404) {
@@ -241,6 +244,8 @@ export default function GeographicValidationPanel({
     currentSnapshot.current_location_id === locationId &&
     evidence?.location_id === locationId;
 
+  const restricted = error === RESTRICTED_MESSAGE;
+
   let status = "UNKNOWN";
   let heading = "Geographic validation unavailable";
 
@@ -255,7 +260,9 @@ export default function GeographicValidationPanel({
   } else if (validating) {
     heading = "Validating saved location";
   } else if (error) {
-    heading = "Validation status not confirmed";
+    heading = restricted
+      ? "Geographic validation restricted"
+      : "Validation status not confirmed";
   } else if (currentSnapshot?.freshness === "STALE") {
     status = "STALE";
     heading = "Previous validation is stale";
@@ -425,7 +432,10 @@ export default function GeographicValidationPanel({
       )}
 
       {error && (
-        <p className="gv-error" role="alert">
+        <p
+          className={restricted ? "gv-notice gv-restricted" : "gv-error"}
+          role={restricted ? "status" : "alert"}
+        >
           {error}
         </p>
       )}

@@ -540,14 +540,11 @@ export function LocationSync() {
   return (
     <section className="panel field-upload-panel" aria-label="Location sync">
       <h2>Location sync</h2>
-      <p className="field-upload-intro">
-        Review your saved house locations before sending them to the barangay
-        database.
-      </p>
-      <p>
-        Saved locally means encrypted on this device. Pending synchronization
-        means the database has not confirmed the operation.
-      </p>
+      {!snapshot && (
+        <p className="field-upload-intro">
+          Unlock your saved locations using your offline PIN.
+        </p>
+      )}
       {busy && (
         <p role="status">
           Synchronizing or reviewing queue. Keep this screen open.
@@ -558,14 +555,20 @@ export function LocationSync() {
           Pending synchronization: {snapshot.queuedLocations?.length ?? 0}
         </p>
       )}
-      <p>
-        Enter your offline PIN to review saved locations. Upload individual
-        locations or all pending locations after reconnecting. If a property has
-        changed on the server, review the conflict before continuing with that
-        property. Manual retry makes at most three attempts while this screen
-        stays open and unlocked.
-      </p>
-      <p role="status">
+      <details className="field-sync-help">
+        <summary>About synchronization</summary>
+        <p>
+          Saved locations are encrypted on this device until uploaded. Staff
+          verification happens separately.
+        </p>
+        <p>
+          Upload one location or all queued locations after reconnecting.
+          Resolve property conflicts before continuing with that property.
+          Manual retry makes at most three attempts while this screen stays open
+          and unlocked.
+        </p>
+      </details>
+      <p role="status" className={`field-sync-connection is-${connection}`}>
         Database connection:{" "}
         {connection === "reachable"
           ? "reachable"
@@ -581,7 +584,7 @@ export function LocationSync() {
         <input
           type="password"
           inputMode="numeric"
-          autoComplete="off"
+          autoComplete="new-password"
           value={pin}
           onChange={(event) => setPin(event.target.value)}
           minLength={8}
@@ -590,19 +593,25 @@ export function LocationSync() {
       </label>
       <button
         type="button"
+        className="field-sync-primary"
         disabled={busy || pin.length < 8}
         onClick={() => void review()}
       >
         Review queued locations
       </button>
       {(snapshot || busy || pin) && (
-        <button type="button" onClick={lockWorkspace}>
+        <button
+          type="button"
+          className="field-sync-secondary"
+          onClick={lockWorkspace}
+        >
           Lock sync workspace
         </button>
       )}
       {snapshot?.queuedLocations?.length ? (
         <button
           type="button"
+          className="field-sync-primary"
           disabled={busy || connection !== "reachable" || !pin}
           onClick={() =>
             void upload(
@@ -623,8 +632,13 @@ export function LocationSync() {
         const propertyBlocked = conflictedPropertyIds(snapshot).has(
           item.housing_unit,
         );
+        const propertyReference =
+          snapshot.housingUnits?.find((row) => row.id === item.housing_unit)
+            ?.personId || item.housing_unit;
+
         return (
           <div className="field-upload-item" key={item.operation_id}>
+            <h3>{propertyReference}</h3>
             <p>
               <strong>
                 {conflict
@@ -635,15 +649,18 @@ export function LocationSync() {
               </strong>
             </p>
             <p>
-              House {item.housing_unit}: {item.coordinates[1]},{" "}
-              {item.coordinates[0]} · {item.source} · collected{" "}
-              {new Date(item.queued_at).toLocaleString()}
+              {item.coordinates[1]}, {item.coordinates[0]}
+            </p>
+            <p>{item.source} · Unverified</p>
+            <p className="field-sync-collected">
+              Collected {new Date(item.queued_at).toLocaleString()}
             </p>
             <button
               type="button"
               disabled={
                 busy || !pin || propertyBlocked || connection !== "reachable"
               }
+              className="field-sync-primary"
               onClick={() => void upload([item.operation_id])}
             >
               Upload location
@@ -651,6 +668,7 @@ export function LocationSync() {
             <button
               type="button"
               disabled={busy || !pin || propertyBlocked}
+              className="field-sync-secondary"
               onClick={() => void retryWhileOpen(item.operation_id)}
             >
               Retry up to 3 times while open
@@ -720,7 +738,10 @@ export function LocationSync() {
         );
       })}
       {snapshot && !snapshot.queuedLocations?.length && (
-        <p>No queued locations.</p>
+        <div className="field-sync-empty">
+          <strong>No queued locations.</strong>
+          <p>There are no saved locations waiting to upload.</p>
+        </div>
       )}
       {snapshot && batchResult && (
         <section className="panel" aria-label="Synchronization results">

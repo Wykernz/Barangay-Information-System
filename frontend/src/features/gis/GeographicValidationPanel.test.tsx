@@ -224,9 +224,15 @@ describe("Geographic validation panel", () => {
 
     mount();
 
-    await screen.findByRole("alert");
+    const notice = await screen.findByText(
+      "Your account does not have permission for this geographic validation operation.",
+    );
 
-    screen.getByText("Validation status not confirmed");
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(notice.classList.contains("gv-restricted")).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    screen.getByText("Geographic validation restricted");
 
     expect(
       screen.queryByText("Current evidence as of the last server response."),

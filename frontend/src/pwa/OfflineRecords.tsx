@@ -641,7 +641,7 @@ export function OfflineRecords({
             <input
               type="password"
               inputMode="numeric"
-              autoComplete="current-password"
+              autoComplete="new-password"
               minLength={8}
               maxLength={16}
               value={pin}
@@ -973,7 +973,7 @@ function OfflineLocationCapture({
             disabled={busy}
             type="password"
             inputMode="numeric"
-            autoComplete="off"
+            autoComplete="new-password"
             minLength={8}
             maxLength={16}
             value={pin}

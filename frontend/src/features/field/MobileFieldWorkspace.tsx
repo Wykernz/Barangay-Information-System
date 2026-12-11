@@ -175,11 +175,11 @@ export default function MobileFieldWorkspace({
             <button onClick={() => setLocked(false)}>Resume field work</button>
           </section>
         ) : tab === "sync" ? (
-          <section className="mobile-scroll-pane" key="sync">
+          <section className="mobile-scroll-pane mobile-sync-pane" key="sync">
             <h1>Synchronization</h1>
             <p className="field-upload-intro">
-              Upload saved house locations to the barangay database. Uploaded
-              locations still require staff verification.
+              Review and upload saved locations. Staff verification happens
+              separately.
             </p>
             {offline ? (
               <p>
@@ -743,7 +743,7 @@ function FieldCapture({
             </a>
           </div>
           <section
-            className={`field-bottom-sheet ${expanded || review ? "is-expanded" : ""}${manual && !review ? " is-manual-capture" : ""}`}
+            className={`field-bottom-sheet ${expanded || review ? "is-expanded" : ""}${manual && !review ? " is-manual-capture" : ""}${selected ? " has-property" : ""}${position ? " has-draft" : ""}${review ? " is-reviewing" : ""}`}
             aria-label="Selected field property"
           >
             <button
@@ -927,7 +927,9 @@ function FieldCapture({
                     </Link>
                   </div>
                 )}
-                <p className="field-property-summary-line">
+                <p
+                  className={`field-property-summary-line${expanded ? " is-visible" : ""}`}
+                >
                   House {selected.house_number || "number unavailable"} /{" "}
                   {PROPERTY_TYPES[selected.property_type] ?? "Type unavailable"}
                   {selected.purok_sitio ? ` / ${selected.purok_sitio}` : ""}
@@ -939,6 +941,18 @@ function FieldCapture({
                   <p role="status">
                     Location capture unavailable for this property or account.
                   </p>
+                )}
+                {position && authorized && !review && (
+                  <button
+                    className="field-primary-review"
+                    disabled={busy}
+                    onClick={() => {
+                      setReview(true);
+                      setExpanded(false);
+                    }}
+                  >
+                    Review location
+                  </button>
                 )}
                 {authorized && (
                   <div className="field-capture-actions">
@@ -964,18 +978,6 @@ function FieldCapture({
                       Set location manually
                     </button>
                   </div>
-                )}
-                {position && authorized && !review && (
-                  <button
-                    className="field-primary-review"
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(true);
-                      setExpanded(false);
-                    }}
-                  >
-                    Review location
-                  </button>
                 )}
 
                 {copy ? (
@@ -1081,7 +1083,7 @@ function FieldCapture({
                       <input
                         type="password"
                         inputMode="numeric"
-                        autoComplete="off"
+                        autoComplete="new-password"
                         value={pin}
                         onChange={(event) => setPin(event.target.value)}
                         maxLength={16}
@@ -1123,8 +1125,20 @@ function FieldCapture({
             )}
             {message && (
               <p
-                className={`field-feedback ${/Revision conflict|not confirmed/.test(message) ? "is-error" : ""}`}
+                className={`field-feedback ${
+                  message ===
+                  "Saved locally / Pending synchronization / Unverified. Database upload is not confirmed."
+                    ? "is-pending"
+                    : message ===
+                        "Uploaded to database / Unverified. Staff verification is still required."
+                      ? "is-success"
+                      : /Revision conflict|not confirmed/.test(message)
+                        ? "is-error"
+                        : ""
+                }`}
                 role={
+                  message !==
+                    "Saved locally / Pending synchronization / Unverified. Database upload is not confirmed." &&
                   /Revision conflict|not confirmed/.test(message)
                     ? "alert"
                     : "status"
