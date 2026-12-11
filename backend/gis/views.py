@@ -1,4 +1,3 @@
-
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -41,9 +40,7 @@ class HousingLocationViewSet(
     serializer_class = HousingLocationSerializer
     permission_classes = (StrictModelPermissions,)
 
-    queryset = HousingLocation.objects.select_related(
-        "housing_unit"
-    )
+    queryset = HousingLocation.objects.select_related("housing_unit")
 
     filterset_fields = (
         "housing_unit",
@@ -59,6 +56,18 @@ class HousingLocationViewSet(
 
     ordering = ("-created_at",)
 
+    def check_permissions(self, request):
+        super().check_permissions(request)
+
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            if not request.user.has_perms(
+                (
+                    "gis.view_housinglocation",
+                    "households.view_housingunit",
+                )
+            ):
+                raise PermissionDenied("Housing and location read permissions required.")
+
     def create(self, request, *args, **kwargs):
         if not request.user.has_perms(
             [
@@ -67,10 +76,7 @@ class HousingLocationViewSet(
                 "households.view_housingunit",
             ]
         ):
-            raise PermissionDenied(
-                "Housing and location read/correction "
-                "permissions required."
-            )
+            raise PermissionDenied("Housing and location read/correction permissions required.")
 
         return super().create(
             request,
@@ -83,16 +89,10 @@ class HousingLocationViewSet(
         methods=("get",),
         url_path="property-summary",
     )
-    @extend_schema(
-        responses=PropertyLocationSummarySerializer
-    )
+    @extend_schema(responses=PropertyLocationSummarySerializer)
     def property_summary(self, request):
-        if not request.user.has_perm(
-            "households.view_housingunit"
-        ):
-            raise PermissionDenied(
-                "Housing-unit read permission required."
-            )
+        if not request.user.has_perm("households.view_housingunit"):
+            raise PermissionDenied("Housing-unit read permission required.")
 
         return Response(property_location_summary())
 
@@ -101,9 +101,7 @@ class HousingLocationViewSet(
         methods=("get",),
         url_path="registry-breakdown",
     )
-    @extend_schema(
-        responses=RegistryBreakdownSerializer
-    )
+    @extend_schema(responses=RegistryBreakdownSerializer)
     def registry_breakdown(self, request):
         required = (
             "households.view_housingunit",
@@ -113,10 +111,7 @@ class HousingLocationViewSet(
         )
 
         if not request.user.has_perms(required):
-            raise PermissionDenied(
-                "All registry view permissions are "
-                "required for this breakdown."
-            )
+            raise PermissionDenied("All registry view permissions are required for this breakdown.")
 
         return Response(registry_breakdown())
 
@@ -128,11 +123,7 @@ class HousingLocationViewSet(
     def current(self, request):
         """Paginate current revisions without the GeoJSON projection's feature cap."""
 
-        queryset = self.filter_queryset(
-            self.get_queryset()
-        ).filter(
-            superseded_by__isnull=True
-        )
+        queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
 
         paginator = PageNumberPagination()
 
@@ -165,10 +156,7 @@ class HousingLocationViewSet(
                 "households.view_housingunit",
             ]
         ):
-            raise PermissionDenied(
-                "Housing and location read permissions "
-                "required."
-            )
+            raise PermissionDenied("Housing and location read permissions required.")
 
         location = self.get_object()
 
@@ -177,9 +165,7 @@ class HousingLocationViewSet(
             actor=request.user,
         )
 
-        return Response(
-            self.get_serializer(verified).data
-        )
+        return Response(self.get_serializer(verified).data)
 
     @extend_schema(
         methods=["GET"],
@@ -211,9 +197,7 @@ class HousingLocationViewSet(
         methods=("get", "post"),
         url_path="geographic-validation",
         url_name="geographic-validation",
-        permission_classes=(
-            GeographicValidationPermission,
-        ),
+        permission_classes=(GeographicValidationPermission,),
     )
     def geographic_validation(self, request, pk=None):
         """Read or create geographic validation evidence."""
@@ -230,11 +214,7 @@ class HousingLocationViewSet(
         methods=("get",),
     )
     def geojson(self, request):
-        queryset = self.filter_queryset(
-            self.get_queryset()
-        ).filter(
-            superseded_by__isnull=True
-        )
+        queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
 
         total = queryset.count()
 
@@ -250,23 +230,13 @@ class HousingLocationViewSet(
                     ],
                 },
                 "properties": {
-                    "housing_unit": str(
-                        location.housing_unit_id
-                    ),
-                    "housing_reference": (
-                        location.housing_unit.reference
-                    ),
-                    "verification_status": (
-                        location.verification_status
-                    ),
+                    "housing_unit": str(location.housing_unit_id),
+                    "housing_reference": (location.housing_unit.reference),
+                    "verification_status": (location.verification_status),
                     "accuracy_m": (
-                        str(location.accuracy_m)
-                        if location.accuracy_m is not None
-                        else None
+                        str(location.accuracy_m) if location.accuracy_m is not None else None
                     ),
-                    "recorded_at": (
-                        location.created_at.isoformat()
-                    ),
+                    "recorded_at": (location.created_at.isoformat()),
                 },
             }
             for location in queryset[:1000]
