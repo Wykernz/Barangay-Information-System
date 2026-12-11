@@ -1,5 +1,35 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-11 offline remediation integration preparation
+
+IAM-002/003/007, GIS-002/004/007/008, NFR-SEC-001 and NFR-ACC-001:
+reviewed the same eleven-file offline remediation increment for a new PR to
+official `Main`, with no backend/API/schema or offline projection changes.
+Fresh validation: frontend 442/442 (70 files, one worker, 15-second test timeout),
+native 492/492, concurrency 5/5, migration-state/OpenAPI, TypeScript, external
+build, formatting/whitespace and all five synthetic browser modes passed.
+The earlier default-timeout frontend run had four timeouts and 438 passes;
+the final complete rerun changed no assertions/source and ran without competing
+browser/backend checks. Checkpoint preserves all branch tips and both stashes;
+`renz` is excluded. Stop before merging the new PR. Completion stays 77.5%,
+change zero; operational/physical-device/official-data acceptance remains open.
+See `OFFLINE_DIAGNOSIS_2026-12-10.md` for exact commands and remaining limits.
+
+## 2026-12-10 offline diagnosis maintenance
+
+NFR-SEC-001, IAM-002/003/007, GIS-002/004/007/008 and NFR-ACC-001:
+`OfflineRecords` distinguishes pending metadata from absent storage, rejects
+stale reads and retries after foreground/connectivity transitions. Five new
+regressions cover three reproduced metadata defects and field App/poller
+composition. Field readiness uses one poller; App content sits in the menu;
+explicit button contrast and map attribution clearance have seven-width browser
+assertions. Existing expiry, PIN, ownership, authorization, replay and manual
+sync contracts remain. Final frontend 442/442, native 492/492, concurrency 5/5,
+TypeScript/build/formatting and all five production-browser modes passed.
+See [OFFLINE_DIAGNOSIS_2026-12-10.md](OFFLINE_DIAGNOSIS_2026-12-10.md).
+Weighted scope remains 77.5% (31/40), change zero. Original incident attribution,
+physical-device, official GIS and operational acceptance remain unresolved.
+
 ## 2026-12-10 consolidated source and acceptance
 
 IAM-002/003/004/006, PRO-001..010/012, GIS-001..008 and NFR-SEC/MNT/ACC: the

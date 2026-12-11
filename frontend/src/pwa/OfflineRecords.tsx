@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import { useFieldLocationDraft } from "./useFieldLocationDraft";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { getSession } from "../api";
 import { watchLifecycleChange } from "./lifecycle";
@@ -339,12 +345,44 @@ export function OfflineRecords({
   const lockVersion = useRef(0);
 
   const unlockInProgress = useRef(false);
+  const metadataRequest = useRef(0);
+  const [metadataState, setMetadataState] = useState<
+    "checking" | "ready" | "error"
+  >("checking");
+  const refreshInfo = useCallback(async () => {
+    lockCopy();
+    const request = ++metadataRequest.current;
+    setMetadataState("checking");
+    try {
+      const value = await offlineSnapshotInfo();
+      if (request !== metadataRequest.current) return;
+      setInfo(value);
+      setMetadataState("ready");
+      setMessage("");
+    } catch {
+      if (request !== metadataRequest.current) return;
+      lockCopy();
+      setInfo(null);
+      setMetadataState("error");
+      setMessage("Offline storage is unavailable.");
+    }
+  }, []);
 
   useEffect(() => {
-    void offlineSnapshotInfo()
-      .then(setInfo)
-      .catch(() => setMessage("Offline storage is unavailable."));
-  }, []);
+    void refreshInfo();
+    const foreground = () => {
+      if (!document.hidden) void refreshInfo();
+    };
+    document.addEventListener("visibilitychange", foreground);
+    window.addEventListener("online", foreground);
+    window.addEventListener("offline", foreground);
+    return () => {
+      metadataRequest.current++;
+      document.removeEventListener("visibilitychange", foreground);
+      window.removeEventListener("online", foreground);
+      window.removeEventListener("offline", foreground);
+    };
+  }, [refreshInfo]);
 
   // Invalidate asynchronous callbacks when
   // the offline records screen is removed.
@@ -365,20 +403,19 @@ export function OfflineRecords({
   useEffect(() => {
     const unwatchCopy = watchLifecycleChange("offline-copy", () => {
       lockCopy();
-      void offlineSnapshotInfo()
-        .then(setInfo)
-        .catch(() => setInfo(null));
+      void refreshInfo();
     });
     const unwatchSession = watchLifecycleChange("session", lockCopy);
     return () => {
       unwatchCopy();
       unwatchSession();
     };
-  }, []);
+  }, [refreshInfo]);
 
   useEffect(() => {
     let disposed = false;
     const checkExpiry = () => {
+      if (metadataState === "checking") return;
       if (info && Date.now() >= info.expiresAt) {
         lockVersion.current += 1;
 
@@ -389,18 +426,30 @@ export function OfflineRecords({
         // Purge only the expired envelope currently in storage. An old view
         // must never delete a newer copy prepared in another tab.
         const version = lockVersion.current;
+        const request = ++metadataRequest.current;
         void offlineSnapshotInfo()
           .then((value) => {
-            if (version === lockVersion.current) setInfo(value);
+            if (
+              !disposed &&
+              version === lockVersion.current &&
+              request === metadataRequest.current
+            )
+              setInfo(value);
           })
           .catch(() => {});
 
         setMessage("Offline copy expired and was removed.");
       } else if (info) {
         const version = lockVersion.current;
+        const request = ++metadataRequest.current;
         void offlineSnapshotInfo()
           .then((value) => {
-            if (disposed || version !== lockVersion.current) return;
+            if (
+              disposed ||
+              version !== lockVersion.current ||
+              request !== metadataRequest.current
+            )
+              return;
             if (
               !value ||
               value.owner !== info.owner ||
@@ -411,7 +460,12 @@ export function OfflineRecords({
             }
           })
           .catch(() => {
-            if (!disposed && version === lockVersion.current) lockCopy();
+            if (
+              !disposed &&
+              version === lockVersion.current &&
+              request === metadataRequest.current
+            )
+              lockCopy();
           });
       }
     };
@@ -423,8 +477,6 @@ export function OfflineRecords({
         setSnapshot(null);
         setPin("");
         setMessage("");
-      } else {
-        checkExpiry();
       }
     };
 
@@ -438,7 +490,7 @@ export function OfflineRecords({
 
       clearInterval(expiry);
     };
-  }, [info]);
+  }, [info, metadataState]);
 
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -556,7 +608,23 @@ export function OfflineRecords({
         </p>
       )}
 
-      {!info && <p>No current offline copy is available.</p>}
+      {metadataState === "checking" && (
+        <p role="status">Checking prepared offline copy...</p>
+      )}
+      {!info && metadataState === "ready" && (
+        <p>No current offline copy is available.</p>
+      )}
+      {!info && metadataState !== "checking" && (
+        <p>
+          Prepared copies are available only in the browser and site address
+          where they were saved.
+        </p>
+      )}
+      {!info && metadataState !== "checking" && (
+        <button type="button" onClick={() => void refreshInfo()}>
+          Check prepared copy again
+        </button>
+      )}
 
       {info && !snapshot && (
         <form onSubmit={(event) => void unlock(event)}>

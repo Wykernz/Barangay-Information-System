@@ -48,6 +48,15 @@ export async function checkMobileField({
     );
     await choose();
     assert.ok(
+      await evaluate("(() => {const a=document.querySelector('.field-attribution').getBoundingClientRect();const s=document.querySelector('.field-bottom-sheet').getBoundingClientRect();return a.bottom<=s.top || a.left>=s.right || a.right<=s.left;})()"),
+      `map attribution outside property sheet ${width}`,
+    );
+    assert.ok(await evaluate("!document.querySelector('.field-pwa-status')"), `no floating App overlap ${width}`);
+    await evaluate("document.querySelector('[aria-label=\"Field menu\"][aria-expanded]').click()");
+    assert.ok(await evaluate("(() => {const b=[...document.querySelectorAll('.mobile-menu button')].find(e=>e.textContent.includes('Lock workspace'));const c=getComputedStyle(b);return c.color==='rgb(255, 255, 255)' && c.backgroundColor==='rgb(16, 109, 92)';})()"), `readable menu button ${width}`);
+    assert.ok(await evaluate("!!document.querySelector('.mobile-menu [aria-label=\"Application connection and installation\"]')"), `App status in menu ${width}`);
+    await evaluate("document.querySelector('[aria-label=\"Field menu\"][aria-expanded]').click()");
+    assert.ok(
       await evaluate(`document.documentElement.scrollWidth <= ${width}+1`),
       `no document overflow ${width}`,
     );
