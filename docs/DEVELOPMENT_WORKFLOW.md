@@ -24,6 +24,22 @@ terminal for native Python/GIS commands. Use Windows Git for this Windows checko
 do not run Linux Git against `/mnt/c/...` or treat CRLF differences as source work.
 Do not switch/reset branches while another terminal has uncommitted changes.
 
+## Windows editor import analysis
+
+`.vscode/settings.json` adds `backend` and the optional existing
+`.tools/python-packages` directory to Pylance's source search paths. This lets
+the Windows editor resolve local apps and dependencies installed by the legacy
+embedded verification tooling. It does not install dependencies, suppress missing
+imports, select a runtime or change the Debian native backend workflow.
+
+If diagnostics remain after opening this checkout, run **Developer: Reload
+Window**. Use **Python: Select Interpreter** to select your existing Windows
+development environment if one is configured; do not select a Linux executable
+from a normal Windows editor window. Dependencies under `.tools` remain ignored
+and are not included in Git. Developers using a normal Python environment should
+install the repository's locked requirements there; the optional fallback search
+path can be absent. Native GIS checks still use the documented Debian runtime.
+
 ## Frontend terminal
 
 ```powershell

@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import GeographicValidationPanel from "./GeographicValidationPanel";
@@ -87,14 +93,9 @@ describe("Geographic validation panel", () => {
   it("loads the saved location without automatically validating", async () => {
     mount();
 
-    await screen.findByText(
-      "Not yet geographically validated",
-    );
+    await screen.findByText("Not yet geographically validated");
 
-    expect(read).toHaveBeenCalledWith(
-      LOCATION_ID,
-      expect.any(AbortSignal),
-    );
+    expect(read).toHaveBeenCalledWith(LOCATION_ID, expect.any(AbortSignal));
 
     expect(validate).not.toHaveBeenCalled();
   });
@@ -110,9 +111,7 @@ describe("Geographic validation panel", () => {
 
     mount();
 
-    await screen.findByText(
-      "Not yet geographically validated",
-    );
+    await screen.findByText("Not yet geographically validated");
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -131,9 +130,7 @@ describe("Geographic validation panel", () => {
       );
     });
 
-    await screen.findByText(
-      "Current evidence as of the last server response.",
-    );
+    await screen.findByText("Current evidence as of the last server response.");
   });
 
   it("does not treat stale evidence as authoritative", async () => {
@@ -148,14 +145,10 @@ describe("Geographic validation panel", () => {
 
     mount();
 
-    await screen.findByText(
-      "Previous validation is stale",
-    );
+    await screen.findByText("Previous validation is stale");
 
     expect(
-      screen.queryByText(
-        "Current evidence as of the last server response.",
-      ),
+      screen.queryByText("Current evidence as of the last server response."),
     ).toBeNull();
   });
 
@@ -212,9 +205,7 @@ describe("Geographic validation panel", () => {
   it("blocks validation for inactive properties", async () => {
     mount({ active: false });
 
-    await screen.findByText(
-      "Not yet geographically validated",
-    );
+    await screen.findByText("Not yet geographically validated");
 
     expect(
       screen.getByRole("button", {
@@ -233,16 +224,18 @@ describe("Geographic validation panel", () => {
 
     mount();
 
-    await screen.findByRole("alert");
-
-    screen.getByText(
-      "Validation status not confirmed",
+    const notice = await screen.findByText(
+      "Your account does not have permission for this geographic validation operation.",
     );
 
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(notice.classList.contains("gv-restricted")).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    screen.getByText("Geographic validation restricted");
+
     expect(
-      screen.queryByText(
-        "Current evidence as of the last server response.",
-      ),
+      screen.queryByText("Current evidence as of the last server response."),
     ).toBeNull();
 
     expect(validate).not.toHaveBeenCalled();
