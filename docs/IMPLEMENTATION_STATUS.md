@@ -1,5 +1,21 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Windows editor diagnostics maintenance — 2026-12-11
+
+Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
+points**. Added workspace-relative Pylance source paths for backend apps and
+existing optional `.tools/python-packages`; fixed three bare reference URLs in
+`FOUNDATION_PROGRESS.md`. No dependency install, diagnostic suppression, runtime,
+backend source, database or service change. Windows editing and Debian native
+execution remain separate as documented in `DEVELOPMENT_WORKFLOW.md`.
+
+Executed source-resolution checks for all 16 reported dependency imports using
+the configured search paths: passed. `urls.py` syntax: passed without Django
+initialization/database access. Shared settings JSON parsing and Git whitespace
+checks passed. This is editor/docs maintenance; no full application regression
+rerun or claim of live Pylance diagnostic refresh. Reload the editor if its
+cached warnings persist. Existing physical/GIS/privacy/production blockers remain.
+
 ## Offline remediation PR preparation — 2026-12-11
 
 Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
