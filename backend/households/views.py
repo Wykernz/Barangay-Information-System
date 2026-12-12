@@ -10,6 +10,11 @@ from rest_framework.response import Response
 
 from common.permissions import StrictModelPermissions
 
+from .lifecycle import (
+    archive_housing_unit,
+    delete_housing_unit,
+    restore_housing_unit,
+)
 from .models import Family, Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
 from .serializers import (
     EffectiveDateSerializer,
@@ -144,6 +149,70 @@ class FamilyViewSet(RecordedByViewSet):
 
 
 class HousingUnitViewSet(RecordedByViewSet):
+    http_method_names = ("get", "post", "patch", "delete", "head", "options")
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        if self.action in ("update", "partial_update"):
+            return queryset.select_for_update()
+
+        return queryset
+
+    def destroy(self, request, *args, **kwargs):
+        unit = self.get_object()
+
+        delete_housing_unit(
+            actor=request.user,
+            unit_id=unit.pk,
+        )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(request=None, responses=HousingUnitSerializer)
+    @action(
+        detail=True,
+        methods=("post",),
+        permission_classes=(IsAuthenticated,),
+    )
+    def archive(self, request, pk=None):
+        require_permissions(
+            request.user,
+            "households.view_housingunit",
+            "households.change_housingunit",
+        )
+
+        unit = archive_housing_unit(
+            actor=request.user,
+            unit_id=self.get_object().pk,
+        )
+
+        return Response(self.get_serializer(unit).data)
+
+    @extend_schema(request=None, responses=HousingUnitSerializer)
+    @action(
+        detail=True,
+        methods=("post",),
+        permission_classes=(IsAuthenticated,),
+    )
+    def restore(self, request, pk=None):
+        require_permissions(
+            request.user,
+            "households.view_housingunit",
+            "households.change_housingunit",
+        )
+
+        unit = restore_housing_unit(
+            actor=request.user,
+            unit_id=self.get_object().pk,
+        )
+
+        return Response(self.get_serializer(unit).data)
+
     serializer_class = HousingUnitSerializer
     queryset = HousingUnit.objects.all()
     filterset_fields = ("is_active",)

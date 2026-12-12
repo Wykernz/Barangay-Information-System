@@ -67,6 +67,20 @@ class HouseholdSerializer(serializers.ModelSerializer):
 
 
 class HousingUnitSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        if "is_active" in attrs:
+            requested = attrs["is_active"]
+            current = getattr(self.instance, "is_active", True)
+
+            if requested != current:
+                raise serializers.ValidationError(
+                    {"is_active": ("Use the dedicated archive or restore operation.")}
+                )
+
+            attrs.pop("is_active")
+
+        return attrs
+
     class Meta:
         model = HousingUnit
         fields = (
