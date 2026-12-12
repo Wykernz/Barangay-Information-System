@@ -982,3 +982,251 @@
       minmax(310px, 1.25fr);
   }
 }
+
+/* GIS-02 map-first layout */
+
+.property-explorer .gis-coverage-summary {
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.property-explorer .gis-coverage-summary > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #202124;
+}
+
+.property-explorer .gis-coverage-summary .property-metrics {
+  margin-top: 12px;
+}
+
+.property-explorer .gis-working-grid.gis-map-first {
+  display: grid;
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.property-explorer .gis-map-first-directory {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #ffffff;
+  border-right: 1px solid #e4e5e7;
+}
+
+.property-explorer .gis-map-first-directory .property-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid #e4e5e7;
+  border-radius: 0;
+  background: #f5f5f3;
+}
+
+.property-explorer .gis-map-first-directory .property-filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.property-explorer .gis-map-first-directory .property-filters input,
+.property-explorer .gis-map-first-directory .property-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+.property-explorer .gis-map-first-directory .gis-extra-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.property-explorer .gis-map-first-directory > .panel:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  padding: 14px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.property-explorer .gis-map-first-directory h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.property-explorer .gis-map-first-directory .property-directory {
+  max-height: 52dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.property-explorer .gis-map-first-directory .property-directory li {
+  padding: 8px 0;
+  border-bottom: 1px solid #e4e5e7;
+  overflow-wrap: anywhere;
+}
+
+.property-explorer .gis-map-first-directory .property-directory li button {
+  min-height: 44px;
+}
+
+.property-explorer .gis-map-first .property-map-workspace {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  background: #f5f5f3;
+}
+
+.property-explorer .gis-map-first .property-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #e4e5e7;
+}
+
+.property-explorer .gis-map-first .property-map-toolbar button {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.property-explorer .gis-map-first .geographic-map {
+  flex: none;
+  width: 100%;
+  height: clamp(420px, 65dvh, 780px);
+  min-height: 420px;
+  border-radius: 0;
+}
+
+.property-explorer .gis-map-first .map-display-options {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.property-explorer .gis-map-first-details {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  border-top: 1px solid #e4e5e7;
+}
+
+.property-explorer .gis-map-first .gis-map-first-details > .panel:last-child {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.property-explorer .gis-map-first-details h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.property-explorer .gis-map-first-details .property-location-editor {
+  max-width: 760px;
+}
+
+.property-explorer .gis-map-first-details .gis-capture-step {
+  padding: 16px 0;
+}
+
+.property-explorer .gis-map-first-details .gis-capture-step button {
+  width: auto;
+  min-height: 44px;
+}
+
+.property-explorer .gis-map-first-details .gis-capture-actions {
+  align-items: start;
+}
+
+.property-explorer .gis-map-first-details .property-record-metadata {
+  max-width: 760px;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .property-explorer .gis-working-grid.gis-map-first {
+    grid-template-columns: minmax(210px, 240px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .property-explorer .gis-working-grid.gis-map-first {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .property-explorer .gis-map-first-directory {
+    order: 0;
+    border-right: 0;
+    border-bottom: 1px solid #e4e5e7;
+  }
+
+  .property-explorer .gis-map-first-directory .property-directory {
+    max-height: 240px;
+  }
+
+  .property-explorer .gis-map-first .property-map-workspace {
+    order: 1;
+  }
+
+  .property-explorer .gis-map-first .geographic-map {
+    height: 52dvh;
+    min-height: 320px;
+  }
+
+  .property-explorer .gis-map-first-details {
+    order: 2;
+  }
+
+  .property-explorer .gis-map-first .gis-map-first-details > .panel:last-child {
+    padding: 14px;
+  }
+
+  .property-explorer .gis-map-first .property-map-toolbar button {
+    min-height: 44px;
+  }
+
+  .property-explorer .gis-map-first-directory .property-filters input,
+  .property-explorer .gis-map-first-directory .property-filters select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

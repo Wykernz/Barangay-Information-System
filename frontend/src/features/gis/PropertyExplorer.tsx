@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import L from "leaflet";
 import axios from "axios";
@@ -624,17 +624,20 @@ export default function PropertyExplorer() {
         <p role="status">Loading database property records…</p>
       ) : (
         <>
-          <section
-            className="property-metrics"
-            aria-label="Database GIS summary"
-          >
-            {metrics.map(([label, value]) => (
-              <div key={String(label)}>
-                <span>{label}</span>
-                <strong>{value ?? "Unavailable"}</strong>
-              </div>
-            ))}
-          </section>
+          <details className="gis-coverage-summary">
+            <summary>Property coverage summary</summary>
+            <section
+              className="property-metrics"
+              aria-label="Database GIS summary"
+            >
+              {metrics.map(([label, value]) => (
+                <div key={String(label)}>
+                  <span>{label}</span>
+                  <strong>{value ?? "Unavailable"}</strong>
+                </div>
+              ))}
+            </section>
+          </details>
           {data.configuration.gis_enabled && (
             <p className="gis-availability" role="status">
               {authoritativeBoundary
@@ -657,94 +660,150 @@ export default function PropertyExplorer() {
               {boundaryError}
             </p>
           )}
-          <div className="gis-working-grid">
-            <section
-              className="panel property-filters"
-              aria-label="Property filters"
-            >
-              <label>
-                Search properties
-                <input
-                  value={filters.search}
-                  onChange={(e) =>
-                    setFilters({ ...filters, search: e.target.value })
-                  }
-                  placeholder="Reference, label, house number or linked household"
-                />
-              </label>
-              <details className="gis-extra-filters">
-                <summary>More filters</summary>
-                <div className="gis-extra-filter-grid">
-                  <label>
-                    Property status
-                    <select
-                      value={filters.status}
-                      onChange={(e) =>
-                        setFilters({ ...filters, status: e.target.value })
-                      }
-                    >
-                      <option value="all">All statuses</option>
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                    </select>
-                  </label>
-                  <label>
-                    Property classification
-                    <select
-                      value={filters.type}
-                      onChange={(e) =>
-                        setFilters({ ...filters, type: e.target.value })
-                      }
-                    >
-                      <option value="all">All classifications</option>
-                      {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
+          <div className="gis-working-grid gis-map-first">
+            <div className="gis-map-first-directory">
+              <section
+                className="panel property-filters"
+                aria-label="Property filters"
+              >
+                <label>
+                  Search properties
+                  <input
+                    value={filters.search}
+                    onChange={(e) =>
+                      setFilters({ ...filters, search: e.target.value })
+                    }
+                    placeholder="Search property or household"
+                  />
+                </label>
+                <details className="gis-extra-filters">
+                  <summary>More filters</summary>
+                  <div className="gis-extra-filter-grid">
+                    <label>
+                      Recorded property purok
+                      <select
+                        value={filters.purok}
+                        onChange={(e) =>
+                          setFilters({ ...filters, purok: e.target.value })
+                        }
+                      >
+                        <option value="all">All recorded puroks</option>
+                        {[
+                          ...new Set(
+                            properties.map(
+                              (row) =>
+                                row.purok_sitio?.trim() || "Not recorded",
+                            ),
+                          ),
+                        ]
+                          .sort((a, b) => a.localeCompare(b))
+                          .map((label) => (
+                            <option key={label} value={label}>
+                              {label}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label>
+                      Property status
+                      <select
+                        value={filters.status}
+                        onChange={(e) =>
+                          setFilters({ ...filters, status: e.target.value })
+                        }
+                      >
+                        <option value="all">All statuses</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    </label>
+                    <label>
+                      Property classification
+                      <select
+                        value={filters.type}
+                        onChange={(e) =>
+                          setFilters({ ...filters, type: e.target.value })
+                        }
+                      >
+                        <option value="all">All classifications</option>
+                        {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Location status
+                      <select
+                        value={filters.location}
+                        onChange={(e) =>
+                          setFilters({ ...filters, location: e.target.value })
+                        }
+                      >
+                        {[
+                          "all",
+                          "mapped",
+                          "unmapped",
+                          "verified",
+                          "unverified",
+                          "rejected",
+                          "conflict",
+                          "invalid",
+                          "unknown",
+                        ].map((value) => (
+                          <option key={value} value={value}>
+                            {value === "all" ? "All locations" : value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Household links
+                      <select
+                        value={filters.linked}
+                        onChange={(e) =>
+                          setFilters({ ...filters, linked: e.target.value })
+                        }
+                      >
+                        <option value="all">All properties</option>
+                        <option value="linked">With household links</option>
+                        <option value="unlinked">
+                          Without household links
                         </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Location status
-                    <select
-                      value={filters.location}
-                      onChange={(e) =>
-                        setFilters({ ...filters, location: e.target.value })
-                      }
-                    >
-                      {[
-                        "all",
-                        "mapped",
-                        "unmapped",
-                        "verified",
-                        "unverified",
-                        "rejected",
-                        "conflict",
-                        "invalid",
-                        "unknown",
-                      ].map((value) => (
-                        <option key={value} value={value}>
-                          {value === "all" ? "All locations" : value}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Household links
-                    <select
-                      value={filters.linked}
-                      onChange={(e) =>
-                        setFilters({ ...filters, linked: e.target.value })
-                      }
-                    >
-                      <option value="all">All properties</option>
-                      <option value="linked">With household links</option>
-                      <option value="unlinked">Without household links</option>
-                    </select>
-                  </label>
-                </div>
-              </details>
-            </section>
+                      </select>
+                    </label>
+                  </div>
+                </details>
+              </section>
+              <section className="panel">
+                <h2>Property directory ({visible.length})</h2>
+                {visible.length ? (
+                  <ul className="property-directory">
+                    {visible.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          onClick={() => select(p.id)}
+                          aria-pressed={p.id === selectedId}
+                          aria-label={`${p.reference} ${p.label}`}
+                        >
+                          <strong>{p.label || p.reference}</strong>
+                          <span>{p.reference}</span>
+                        </button>
+                        <span>
+                          {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
+                          {p.locationState} /{" "}
+                          {p.location?.verification_status ?? "Not verified"} /{" "}
+                          {p.households.length} household links
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No properties match these filters.</p>
+                )}
+              </section>
+            </div>
             <div ref={container} className="property-map-workspace">
               <div className="toolbar property-map-toolbar">
                 <label>
@@ -758,30 +817,7 @@ export default function PropertyExplorer() {
                   />
                   Online street map
                 </label>
-                <label>
-                  Recorded property purok
-                  <select
-                    value={filters.purok}
-                    onChange={(e) =>
-                      setFilters({ ...filters, purok: e.target.value })
-                    }
-                  >
-                    <option value="all">All recorded puroks</option>
-                    {[
-                      ...new Set(
-                        properties.map(
-                          (row) => row.purok_sitio?.trim() || "Not recorded",
-                        ),
-                      ),
-                    ]
-                      .sort((a, b) => a.localeCompare(b))
-                      .map((label) => (
-                        <option key={label} value={label}>
-                          {label}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+
                 <button
                   onClick={() => {
                     if (map && boundary)
@@ -910,34 +946,7 @@ export default function PropertyExplorer() {
               {fullscreenError && <p role="status">{fullscreenError}</p>}
               {positionStatus && <p role="status">{positionStatus}</p>}
             </div>
-            <div className="property-directory-layout">
-              <section className="panel">
-                <h2>Property directory ({visible.length})</h2>
-                {visible.length ? (
-                  <ul className="property-directory">
-                    {visible.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          onClick={() => select(p.id)}
-                          aria-pressed={p.id === selectedId}
-                          aria-label={`${p.reference} ${p.label}`}
-                        >
-                          <strong>{p.label || p.reference}</strong>
-                          <span>{p.reference}</span>
-                        </button>
-                        <span>
-                          {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
-                          {p.locationState} /{" "}
-                          {p.location?.verification_status ?? "Not verified"} /{" "}
-                          {p.households.length} household links
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>No properties match these filters.</p>
-                )}
-              </section>
+            <div className="property-directory-layout gis-map-first-details">
               <section
                 className="panel"
                 aria-label="Selected physical property"
