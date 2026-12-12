@@ -1,0 +1,1023 @@
+﻿/* BIMS visual foundation — Ash & Pencil */
+
+:root {
+  --bims-pencil: #202124;
+  --bims-graphite: #41454b;
+  --bims-ash: #73777f;
+  --bims-silver: #e4e5e7;
+  --bims-paper: #f5f5f3;
+  --bims-white: #ffffff;
+
+  --bims-success: #356345;
+  --bims-warning: #94621b;
+  --bims-danger: #a33b36;
+  --bims-info: #45647c;
+
+  --bims-radius: 6px;
+
+  --ui-ink: var(--bims-pencil);
+  --ui-muted: var(--bims-graphite);
+  --ui-line: var(--bims-silver);
+  --ui-canvas: var(--bims-paper);
+  --ui-accent: var(--bims-pencil);
+  --ui-accent-hover: var(--bims-graphite);
+  --ui-soft: var(--bims-silver);
+
+  color: var(--bims-pencil);
+  background: var(--bims-paper);
+}
+
+body {
+  color: var(--bims-pencil);
+  background: var(--bims-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--bims-graphite);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--bims-silver);
+  color: var(--bims-pencil);
+}
+
+/* Application shell */
+
+.workspace.staff-shell {
+  background: var(--bims-paper);
+  color: var(--bims-pencil);
+}
+
+.staff-shell .main-column > header {
+  min-height: 64px;
+  padding: 12px 24px;
+  background: var(--bims-white);
+  border-bottom: 1px solid var(--bims-silver);
+  box-shadow: none;
+}
+
+.staff-shell .office-heading strong {
+  color: var(--bims-pencil);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.staff-shell .office-heading span {
+  color: var(--bims-graphite);
+  font-size: 12px;
+}
+
+.staff-shell .avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--bims-silver);
+  border: 1px solid #d5d6d8;
+  color: var(--bims-pencil);
+}
+
+.staff-shell .account-menu button {
+  border-radius: var(--bims-radius);
+  color: var(--bims-graphite);
+  box-shadow: none;
+}
+
+.staff-shell .content {
+  width: 100%;
+  max-width: 1600px;
+  box-sizing: border-box;
+  padding: 24px;
+}
+
+.staff-shell .workspace-footer {
+  color: var(--bims-graphite);
+  padding: 20px 24px;
+}
+
+/* Shared breadcrumbs */
+
+.staff-shell nav[aria-label="Breadcrumb"] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  color: var(--bims-graphite);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.staff-shell nav[aria-label="Breadcrumb"] a {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bims-graphite);
+  text-decoration: none;
+}
+
+.staff-shell nav[aria-label="Breadcrumb"] a:hover {
+  color: var(--bims-pencil);
+  text-decoration: underline;
+  background: transparent;
+}
+
+.staff-shell nav[aria-label="Breadcrumb"] svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.staff-shell nav[aria-label="Breadcrumb"] [aria-current] {
+  color: var(--bims-pencil);
+  font-weight: 600;
+}
+
+/* Shared surfaces */
+
+.staff-shell .panel {
+  background: var(--bims-white);
+  border: 1px solid var(--bims-silver);
+  border-radius: var(--bims-radius);
+  box-shadow: none;
+}
+
+.staff-shell .stat-card {
+  background: var(--bims-white);
+  border: 1px solid var(--bims-silver);
+  border-radius: var(--bims-radius);
+  box-shadow: none;
+}
+
+.staff-shell .stat-card:hover {
+  border-color: var(--bims-ash);
+}
+
+.staff-shell .button-link {
+  background: var(--bims-pencil);
+  color: var(--bims-white);
+  border-radius: var(--bims-radius);
+  box-shadow: none;
+}
+
+.staff-shell .button-link:hover {
+  background: var(--bims-graphite);
+}
+
+/* Data-source information remains visible. */
+
+.staff-shell .demo-banner {
+  background: #fafaf9;
+  color: var(--bims-graphite);
+  border: 1px solid var(--bims-silver);
+  border-radius: var(--bims-radius);
+  padding: 10px 14px;
+  gap: 8px 16px;
+  font-size: 12px;
+}
+
+/* Compact desktop navigation */
+
+@media (min-width: 901px) {
+  .workspace.staff-shell:has(> .categorized-sidebar) {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+
+  .staff-shell > .categorized-sidebar {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 14px;
+    overflow: hidden;
+  }
+
+  .staff-shell .categorized-sidebar .brand {
+    flex-shrink: 0;
+    padding: 0 6px 16px;
+  }
+
+  .staff-shell .categorized-sidebar #staff-navigation {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c6c7c9 transparent;
+    margin: 16px 0 12px;
+    padding: 2px 3px 4px 0;
+    gap: 2px;
+  }
+
+  .staff-shell .categorized-sidebar .staff-nav-caption {
+    margin-bottom: 6px;
+  }
+
+  .staff-shell .categorized-sidebar .staff-nav-group-toggle {
+    min-height: 36px;
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .staff-shell .categorized-sidebar .staff-nav-group-toggle > span {
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: normal;
+  }
+
+  .staff-shell .categorized-sidebar #staff-navigation .staff-nav-link {
+    min-height: 34px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .staff-shell .categorized-sidebar .staff-nav-group-links {
+    gap: 1px;
+    padding: 2px 0 5px 10px;
+    margin-left: 9px;
+  }
+
+  .staff-shell .categorized-sidebar .sidebar-note {
+    flex-shrink: 0;
+    padding: 12px 8px 0;
+    margin: 0;
+  }
+}
+
+/* Preserve accessible mobile controls */
+
+@media (max-width: 900px) {
+  .staff-shell .main-column > header {
+    padding: 12px 16px;
+  }
+
+  .staff-shell .content {
+    padding: 20px max(16px, env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .staff-shell .categorized-sidebar .staff-nav-group-toggle,
+  .staff-shell .categorized-sidebar #staff-navigation .staff-nav-link {
+    min-height: 44px;
+  }
+
+  .staff-shell .workspace-footer {
+    padding: 16px;
+  }
+}
+
+@media print {
+  .staff-shell .main-column > header,
+  .staff-shell > .categorized-sidebar {
+    display: none;
+  }
+
+  .workspace.staff-shell:has(> .categorized-sidebar) {
+    display: block;
+  }
+
+  .staff-shell .content {
+    max-width: none;
+    padding: 0;
+  }
+}
+
+/* BIMS accelerated UI refinement */
+
+/* Shared primary and secondary actions */
+
+.staff-shell .button-link:not(.secondary) {
+  background: #202124;
+  color: #ffffff;
+  border: 1px solid #202124;
+  border-radius: 6px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.staff-shell .button-link:not(.secondary):hover {
+  background: #41454b;
+  color: #ffffff;
+  border-color: #41454b;
+}
+
+.staff-shell .button-link.secondary,
+.staff-shell .secondary.button-link {
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #c6c7c9;
+  border-radius: 6px;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.staff-shell .button-link.secondary:hover {
+  background: #e4e5e7;
+  color: #202124;
+  border-color: #73777f;
+}
+
+.staff-shell .button-link:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 3px;
+}
+
+/* Printable Forms directory */
+
+.staff-shell .printable-form-directory {
+  color: #202124;
+}
+
+.staff-shell .printable-form-directory h1,
+.staff-shell .printable-form-directory h2,
+.staff-shell .printable-form-directory h3 {
+  color: #202124;
+}
+
+.staff-shell .printable-form-toolbar {
+  gap: 16px;
+}
+
+.staff-shell .printable-form-toolbar input {
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #c6c7c9;
+  border-radius: 6px;
+}
+
+.staff-shell .printable-form-grid {
+  gap: 14px;
+}
+
+.staff-shell .printable-form-grid article {
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 18px;
+}
+
+.staff-shell .printable-form-grid article:hover {
+  border-color: #73777f;
+}
+
+.staff-shell .printable-form-card-icon {
+  background: #f5f5f3;
+  color: #41454b;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff-shell .printable-form-grid p,
+.staff-shell .printable-form-grid article > div > span {
+  color: #41454b;
+}
+
+/* PDF actions: explicit readable contrast */
+
+.staff-shell .kp-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.staff-shell .kp-form-actions a.button-link[download] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: #202124;
+  color: #ffffff;
+  border: 1px solid #202124;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.staff-shell .kp-form-actions a.button-link[download]:hover {
+  background: #41454b;
+  color: #ffffff;
+  border-color: #41454b;
+}
+
+.staff-shell .kp-form-actions a.button-link[download]:visited {
+  color: #ffffff;
+}
+
+.staff-shell .kp-form-actions a.button-link[download] svg {
+  color: #ffffff;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+.staff-shell .kp-form-actions a.button-link:not([download]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #c6c7c9;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.staff-shell .kp-form-actions a.button-link:not([download]):hover {
+  background: #e4e5e7;
+  color: #202124;
+}
+
+/* Compact application connection controls */
+
+#root .pwa-status {
+  background: #ffffff;
+  color: #41454b;
+  border: 0;
+  border-bottom: 1px solid #e4e5e7;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 8px 20px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#root .pwa-status-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+#root .pwa-status button {
+  min-height: 30px;
+  padding: 5px 10px;
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #c6c7c9;
+  border-radius: 5px;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#root .pwa-status button:hover {
+  background: #e4e5e7;
+  color: #202124;
+}
+
+#root .pwa-status details {
+  margin: 4px 0 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+#root .pwa-status summary {
+  color: #41454b;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#root .pwa-status details[open] {
+  padding: 10px 0;
+}
+
+#root .pwa-status details p {
+  margin: 8px 0;
+  max-width: 900px;
+  color: #41454b;
+}
+
+#root .pwa-status .pwa-connection {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#root .pwa-connection-reachable {
+  color: #356345;
+}
+
+#root .pwa-connection-checking {
+  color: #41454b;
+}
+
+#root .pwa-connection-unavailable {
+  color: #a33b36;
+}
+
+#root .pwa-update {
+  background: #fff8e8;
+  color: #795018;
+  border: 1px solid #e5d5b5;
+  border-radius: 5px;
+  padding: 8px 12px;
+  margin: 8px 0 0;
+}
+
+/* Dashboard and shared content density */
+
+.staff-shell .stat-card {
+  padding: 16px;
+  min-height: 0;
+  gap: 8px;
+}
+
+.staff-shell .stat-card strong {
+  color: #202124;
+}
+
+.staff-shell .stat-card h3 {
+  color: #41454b;
+}
+
+.staff-shell .stat-card p {
+  color: #41454b;
+}
+
+.staff-shell .housing-page-heading {
+  gap: 12px;
+}
+
+.staff-shell .housing-page-heading h1 {
+  color: #202124;
+  letter-spacing: -0.025em;
+}
+
+.staff-shell .housing-page-heading p {
+  color: #41454b;
+}
+
+/* Mobile accessibility */
+
+@media (max-width: 900px) {
+  #root .pwa-status {
+    padding: 10px 16px;
+  }
+
+  #root .pwa-status button {
+    min-height: 44px;
+  }
+
+  .staff-shell .kp-form-actions a.button-link {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .staff-shell .kp-form-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .staff-shell .kp-form-actions a.button-link {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media print {
+  #root .pwa-status,
+  .staff-shell .kp-form-actions {
+    display: none;
+  }
+}
+
+/* BIMS final visual refinement */
+
+/* Shared content */
+
+.staff-shell .content {
+  padding-top: 20px;
+}
+
+.staff-shell .eyebrow {
+  color: #41454b;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.staff-shell .demo-banner {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+}
+
+.staff-shell .demo-banner .preview-dot {
+  background: #73777f;
+}
+
+.staff-shell .secondary:not(.button-link) {
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #d5d6d8;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff-shell .secondary:not(.button-link):hover:not(:disabled) {
+  background: #e4e5e7;
+  color: #202124;
+}
+
+.staff-shell button:disabled {
+  cursor: not-allowed;
+}
+
+/* Compact community dashboard */
+
+.staff-shell .community-overview {
+  color: #202124;
+  gap: 16px;
+}
+
+.staff-shell .community-overview .overview-breadcrumb {
+  margin: 0 0 4px;
+}
+
+.staff-shell .community-overview .overview-header {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 0 16px;
+  gap: 16px;
+}
+
+.staff-shell .community-overview .overview-header h1 {
+  color: #202124;
+  font-size: clamp(24px, 2.2vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 6px 0 8px;
+}
+
+.staff-shell .community-overview .overview-header p {
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+.staff-shell .community-overview .overview-date {
+  font-size: 12px;
+  color: #41454b;
+}
+
+.staff-shell .community-overview .overview-header-actions {
+  gap: 8px;
+}
+
+.staff-shell .community-overview .overview-header-actions .button-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.staff-shell .community-overview .overview-stat-grid {
+  gap: 12px;
+  margin: 0;
+}
+
+.staff-shell .community-overview .overview-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 7px;
+  min-height: 100px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  color: #202124;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.staff-shell .community-overview .overview-stat > svg {
+  display: none;
+}
+
+.staff-shell .community-overview a.overview-stat:hover {
+  background: #fafaf9;
+  border-color: #73777f;
+}
+
+.staff-shell .community-overview .overview-stat strong {
+  color: #202124;
+  font-size: 28px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-shell .community-overview .overview-stat span {
+  color: #41454b;
+  font-size: 13px;
+}
+
+.staff-shell .community-overview .overview-stat small {
+  color: #41454b;
+  font-size: 11px;
+}
+
+.staff-shell .community-overview .overview-stat.unavailable {
+  background: #efefed;
+}
+
+.staff-shell .community-overview .overview-analytics {
+  gap: 12px;
+  margin: 0;
+  align-items: start;
+}
+
+.staff-shell .community-overview .overview-panel {
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  padding: 18px;
+  min-height: 0;
+  box-shadow: none;
+}
+
+.staff-shell .community-overview .overview-panel h2 {
+  color: #202124;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.staff-shell .community-overview .overview-panel a {
+  color: #202124;
+}
+
+.staff-shell .community-overview .overview-bars {
+  gap: 12px;
+}
+
+.staff-shell .community-overview .overview-bar {
+  font-size: 12px;
+  gap: 5px;
+}
+
+.staff-shell .community-overview .overview-track {
+  background: #e4e5e7;
+  height: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.staff-shell .community-overview .overview-track > * {
+  background: #41454b;
+  border-radius: 2px;
+}
+
+.staff-shell .community-overview .overview-activity-row {
+  padding: 10px 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.staff-shell .community-overview .overview-actions {
+  margin-top: 0;
+}
+
+.staff-shell .community-overview .overview-actions a {
+  color: #202124;
+  border-color: #d5d6d8;
+  border-radius: 6px;
+}
+
+/* GIS: prioritize the working map */
+
+.staff-shell .property-explorer {
+  color: #202124;
+  gap: 10px;
+}
+
+.staff-shell .property-explorer .gis-command-header {
+  padding: 12px 16px;
+  min-height: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff-shell .property-explorer .gis-command-header h1 {
+  color: #202124;
+  font-size: 26px;
+  margin: 4px 0;
+}
+
+.staff-shell .property-explorer .gis-header-actions {
+  gap: 8px;
+}
+
+.staff-shell .property-explorer .gis-action-link {
+  background: #202124;
+  color: #ffffff;
+  border: 1px solid #202124;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff-shell .property-explorer .gis-action-link:hover {
+  background: #41454b;
+  color: #ffffff;
+}
+
+.staff-shell .property-explorer .property-metrics {
+  border-radius: 6px;
+  box-shadow: none;
+  margin: 0;
+}
+
+.staff-shell .property-explorer .property-metrics > * {
+  padding: 10px 12px;
+}
+
+.staff-shell .property-explorer .gis-availability {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 12px;
+  margin: 0;
+}
+
+.staff-shell .property-explorer .property-filters {
+  padding: 10px 12px;
+  gap: 8px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff-shell .property-explorer .property-filters input {
+  min-height: 38px;
+}
+
+.staff-shell .property-explorer .gis-extra-filters {
+  margin-top: 6px;
+}
+
+.staff-shell .property-explorer .property-map-toolbar {
+  padding: 10px 12px;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.staff-shell .property-explorer .property-map-toolbar button {
+  padding: 8px 10px;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.staff-shell .property-explorer .property-map-toolbar input[type="checkbox"] {
+  accent-color: #41454b;
+}
+
+.staff-shell .property-explorer .property-directory {
+  font-size: 13px;
+}
+
+.staff-shell .property-explorer .property-directory > li {
+  padding: 10px 0;
+}
+
+.staff-shell .property-explorer .property-legend {
+  font-size: 11px;
+}
+
+.staff-shell .property-explorer .map-boundary-note {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Connection controls */
+
+@media (min-width: 901px) {
+  #root .pwa-status:not(:has(details[open])):not(:has(.pwa-update)) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding: 6px 20px;
+  }
+
+  #root .pwa-status:not(:has(details[open])) details {
+    margin: 0;
+  }
+}
+
+/* Responsive dashboard */
+
+@media (min-width: 1200px) {
+  .staff-shell .community-overview .overview-stat-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1199px) {
+  .staff-shell .community-overview .overview-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .staff-shell .community-overview .overview-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-shell .community-overview .overview-analytics {
+    grid-template-columns: 1fr;
+  }
+
+  .staff-shell .property-explorer .property-map-toolbar button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .staff-shell .community-overview .overview-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* BIMS desktop sidebar collapse */
+
+.staff-shell .desktop-navigation-toggle {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .staff-shell .categorized-sidebar .desktop-navigation-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-height: 34px;
+    width: 100%;
+    margin: 12px 0 0;
+    padding: 7px 10px;
+    background: transparent;
+    color: #41454b;
+    border: 1px solid #d5d6d8;
+    border-radius: 5px;
+    box-shadow: none;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .staff-shell .categorized-sidebar .desktop-navigation-toggle:hover {
+    background: #e4e5e7;
+    color: #202124;
+  }
+
+  .workspace.staff-shell:has(> .categorized-sidebar.desktop-collapsed) {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .staff-shell > .categorized-sidebar.desktop-collapsed {
+    padding: 16px 8px;
+    align-items: center;
+  }
+
+  .staff-shell .desktop-collapsed .brand {
+    justify-content: center;
+    padding: 0 0 12px;
+    width: 100%;
+  }
+
+  .staff-shell .desktop-collapsed .brand svg,
+  .staff-shell .desktop-collapsed .brand img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .staff-shell .desktop-collapsed .brand-copy,
+  .staff-shell .desktop-collapsed #staff-navigation,
+  .staff-shell .desktop-collapsed .sidebar-note {
+    display: none;
+  }
+
+  .staff-shell .desktop-collapsed .desktop-navigation-toggle {
+    width: 40px;
+    min-height: 40px;
+    padding: 6px;
+  }
+
+  .staff-shell .main-column {
+    min-width: 0;
+  }
+}

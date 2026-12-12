@@ -1,0 +1,278 @@
+﻿/* Categorized BIMS navigation - Ash & Pencil */
+
+.staff-shell > .categorized-sidebar {
+  --nav-paper: #f5f5f3;
+  --nav-pencil: #202124;
+  --nav-graphite: #41454b;
+  --nav-ash: #73777f;
+  --nav-silver: #e4e5e7;
+
+  background: var(--nav-paper);
+  color: var(--nav-pencil);
+  border-right: 1px solid var(--nav-silver);
+  padding: 24px 14px 18px;
+  gap: 0;
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  align-self: start;
+  box-shadow: none;
+}
+
+.staff-shell .categorized-sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 24px;
+  margin: 0;
+  border-bottom: 1px solid var(--nav-silver);
+  color: var(--nav-pencil);
+  text-decoration: none;
+  letter-spacing: normal;
+}
+
+.staff-shell .categorized-sidebar .brand > img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.staff-shell .categorized-sidebar .brand-copy {
+  min-width: 0;
+  margin: 0;
+}
+
+.staff-shell .categorized-sidebar .brand-copy strong {
+  display: block;
+  color: var(--nav-pencil);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.staff-shell .categorized-sidebar .brand-copy > span {
+  color: var(--nav-graphite);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+
+.staff-shell .categorized-sidebar #staff-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 22px 0 24px;
+  padding: 0;
+  min-width: 0;
+}
+
+.staff-shell .categorized-sidebar .staff-nav-caption {
+  margin: 0 10px 8px;
+  color: var(--nav-graphite);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.staff-shell .categorized-sidebar .staff-nav-group {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.staff-shell .categorized-sidebar .staff-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: var(--nav-graphite);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: none;
+}
+
+.staff-shell .categorized-sidebar .staff-nav-group-toggle svg {
+  flex-shrink: 0;
+  color: var(--nav-ash);
+}
+
+.staff-shell .categorized-sidebar .staff-nav-group-toggle:hover {
+  background: #ebebe9;
+  filter: none;
+}
+
+.staff-shell .categorized-sidebar .contains-current > .staff-nav-group-toggle {
+  color: var(--nav-pencil);
+}
+
+.staff-shell .categorized-sidebar .staff-nav-group-links {
+  display: grid;
+  gap: 3px;
+  padding: 3px 0 8px 12px;
+  margin-left: 10px;
+  border-left: 1px solid #d5d6d8;
+}
+
+.staff-shell .categorized-sidebar .staff-nav-group-links[hidden] {
+  display: none;
+}
+
+.staff-shell .categorized-sidebar #staff-navigation .staff-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  width: 100%;
+  padding: 9px 12px;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: var(--nav-graphite);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.staff-shell .categorized-sidebar #staff-navigation .staff-nav-link:hover {
+  background: #ebebe9;
+  color: var(--nav-pencil);
+}
+
+.staff-shell .categorized-sidebar #staff-navigation .staff-nav-link.is-current {
+  background: var(--nav-silver);
+  color: var(--nav-pencil);
+  font-weight: 600;
+}
+
+.staff-shell .categorized-sidebar .staff-nav-link.is-current::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--nav-pencil);
+}
+
+.staff-shell .categorized-sidebar .staff-nav-standalone .staff-nav-link {
+  font-weight: 600;
+  min-height: 42px;
+}
+
+.staff-shell .categorized-sidebar .sidebar-note {
+  display: grid;
+  gap: 5px;
+  margin: auto 0 0;
+  padding: 16px 10px 0;
+  border-top: 1px solid var(--nav-silver);
+  color: var(--nav-graphite);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.staff-shell .categorized-sidebar .sidebar-note strong {
+  color: var(--nav-pencil);
+  font-weight: 600;
+}
+
+.staff-shell .categorized-sidebar :focus-visible {
+  outline: 2px solid var(--nav-pencil);
+  outline-offset: 2px;
+}
+
+.staff-shell .categorized-sidebar .mobile-menu {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .workspace.staff-shell:has(> .categorized-sidebar) {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .staff-shell > .categorized-sidebar {
+    height: auto;
+    max-height: 75dvh;
+    padding: 14px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--nav-silver);
+    z-index: 1000;
+  }
+
+  .staff-shell .categorized-sidebar .brand {
+    padding: 0;
+    border: 0;
+    max-width: calc(100% - 58px);
+  }
+
+  .staff-shell .categorized-sidebar .brand > img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .staff-shell .categorized-sidebar .brand-copy strong {
+    font-size: 20px;
+  }
+
+  .staff-shell .categorized-sidebar .mobile-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--nav-silver);
+    border-radius: 5px;
+    background: #ffffff;
+    color: var(--nav-pencil);
+    font-size: 0;
+    box-shadow: none;
+  }
+
+  .staff-shell .categorized-sidebar #staff-navigation {
+    display: none;
+  }
+
+  .staff-shell .categorized-sidebar.menu-open #staff-navigation {
+    display: flex;
+    margin: 18px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--nav-silver);
+  }
+
+  .staff-shell .categorized-sidebar .staff-nav-group-toggle,
+  .staff-shell .categorized-sidebar #staff-navigation .staff-nav-link {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .staff-shell .categorized-sidebar .sidebar-note {
+    display: none;
+  }
+}

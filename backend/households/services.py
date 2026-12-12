@@ -165,6 +165,11 @@ def move_household(
             )
         ended.valid_to = _previous_day(effective_date)
         ended.save(update_fields=("valid_to", "updated_at"))
+    housing_unit = HousingUnit.objects.select_for_update().filter(pk=housing_unit.pk).first()
+
+    if housing_unit is None or not housing_unit.is_active:
+        raise HouseholdWorkflowError("The destination housing unit is no longer available.")
+
     created = HouseholdOccupancy.objects.create(
         household=household,
         housing_unit=housing_unit,

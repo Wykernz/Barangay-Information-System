@@ -1,8 +1,8 @@
-/* Profiling-only tokens. Dialogs render outside the feature container. */
+﻿/* Profiling-only tokens. Dialogs render outside the feature container. */
 .profiling,
 .profile-dialog {
   --pf-navy: #172b4d;
-  --pf-blue: #2563eb;
+  --pf-blue: #202124;
   --pf-teal: #0d9488;
   --pf-bg: #f8fafc;
   --pf-surface: #fff;
@@ -163,7 +163,7 @@
 }
 .profiling button:hover,
 .profile-dialog button:hover {
-  background: #1d4ed8;
+  background: #41454b;
 }
 .profiling button:disabled,
 .profile-dialog button:disabled {

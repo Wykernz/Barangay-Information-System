@@ -368,7 +368,7 @@ test("saved housing metadata updates the profile and serializes with purok edits
   expect(
     screen.getByRole("heading", { name: "Synthetic corrected property" }),
   ).toBeTruthy();
-  expect(screen.getByText(unit.reference)).toBeTruthy();
+  expect(screen.getByText(unit.reference, { selector: "dd" })).toBeTruthy();
   expect(
     (
       screen.getByRole("button", {
