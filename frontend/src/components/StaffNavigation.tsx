@@ -1,9 +1,62 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, type LucideIcon } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ChevronDown,
+  ChevronRight,
+  Menu,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import BarangayLogo from "./BarangayLogo";
+import "./staff-navigation.css";
 
 export type NavigationItem = [string, string, LucideIcon, string?];
+
+type NavigationGroup = {
+  label: string | null;
+  items: NavigationItem[];
+};
+
+function organizeLinks(links: NavigationItem[]): NavigationGroup[] {
+  const groups: NavigationGroup[] = [];
+
+  for (const item of links) {
+    const label = item[3];
+
+    if (label) {
+      groups.push({
+        label,
+        items: [item],
+      });
+    } else if (groups.length) {
+      groups[groups.length - 1].items.push(item);
+    } else {
+      groups.push({
+        label: null,
+        items: [item],
+      });
+    }
+  }
+
+  return groups;
+}
+
+function matchesRoute(pathname: string, destination: string): boolean {
+  if (destination === "/") {
+    return pathname === "/";
+  }
+
+  return pathname === destination || pathname.startsWith(`${destination}/`);
+}
+
+function currentDestination(
+  pathname: string,
+  links: NavigationItem[],
+): string | undefined {
+  return links
+    .filter(([to]) => matchesRoute(pathname, to))
+    .sort((a, b) => b[0].length - a[0].length)[0]?.[0];
+}
 
 export default function StaffNavigation({
   links,
@@ -11,10 +64,40 @@ export default function StaffNavigation({
   links: NavigationItem[];
 }) {
   const [open, setOpen] = useState(false);
+
   const sidebar = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
   const { pathname } = useLocation();
   const previous = useRef(pathname);
+
+  const groups = organizeLinks(links);
+  const activeDestination = currentDestination(pathname, links);
+
+  const activeGroup = groups.find((group) =>
+    group.items.some(([to]) => to === activeDestination),
+  )?.label;
+
+  const [expanded, setExpanded] = useState<string[]>(() =>
+    activeGroup ? [activeGroup] : [],
+  );
+
+  useEffect(() => {
+    if (!activeGroup) return;
+
+    setExpanded((current) =>
+      current.includes(activeGroup) ? current : [...current, activeGroup],
+    );
+  }, [activeGroup, pathname]);
+
+  function toggleGroup(label: string) {
+    setExpanded((current) =>
+      current.includes(label)
+        ? current.filter((item) => item !== label)
+        : [...current, label],
+    );
+  }
+
   const select = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       event.button !== 0 ||
@@ -22,52 +105,87 @@ export default function StaffNavigation({
       event.ctrlKey ||
       event.shiftKey ||
       event.altKey
-    )
+    ) {
       return;
+    }
+
     setOpen(false);
+
     document.getElementById("main-content")?.focus({ preventScroll: true });
   };
+
   useEffect(() => {
     if (previous.current === pathname) return;
+
     previous.current = pathname;
     setOpen(false);
+
     document.getElementById("main-content")?.focus({ preventScroll: true });
   }, [pathname]);
+
   useEffect(() => {
     if (!open) return;
+
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
         toggle.current?.focus();
       }
     };
+
     const outside = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
         !sidebar.current?.contains(event.target)
-      )
+      ) {
         setOpen(false);
+      }
     };
+
     document.addEventListener("keydown", escape);
     document.addEventListener("pointerdown", outside);
+
     return () => {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("pointerdown", outside);
     };
   }, [open]);
+
+  function renderLink(item: NavigationItem) {
+    const [to, label] = item;
+    const active = activeDestination === to;
+
+    return (
+      <Link
+        key={to}
+        to={to}
+        title={label}
+        onClick={select}
+        aria-current={active ? "page" : undefined}
+        className={`staff-nav-link${active ? " is-current" : ""}`}
+      >
+        <span>{label}</span>
+      </Link>
+    );
+  }
+
   return (
     <aside
       ref={sidebar}
-      className={open ? "menu-open" : ""}
+      className={["categorized-sidebar", open ? "menu-open" : ""]
+        .filter(Boolean)
+        .join(" ")}
       aria-label="Workspace navigation"
     >
       <Link className="brand" to="/" onClick={select}>
-        <BarangayLogo size={56} />
+        <BarangayLogo size={44} />
+
         <span className="brand-copy">
           <strong>BIMS</strong>
           <span>Barangay Information System</span>
         </span>
       </Link>
+
       <button
         ref={toggle}
         type="button"
@@ -81,29 +199,69 @@ export default function StaffNavigation({
         ) : (
           <Menu size={20} aria-hidden="true" />
         )}
+
         {open ? "Close navigation" : "Open navigation"}
       </button>
+
       <nav id="staff-navigation" aria-label="Main navigation">
-        {links.map(([to, label, Icon, group]) => (
-          <div className="navigation-item" key={to}>
-            {group && <p className="navigation-label">{group}</p>}
-            <NavLink end={to === "/"} to={to} title={label} onClick={select}>
-              <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-              <span>{label}</span>
-              <ArrowUpRight
-                className="navigation-arrow"
-                size={15}
-                aria-hidden="true"
-              />
-            </NavLink>
-          </div>
-        ))}
+        <p className="staff-nav-caption">Workspace</p>
+
+        {groups.map((group, index) => {
+          const label = group.label;
+
+          if (!label) {
+            return (
+              <div className="staff-nav-standalone" key={`standalone-${index}`}>
+                {group.items.map(renderLink)}
+              </div>
+            );
+          }
+
+          const isExpanded = expanded.includes(label);
+
+          const isActive = activeGroup === label;
+
+          const panelId = `staff-nav-group-${index}`;
+
+          return (
+            <section
+              key={label}
+              className={["staff-nav-group", isActive ? "contains-current" : ""]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              <button
+                type="button"
+                className="staff-nav-group-toggle"
+                aria-expanded={isExpanded}
+                aria-controls={panelId}
+                onClick={() => toggleGroup(label)}
+              >
+                <span>{label}</span>
+
+                {isExpanded ? (
+                  <ChevronDown size={15} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={15} aria-hidden="true" />
+                )}
+              </button>
+
+              <div
+                id={panelId}
+                className="staff-nav-group-links"
+                hidden={!isExpanded}
+              >
+                {group.items.map(renderLink)}
+              </div>
+            </section>
+          );
+        })}
       </nav>
-      <p className="sidebar-note">
-        STAFF WORKSPACE
-        <br />
-        Community. Records. Service.
-      </p>
+
+      <div className="sidebar-note">
+        <strong>Staff workspace</strong>
+        <span>Barangay administration</span>
+      </div>
     </aside>
   );
 }

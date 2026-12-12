@@ -76,25 +76,28 @@ export default function Workspace({
   logoutError: string;
 }) {
   const links: [string, string, LucideIcon, string?][] = [
-    ["/", "Overview", LayoutDashboard, "WORKSPACE"],
-    ["/field", "Field workspace", ClipboardList],
-    ["/field/map", "Field map", MapPinned],
-    ["/field/sync", "Location sync", ClipboardList],
-    ["/health", "Health", HeartPulse],
-    ["/residents", "Residents", Users, "COMMUNITY RECORDS"],
+    ["/", "Overview", LayoutDashboard],
+
+    ["/residents", "Residents", Users, "Community Records & Profiling"],
     ["/households", "Households", UsersRound],
     ["/families", "Families", UsersRound],
     ["/housing", "Housing units", House],
-    ["/gis/properties", "Housing map", MapPinned],
-    [
-      "/social-assistance",
-      "Social assistance",
-      HeartHandshake,
-      "PROGRAMS & SERVICES",
-    ],
-    ["/forms", "Barangay forms", ClipboardList],
-    ["/reports", "Reports", ChartNoAxesCombined, "MANAGEMENT"],
-    ["/audit", "Activity log", Activity],
+
+    ["/forms", "Barangay forms", ClipboardList, "Forms"],
+
+    ["/gis/properties", "Property map", MapPinned, "GIS & Mapping"],
+    ["/gis", "Household map", MapPinned],
+
+    ["/field", "Field workspace", ClipboardList, "Field Operations"],
+    ["/field/map", "Field map", MapPinned],
+    ["/field/sync", "Location sync", ClipboardList],
+
+    ["/health", "Health", HeartPulse, "Programs & Services"],
+    ["/social-assistance", "Social assistance", HeartHandshake],
+
+    ["/reports", "Reports", ChartNoAxesCombined, "Reports & Analytics"],
+
+    ["/audit", "Activity log", Activity, "Administration"],
     ["/settings", "Settings", Settings2],
   ];
   return (
