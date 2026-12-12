@@ -4,7 +4,7 @@ import { clusterProperties, outsideMask } from "./propertyLayer";
 import { buildProperties } from "./properties";
 import { parseBoundary } from "./boundary";
 
-test("screen-grid clusters never duplicate properties or hide the selected marker", () => {
+test("nearby markers group without duplicating properties or losing selection", () => {
   const rows = buildProperties({
     units: ["a", "b"].map((id) => ({
       id,
@@ -31,9 +31,46 @@ test("screen-grid clusters never duplicate properties or hide the selected marke
   expect(
     clusterProperties(rows, () => ({ x: 10, y: 10 }), true, null),
   ).toHaveLength(1);
+  const selectedGroup = clusterProperties(
+    rows,
+    () => ({ x: 10, y: 10 }),
+    true,
+    "b",
+  );
+
+  expect(selectedGroup).toHaveLength(1);
+  expect(selectedGroup[0].map((row) => row.id)).toEqual(["b", "a"]);
+
+  const acrossGridBoundary = clusterProperties(
+    rows,
+    (row) => ({
+      x: row.id === "a" ? 47 : 49,
+      y: 10,
+    }),
+    true,
+    null,
+  );
+
+  expect(acrossGridBoundary).toHaveLength(1);
+
+  const separated = clusterProperties(
+    rows,
+    (row) => ({
+      x: row.id === "a" ? 10 : 110,
+      y: 10,
+    }),
+    true,
+    null,
+  );
+
+  expect(separated).toHaveLength(2);
+
   expect(
-    clusterProperties(rows, () => ({ x: 10, y: 10 }), true, "a"),
-  ).toHaveLength(2);
+    selectedGroup
+      .flat()
+      .map((row) => row.id)
+      .sort(),
+  ).toEqual(["a", "b"]);
   expect(
     clusterProperties(rows, () => ({ x: 10, y: 10 }), false, null),
   ).toHaveLength(2);

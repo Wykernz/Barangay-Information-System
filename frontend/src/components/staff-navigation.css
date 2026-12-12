@@ -1,4 +1,4 @@
-﻿/* Categorized BIMS navigation - Ash & Pencil */
+/* Categorized BIMS navigation - Ash & Pencil */
 
 .staff-shell > .categorized-sidebar {
   --nav-paper: #f5f5f3;
@@ -274,5 +274,54 @@
 
   .staff-shell .categorized-sidebar .sidebar-note {
     display: none;
+  }
+}
+
+/* UI-10A desktop collapse correction */
+
+@media (min-width: 901px) {
+  .staff-shell > .categorized-sidebar.desktop-collapsed {
+    box-sizing: border-box;
+    width: 64px;
+    min-width: 0;
+    max-width: 64px;
+    padding: 16px 8px;
+    overflow: hidden;
+    align-items: center;
+  }
+
+  .staff-shell .categorized-sidebar.desktop-collapsed #staff-navigation,
+  .staff-shell .categorized-sidebar.desktop-collapsed .sidebar-note,
+  .staff-shell .categorized-sidebar.desktop-collapsed .brand-copy {
+    display: none;
+  }
+
+  .staff-shell .categorized-sidebar.desktop-collapsed .brand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0 0 12px;
+  }
+
+  .staff-shell .categorized-sidebar.desktop-collapsed .brand > img,
+  .staff-shell .categorized-sidebar.desktop-collapsed .brand > svg {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .staff-shell
+    .categorized-sidebar.desktop-collapsed
+    .desktop-navigation-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    padding: 6px;
+    margin: 12px auto 0;
   }
 }

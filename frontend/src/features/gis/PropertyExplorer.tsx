@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import L from "leaflet";
 import axios from "axios";
@@ -507,14 +507,93 @@ export default function PropertyExplorer() {
       setSaving(false);
     }
   }
+  /* GIS-03B panel controls */
+  const cancelLocationEdit = useCallback(() => {
+    if (saving) return;
+
+    if (
+      editing &&
+      !window.confirm("Discard this unsaved location correction?")
+    ) {
+      return;
+    }
+
+    positionRequest.current++;
+    conflictRequest.current++;
+
+    if (conflictReview) {
+      setRefresh((value) => value + 1);
+    }
+
+    setConflictReview(null);
+    setVerificationConflictRevision(null);
+    setSaveError("");
+    setGpsStatus("");
+    setQueuePin("");
+    setEditing(false);
+    setDraft(null);
+    setSource("");
+    setAccuracy("");
+    setCollectionMethod("Staff map selection");
+    setLatitudeInput("");
+    setLongitudeInput("");
+    setCoordinateError("");
+  }, [saving, editing, conflictReview]);
+
   const select = useCallback(
     (id: string) => {
-      if (saving) return;
+      if (saving || id === selectedId) return;
+
+      if (
+        editing &&
+        !window.confirm(
+          "Discard this unsaved correction and select another property?",
+        )
+      ) {
+        return;
+      }
+
+      positionRequest.current++;
+      conflictRequest.current++;
+      setQueuePin("");
+
+      if (conflictReview) {
+        setRefresh((value) => value + 1);
+      }
+
       setParams({ property: id });
       setClusterIds([]);
     },
-    [saving, setParams],
+    [saving, editing, selectedId, conflictReview, setParams],
   );
+
+  const closePropertyDetails = useCallback(() => {
+    if (saving) return;
+
+    if (
+      editing &&
+      !window.confirm(
+        "Discard this unsaved correction and close property details?",
+      )
+    ) {
+      return;
+    }
+
+    positionRequest.current++;
+    conflictRequest.current++;
+    setQueuePin("");
+    setClusterIds([]);
+
+    if (conflictReview) {
+      setRefresh((value) => value + 1);
+    }
+
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete("property");
+      return next;
+    });
+  }, [saving, editing, conflictReview, setParams]);
   const render = useCallback(
     (instance: L.Map) =>
       renderPropertyLayer(instance, {
@@ -541,11 +620,18 @@ export default function PropertyExplorer() {
       layer.remove();
     };
   }, [map, boundary, mask]);
+  const fittedMap = useRef<L.Map | null>(null);
+
   useEffect(() => {
-    if (map && boundary && !selectedId) {
+    if (!map || !boundary || fittedMap.current === map) return;
+
+    fittedMap.current = map;
+
+    if (!selectedId) {
       const bounds = L.geoJSON(boundary).getBounds();
-      if (bounds.isValid())
+      if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18 });
+      }
     }
   }, [map, boundary, selectedId]);
   useEffect(() => {
@@ -625,7 +711,7 @@ export default function PropertyExplorer() {
       ) : (
         <>
           <details className="gis-coverage-summary">
-            <summary>Property coverage summary</summary>
+            <summary>Mapping summary</summary>
             <section
               className="property-metrics"
               aria-label="Database GIS summary"
@@ -673,11 +759,11 @@ export default function PropertyExplorer() {
                     onChange={(e) =>
                       setFilters({ ...filters, search: e.target.value })
                     }
-                    placeholder="Search property or household"
+                    placeholder="Search properties"
                   />
                 </label>
                 <details className="gis-extra-filters">
-                  <summary>More filters</summary>
+                  <summary>Filters</summary>
                   <div className="gis-extra-filter-grid">
                     <label>
                       Recorded property purok
@@ -830,11 +916,9 @@ export default function PropertyExplorer() {
                 >
                   Fit to barangay
                 </button>
-                <button onClick={() => void fullscreen()}>
-                  Toggle fullscreen
-                </button>
+                <button onClick={() => void fullscreen()}>Fullscreen</button>
                 <button onClick={showPosition} disabled={!map}>
-                  Show my position · view only
+                  My position (view only)
                 </button>
                 <details className="map-display-options">
                   <summary>Map display options</summary>{" "}
@@ -951,8 +1035,65 @@ export default function PropertyExplorer() {
                 className="panel"
                 aria-label="Selected physical property"
               >
-                <p className="eyebrow">PROPERTY DETAILS</p>
+                <div className="gis-details-heading">
+                  <p className="eyebrow">PROPERTY DETAILS</p>
+                  {(selectedId || clusterIds.length > 0) && (
+                    <button
+                      type="button"
+                      className="secondary gis-close-details"
+                      disabled={saving}
+                      onClick={closePropertyDetails}
+                    >
+                      Close
+                    </button>
+                  )}
+                </div>
+
+                {clusterIds.length > 0 && (
+                  <section
+                    className="gis-nearby-properties"
+                    aria-label="Nearby properties"
+                  >
+                    <h3>{clusterIds.length} nearby properties</h3>
+                    <p>Choose a property to inspect.</p>
+                    <ul>
+                      {clusterIds.map((id) => {
+                        const property = properties.find((p) => p.id === id);
+                        if (!property) return null;
+
+                        return (
+                          <li key={id}>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={saving}
+                              aria-pressed={selectedId === id}
+                              onClick={() => select(id)}
+                            >
+                              {property.label || property.reference}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                )}
+
                 <h2>{selected?.label ?? "Select a physical property"}</h2>
+
+                {editing && (
+                  <div className="gis-editing-header">
+                    <strong>Editing location</strong>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={saving}
+                      onClick={cancelLocationEdit}
+                    >
+                      Cancel editing
+                    </button>
+                  </div>
+                )}
                 {selected ? (
                   <>
                     <p>
@@ -963,7 +1104,7 @@ export default function PropertyExplorer() {
                       className="gis-property-link"
                       to={`/housing/${selected.id}`}
                     >
-                      View Property
+                      View full record
                     </Link>
                     {data.configuration.can_edit_properties &&
                       selected.is_active &&
@@ -1025,14 +1166,14 @@ export default function PropertyExplorer() {
                                   disabled={saving}
                                   onClick={useDevicePosition}
                                 >
-                                  Propose device position
+                                  Use device GPS
                                 </button>
                                 {gpsStatus && <p role="status">{gpsStatus}</p>}
                                 <p className="gis-capture-hint">
                                   To place a pin manually, click the house
                                   position on the map.
                                 </p>
-                                <details className="gis-coordinate-entry" open>
+                                <details className="gis-coordinate-entry">
                                   <summary>Enter known coordinates</summary>
 
                                   <label>
@@ -1127,7 +1268,7 @@ export default function PropertyExplorer() {
                                     Save unverified location
                                   </button>
 
-                                  <details className="gis-offline-save" open>
+                                  <details className="gis-offline-save">
                                     <summary>Save offline instead</summary>
                                     <p>
                                       Keep an encrypted copy on this device for
@@ -1165,26 +1306,7 @@ export default function PropertyExplorer() {
                                   <button
                                     className="secondary"
                                     disabled={saving}
-                                    onClick={() => {
-                                      positionRequest.current++;
-                                      if (conflictReview)
-                                        setRefresh((value) => value + 1);
-                                      setConflictReview(null);
-                                      setVerificationConflictRevision(null);
-                                      setSaveError("");
-                                      setGpsStatus("");
-                                      setQueuePin("");
-                                      setEditing(false);
-                                      setDraft(null);
-                                      setSource("");
-                                      setAccuracy("");
-                                      setCollectionMethod(
-                                        "Staff map selection",
-                                      );
-                                      setLatitudeInput("");
-                                      setLongitudeInput("");
-                                      setCoordinateError("");
-                                    }}
+                                    onClick={cancelLocationEdit}
                                   >
                                     Cancel
                                   </button>
@@ -1348,20 +1470,6 @@ export default function PropertyExplorer() {
                     The requested property is not present in the authorized
                     directory.
                   </p>
-                )}
-                {clusterIds.length > 0 && (
-                  <>
-                    <h3>Selected marker group</h3>
-                    <ul>
-                      {clusterIds.map((id) => (
-                        <li key={id}>
-                          <button onClick={() => select(id)}>
-                            {properties.find((p) => p.id === id)?.label ?? id}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
                 )}
               </section>
             </div>

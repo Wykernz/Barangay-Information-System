@@ -123,6 +123,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 function page() {
@@ -221,7 +222,7 @@ test("unlinked physical properties remain selectable and disabled GIS is unknown
     }),
   );
   expect(
-    screen.getByRole("link", { name: "View Property" }).getAttribute("href"),
+    screen.getByRole("link", { name: "View full record" }).getAttribute("href"),
   ).toBe("/housing/p2");
   expect(screen.getByText("Location: unknown")).toBeTruthy();
   expect(screen.getByText(/GIS storage is disabled/)).toBeTruthy();
@@ -477,9 +478,7 @@ test("device position proposes a reviewable unverified draft", async () => {
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Propose device position" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
   expect(screen.getByText(/1.250000, 2.500000/)).toBeTruthy();
   expect(
     (screen.getByLabelText("Location source") as HTMLInputElement).value,
@@ -539,9 +538,7 @@ test.each([
       await screen.findByRole("button", { name: /Synthetic property 2/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Propose device position" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
     expect(screen.getByText(message)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Preview typed coordinates" }),
@@ -560,6 +557,7 @@ test.each([
 );
 
 test("invalid or stale device positions never replace the house draft", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   vi.mocked(loadPropertyData).mockResolvedValue({
     ...fixture(),
     configuration: {
@@ -582,9 +580,7 @@ test("invalid or stale device positions never replace the house draft", async ()
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Propose device position" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
   act(() =>
     success({
       coords: { latitude: Number.NaN, longitude: 2.5, accuracy: 10 },
@@ -626,9 +622,7 @@ test("a synchronous browser location failure leaves the editor usable", async ()
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Propose device position" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
   expect(screen.getByText(/could not be requested/)).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "Preview typed coordinates" }),
