@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+﻿import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   ChevronDown,
@@ -64,6 +64,7 @@ export default function StaffNavigation({
   links: NavigationItem[];
 }) {
   const [open, setOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
 
   const sidebar = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -172,7 +173,11 @@ export default function StaffNavigation({
   return (
     <aside
       ref={sidebar}
-      className={["categorized-sidebar", open ? "menu-open" : ""]
+      className={[
+        "categorized-sidebar",
+        open ? "menu-open" : "",
+        desktopCollapsed ? "desktop-collapsed" : "",
+      ]
         .filter(Boolean)
         .join(" ")}
       aria-label="Workspace navigation"
@@ -201,6 +206,22 @@ export default function StaffNavigation({
         )}
 
         {open ? "Close navigation" : "Open navigation"}
+      </button>
+
+      <button
+        type="button"
+        className="desktop-navigation-toggle"
+        aria-expanded={!desktopCollapsed}
+        aria-controls="staff-navigation"
+        aria-label={desktopCollapsed ? "Show navigation" : "Hide navigation"}
+        title={desktopCollapsed ? "Show navigation" : "Hide navigation"}
+        onClick={() => setDesktopCollapsed((value) => !value)}
+      >
+        {desktopCollapsed ? (
+          <ChevronRight size={20} aria-hidden="true" />
+        ) : (
+          <span>Hide navigation</span>
+        )}
       </button>
 
       <nav id="staff-navigation" aria-label="Main navigation">
