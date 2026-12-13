@@ -1,0 +1,43 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT} {
+	header X-Content-Type-Options nosniff
+	header Strict-Transport-Security max-age=3600
+	handle /healthz {
+		reverse_proxy 127.0.0.1:8002
+	}
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:8000 {
+			header_up -Forwarded
+			header_up -X-Real-IP
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto https
+			header_up -X-Forwarded-Host
+		}
+	}
+	@private path /__deployment_worker_health__ /__deployment_worker_health__/* /media /media/* /private-media /private-media/* /static /static/*
+	handle @private {
+		respond 404
+	}
+	@asset path /assets/* /icons/* /maps/* /sw.js /manifest.webmanifest
+	handle @asset {
+		root * /srv/frontend
+		header Cache-Control "no-cache"
+		@worker path /sw.js
+		header @worker Content-Type application/javascript
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type application/manifest+json
+		file_server
+	}
+	handle {
+		root * /srv/frontend
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

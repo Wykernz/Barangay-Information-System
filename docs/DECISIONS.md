@@ -1273,3 +1273,31 @@ schema hardening must have read-only preflight, isolated verification and a
 separate migration/execution approval gate. Preserve all current permissions,
 rate limits, frontend work and working services. Completion baseline remains
 77.5%, delta zero unless original checkpoint acceptance independently qualifies.
+
+## 2026-12-13 - DEP05 cloud demonstration packaging
+
+User authorizes deployment source and isolated local validation only; no commit,
+push, cloud changes or operational migrations. Separate Railway settings leave
+local installation unchanged. Caddy overwrites forwarded scheme to HTTPS only
+under Railway edge TLS; client IP headers are discarded and proxy trust stays
+empty pending ingress verification (shared anonymous/IP budgets are a demo limit).
+Health uses a separate loopback probe with generic responses, database SELECT 1
+and restricted Redis GET; existing authenticated readiness is unchanged.
+Startup checks applied migrations before listening; migrations are an explicit
+operator action. Existing cloud-ineligible seed safety remains intact. Cloud
+seed support requires a separate reviewed isolation design. HSTS starts at 3600
+seconds without subdomains/preload; no retention or domain policy is inferred.
+
+## DEP05 independent-review corrections (2026-12-13)
+
+User authorizes targeted deployment hardening and isolated regression only.
+Keep the existing architecture and 77.5% tracker. Validate shell LF bytes/Git
+normalization, actual bounded Django-worker HTTP health, owned process-group
+cleanup including exited leaders, explicit valid hosts, strong deployment secret
+and nonempty restricted Redis credentials. Worker health is a dedicated private
+loopback middleware path denied by Caddy; ordinary APIs retain all admission
+controls. Review required build resources without opening the context allowlist.
+No Docker installation, commit/push, branch/cloud/operational database changes,
+seed invocation or purchases. Railway TLS-only ingress remains a live verification
+gate; no client-IP proxy trust is enabled. User independently verified GitHub fork
+connectivity; no matching release/presentation branch is published there yet.

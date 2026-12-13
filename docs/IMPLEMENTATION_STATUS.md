@@ -1667,3 +1667,45 @@ encrypted complete-app recovery and rollout ownership. They do not block
 unrelated separately authorized registry, 429 UX or isolated schema-runner work.
 No application edits, migrations, operational records/services/config/security
 changes, dependency installation or Git mutations. All existing work preserved.
+
+## 2026-12-13 - DEP05 cloud demonstration source
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points.** Scope is the
+original offline/GIS upgrade tracker, not whole-BIMS or cloud completion.
+Authorized academic-demo packaging adds a multi-stage image, private-media volume
+gate, separate production settings, Caddy/Gunicorn supervision, health probe and
+reviewable Railway instructions. No domain schema, local service/private environment,
+operational database or cloud infrastructure changed. No commit/push performed.
+
+Evidence: frontend build and 496 tests passed; native disposable backend 834 passed
+(first three deployment tests included); expanded 11 deployment tests passed;
+disposable migration consistency/OpenAPI/system checks passed. Railway deployment
+checks have two intentional HSTS subdomain/preload warnings; base checks retain
+existing HSTS/redirect warnings. Caddy syntax, startup shell syntax, native GIS
+loading and synthetic loopback routing/header/MIME smoke checks passed. Initial
+sandbox attempts failed and were rerun outside it; Windows backend collection
+remains blocked by missing GDAL. Docker image build/container tests unavailable.
+
+Cloud rollout, final-image GIS, verified ingress/client-IP trust, durable photo
+volume/recovery, live authenticated/mobile/PWA and process failure acceptance
+remain open. Existing seed safety rejects Railway: cloud bulk seeding needs separate
+review; manual fictional records use existing UI after approved setup. No weighted
+completion credit. Full file list, operator mapping, exact checks and limits:
+[DEP05_RAILWAY.md](DEP05_RAILWAY.md).
+
+## 2026-12-13 - DEP05 independent-review corrections
+
+**77.5% (31/40), previous 77.5%, delta 0 percentage points.** Deployment source
+hardening only: shell LF/Git normalization, private actual-Django HTTP worker probe,
+owned process-group cleanup after leader exit, strict explicit hosts/Redis password/
+secret validation, and restrictive context/resource regression checks. Architecture,
+local installation and artifacts remain unchanged. No cloud or operational DB writes,
+Git publishing/staging or Docker installation. Source ready for release commit review;
+this does not establish cloud, full-suite, mobile or production acceptance.
+
+Correction evidence: 140 targeted tests passed (79 deployment, 61 existing security/
+readiness), including real loopback Django HTTP and disposable process-group tests.
+Caddy smoke/config, shell syntax, Railway deploy checks, Ruff/format and LF/hash
+normalization passed; intentional HSTS subdomain/preload warnings remain. Docker
+build/final-image GIS, live ingress/volume/cloud/device acceptance remain open.
+Detailed changes, exact commands and test iterations: [DEP05_RAILWAY.md](DEP05_RAILWAY.md).

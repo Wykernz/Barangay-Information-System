@@ -507,3 +507,11 @@ Housing-to-field links use /field/map?property=<housing UUID>. Mobile conflict
 comparison reads the existing protected current-location API, and explicit draft
 discard reloads the property; no automatic rebase or merge is introduced.
 Native/server contracts, offline projections and database schema are unchanged.
+
+## DEP05 Railway cloud demonstration source (2026-12-13)
+
+User authorizes source packaging and isolated validation for the academic demo.
+The separate runtime profile, single-service Caddy/Gunicorn topology, private
+volume gate, migration check and operator procedures are in
+[DEP05_RAILWAY.md](DEP05_RAILWAY.md). Local deployment remains independent.
+This does not establish cloud, device, privacy or production acceptance.

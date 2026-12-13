@@ -474,3 +474,19 @@ See [SYNTHETIC_DEMO_DATA.md](SYNTHETIC_DEMO_DATA.md) for seed_demo, pinned datab
 identity/configuration prerequisites, exact WSL dry-run/apply commands and isolated
 acceptance results. Default execution rolls back. No invocation against the running
 demo database has been performed; persistent apply needs separate user approval.
+
+## Separate Railway presentation deployment
+
+The DEP05 image does not replace or restart the Windows/WSL local installation.
+See [DEP05_RAILWAY.md](DEP05_RAILWAY.md) for cloud service/variable/volume mapping,
+explicit migration and interactive administrator commands, synthetic-only demo
+procedure, checks, acceptance gates and rollback. Docker is not currently available
+locally; source packaging is not evidence of a successful image/cloud rollout.
+From repository root, with Caddy installed and frontend built:
+
+```powershell
+.\scripts\python.cmd scripts/check_railway_caddy.py
+```
+
+This test opens temporary loopback ports with a synthetic API stub, then shuts
+them down. It does not contact Django or any operational database.

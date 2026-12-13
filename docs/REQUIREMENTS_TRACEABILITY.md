@@ -1003,3 +1003,21 @@ passed, with existing deploy warnings and unrelated lint findings documented in
 pending B06-REG-02 archive/lifecycle decisions. Permanent database backstop requires
 separate review and approval; no operational migrations or data edits occurred.
 Offline/GIS score remains 77.5% (31/40), delta 0; no production acceptance inferred.
+
+## DEP05 cloud demonstration packaging (2026-12-13)
+
+NFR-SEC-001 and IAM-002/IAM-003: separate Railway deployment settings preserve
+server authorization, session/CSRF/secure-cookie controls and restricted Redis.
+Deployment packaging uses existing GIS-002/GIS-004 and PRO-001 contracts without
+schema or domain changes. Evidence: Dockerfile, .dockerignore, railway.json,
+infra/railway, backend/config/railway_settings.py, common/test_railway.py and
+scripts/check_railway_caddy.py. Operator mapping, tests, rollout/rollback and
+unverified cloud gates: [DEP05_RAILWAY.md](DEP05_RAILWAY.md). No completion credit
+or real-data/production acceptance; original upgrade remains 77.5%, delta zero.
+
+DEP05 independent-review follow-up preserves NFR-SEC-001/IAM-002/IAM-003:
+`backend/common/deployment_health.py` is Railway-only and loopback-only, with Caddy
+external denial; normal API authentication, CSRF and counter protections are retained.
+Explicit host/secret/restricted-password checks, process-group cleanup and context/LF
+regressions: 140 targeted tests passed. Full evidence and open cloud/image gates in
+[DEP05_RAILWAY.md](DEP05_RAILWAY.md). Completion stays 77.5%, delta zero.
