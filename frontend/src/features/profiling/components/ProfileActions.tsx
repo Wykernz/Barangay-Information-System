@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
-import { Eye, Pencil, Trash2, Undo2 } from "lucide-react";
 
-/** Keep all row actions visible; record-specific names help screen-reader users. */
+/** Keep record operations visible and accessible. */
 export function ProfileActions({
   to,
   name,
@@ -20,16 +19,15 @@ export function ProfileActions({
   return (
     <div className="profile-actions">
       <Link to={to} aria-label={`View ${name}`}>
-        <Eye size={15} aria-hidden="true" />
         View
       </Link>
+
       <button type="button" onClick={edit} aria-label={`Edit ${name}`}>
-        <Pencil size={15} aria-hidden="true" />
         Edit
       </button>
+
       {archived ? (
         <button type="button" onClick={restore} aria-label={`Restore ${name}`}>
-          <Undo2 size={15} aria-hidden="true" />
           Restore
         </button>
       ) : (
@@ -37,10 +35,9 @@ export function ProfileActions({
           type="button"
           className="danger"
           onClick={remove}
-          aria-label={`Delete ${name}`}
+          aria-label={`Archive ${name}`}
         >
-          <Trash2 size={15} aria-hidden="true" />
-          Delete
+          Archive
         </button>
       )}
     </div>

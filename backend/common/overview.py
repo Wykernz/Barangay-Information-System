@@ -1,4 +1,7 @@
+
 """Read-only, database-backed counts for the staff overview."""
+
+from datetime import date
 
 from django.conf import settings
 from django.db.models import Count, Q
@@ -44,56 +47,134 @@ AGE_GROUPS = (
 )
 
 
+def birthdate_cutoff(today: date, years: int) -> date:
+    """Return the birthday cutoff, including leap-year handling."""
+    target_year = today.year - years
+
+    try:
+        return today.replace(year=target_year)
+    except ValueError:
+        return date(target_year, 2, 28)
+
+
 def choice_distribution(queryset, field_name, choices):
     """Return stable display labels, including unknown values as not recorded."""
     labels = {value: label for value, label in choices}
     result = {label: 0 for label in labels.values()}
     result["Not recorded"] = 0
-    for value, count in queryset.values_list(field_name).annotate(count=Count("id")):
+
+    for value, count in (
+        queryset.order_by()
+        .values_list(field_name)
+        .annotate(count=Count("id"))
+    ):
         result[labels.get(value, "Not recorded")] += count
+
     return result
 
 
-@extend_schema(responses=OverviewSerializer)
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
-def overview(request):
-    required = (
-        "profiling.view_resident",
-        "households.view_household",
-        "households.view_housingunit",
+def resident_statistics(persons, today):
+    """Calculate resident statistics in one database aggregation."""
+    aggregates = {
+        "registered_persons": Count("id"),
+        "verified_residents": Count(
+            "id",
+            filter=Q(
+                residency_classification="RESIDENT",
+                verification_status=Resident.VerificationStatus.VERIFIED,
+            ),
+        ),
+        "missing_birthdate": Count(
+            "id",
+            filter=Q(birth_date__isnull=True),
+        ),
+        "awaiting_verification": Count(
+            "id",
+            filter=~Q(
+                verification_status=Resident.VerificationStatus.VERIFIED
+            ),
+        ),
+        "pending_classification": Count(
+            "id",
+            filter=Q(residency_classification__isnull=True),
+        ),
+        "resident_count": Count(
+            "id",
+            filter=Q(residency_classification="RESIDENT"),
+        ),
+        "non_resident_count": Count(
+            "id",
+            filter=Q(residency_classification="NON_RESIDENT"),
+        ),
+        "male_count": Count(
+            "id",
+            filter=Q(sex="Male"),
+        ),
+        "female_count": Count(
+            "id",
+            filter=Q(sex="Female"),
+        ),
+        "other_sex_count": Count(
+            "id",
+            filter=~Q(sex__in=("Male", "Female")),
+        ),
+    }
+
+    previous_cutoff = None
+
+    for index, (maximum_age, _) in enumerate(AGE_GROUPS):
+        cutoff = birthdate_cutoff(today, maximum_age + 1)
+
+        condition = Q(birth_date__gt=cutoff)
+
+        if previous_cutoff is not None:
+            condition &= Q(birth_date__lte=previous_cutoff)
+
+        aggregates[f"age_group_{index}"] = Count(
+            "id",
+            filter=condition,
+        )
+
+        previous_cutoff = cutoff
+
+    aggregates["age_75_plus"] = Count(
+        "id",
+        filter=Q(birth_date__lte=previous_cutoff),
     )
-    if not request.user.has_perms(required):
-        raise PermissionDenied("Overview requires registry view permissions.")
 
-    today = timezone.localdate()
-    persons = Resident.objects.filter(is_archived=False)
-    age_groups = {label: 0 for _, label in AGE_GROUPS}
-    age_groups["75+ (classification pending)"] = 0
-    age_groups["Not recorded"] = 0
-    for birth_date in persons.values_list("birth_date", flat=True).iterator():
-        if birth_date is None:
-            age_groups["Not recorded"] += 1
-            continue
-        age = (
-            today.year
-            - birth_date.year
-            - ((today.month, today.day) < (birth_date.month, birth_date.day))
-        )
-        label = next(
-            (name for limit, name in AGE_GROUPS if age <= limit),
-            "75+ (classification pending)",
-        )
-        age_groups[label] += 1
+    counts = persons.aggregate(**aggregates)
 
-    active_households = Household.objects.filter(is_active=True)
+    age_groups = {
+        label: counts[f"age_group_{index}"]
+        for index, (_, label) in enumerate(AGE_GROUPS)
+    }
+
+    age_groups["75+ (classification pending)"] = counts["age_75_plus"]
+    age_groups["Not recorded"] = counts["missing_birthdate"]
+
+    return counts, age_groups
+
+
+def household_size_distribution(active_households, today):
+    """Count household sizes using currently effective memberships."""
     current_members = Q(memberships__valid_from__lte=today) & (
-        Q(memberships__valid_to__isnull=True) | Q(memberships__valid_to__gte=today)
+        Q(memberships__valid_to__isnull=True)
+        | Q(memberships__valid_to__gte=today)
     )
-    household_sizes = {label: 0 for label in ("0", "1", "2-3", "4-5", "6+")}
-    for member_count in active_households.annotate(
-        current_member_count=Count("memberships", filter=current_members, distinct=True)
-    ).values_list("current_member_count", flat=True):
+
+    household_sizes = {
+        label: 0 for label in ("0", "1", "2-3", "4-5", "6+")
+    }
+
+    member_counts = active_households.annotate(
+        current_member_count=Count(
+            "memberships",
+            filter=current_members,
+            distinct=True,
+        )
+    ).values_list("current_member_count", flat=True)
+
+    for member_count in member_counts.iterator():
         label = (
             "0"
             if member_count == 0
@@ -105,47 +186,120 @@ def overview(request):
             if member_count <= 5
             else "6+"
         )
+
         household_sizes[label] += 1
 
+    return household_sizes
+
+
+@extend_schema(responses=OverviewSerializer)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def overview(request):
+    required = (
+        "profiling.view_resident",
+        "households.view_household",
+        "households.view_housingunit",
+    )
+
+    if not request.user.has_perms(required):
+        raise PermissionDenied("Overview requires registry view permissions.")
+
+    today = timezone.localdate()
+
+    persons = Resident.objects.filter(is_archived=False)
+
+    resident_counts, age_groups = resident_statistics(
+        persons,
+        today,
+    )
+
+    active_households = Household.objects.filter(is_active=True)
+
+    household_counts = active_households.aggregate(
+        total=Count("id"),
+        missing_water_source=Count(
+            "id",
+            filter=Q(water_source__isnull=True),
+        ),
+        missing_sanitation=Count(
+            "id",
+            filter=Q(sanitation_type__isnull=True),
+        ),
+    )
+
+    household_sizes = household_size_distribution(
+        active_households,
+        today,
+    )
+
     current_occupancies = HouseholdOccupancy.objects.filter(
-        household__is_active=True, valid_from__lte=today
-    ).filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
+        household__is_active=True,
+        valid_from__lte=today,
+    ).filter(
+        Q(valid_to__isnull=True)
+        | Q(valid_to__gte=today)
+    )
+
     units = HousingUnit.objects.filter(is_active=True)
+
+    housing_unit_count = units.count()
+
+    occupied_unit_count = (
+        current_occupancies.filter(housing_unit__in=units)
+        .order_by()
+        .values("housing_unit_id")
+        .distinct()
+        .count()
+    )
+
+    unoccupied_unit_count = units.exclude(
+        id__in=current_occupancies.values("housing_unit_id")
+    ).count()
+
     mapped_units = None
-    if settings.GIS_ENABLED and request.user.has_perm("gis.view_housinglocation"):
+
+    if settings.GIS_ENABLED and request.user.has_perm(
+        "gis.view_housinglocation"
+    ):
         from gis.models import HousingLocation
 
         mapped_units = (
-            HousingLocation.objects.filter(housing_unit__in=units, superseded_by__isnull=True)
+            HousingLocation.objects.filter(
+                housing_unit__in=units,
+                superseded_by__isnull=True,
+            )
+            .order_by()
             .values("housing_unit_id")
             .distinct()
             .count()
         )
 
+    registered_families = (
+        Family.objects.filter(
+            is_active=True,
+            household__is_active=True,
+        ).count()
+        if request.user.has_perm("households.view_family")
+        else None
+    )
+
     return Response(
         {
             "as_of": today,
-            "registered_persons": persons.count(),
-            "verified_residents": persons.filter(
-                residency_classification="RESIDENT",
-                verification_status=Resident.VerificationStatus.VERIFIED,
-            ).count(),
-            "active_households": active_households.count(),
-            "registered_families": (
-                Family.objects.filter(is_active=True, household__is_active=True).count()
-                if request.user.has_perm("households.view_family")
-                else None
-            ),
-            "housing_units": units.count(),
-            "occupied_units": current_occupancies.filter(housing_unit__in=units)
-            .values("housing_unit_id")
-            .distinct()
-            .count(),
+            "registered_persons": resident_counts["registered_persons"],
+            "verified_residents": resident_counts["verified_residents"],
+            "active_households": household_counts["total"],
+            "registered_families": registered_families,
+            "housing_units": housing_unit_count,
+            "occupied_units": occupied_unit_count,
             "mapped_units": mapped_units,
             "age_groups": age_groups,
             "household_sizes": household_sizes,
             "water_sources": choice_distribution(
-                active_households, "water_source", Household._meta.get_field("water_source").choices
+                active_households,
+                "water_source",
+                Household._meta.get_field("water_source").choices,
             ),
             "sanitation": choice_distribution(
                 active_households,
@@ -153,34 +307,34 @@ def overview(request):
                 Household._meta.get_field("sanitation_type").choices,
             ),
             "data_quality": {
-                "Residents missing birthdate": persons.filter(birth_date__isnull=True).count(),
-                "Residents awaiting verification": persons.exclude(
-                    verification_status=Resident.VerificationStatus.VERIFIED
-                ).count(),
-                "Residents missing residency classification": persons.filter(
-                    residency_classification__isnull=True
-                ).count(),
-                "Households missing water source": active_households.filter(
-                    water_source__isnull=True
-                ).count(),
-                "Households missing sanitation": active_households.filter(
-                    sanitation_type__isnull=True
-                ).count(),
-                "Housing units without current occupancy": units.exclude(
-                    id__in=current_occupancies.values("housing_unit_id")
-                ).count(),
+                "Residents missing birthdate": resident_counts[
+                    "missing_birthdate"
+                ],
+                "Residents awaiting verification": resident_counts[
+                    "awaiting_verification"
+                ],
+                "Residents missing residency classification": resident_counts[
+                    "pending_classification"
+                ],
+                "Households missing water source": household_counts[
+                    "missing_water_source"
+                ],
+                "Households missing sanitation": household_counts[
+                    "missing_sanitation"
+                ],
+                "Housing units without current occupancy": unoccupied_unit_count,
             },
             "residency": {
-                "Resident": persons.filter(residency_classification="RESIDENT").count(),
-                "Non-resident": persons.filter(residency_classification="NON_RESIDENT").count(),
-                "Pending classification": persons.filter(
-                    residency_classification__isnull=True
-                ).count(),
+                "Resident": resident_counts["resident_count"],
+                "Non-resident": resident_counts["non_resident_count"],
+                "Pending classification": resident_counts[
+                    "pending_classification"
+                ],
             },
             "sex": {
-                "Male": persons.filter(sex="Male").count(),
-                "Female": persons.filter(sex="Female").count(),
-                "Other or not recorded": persons.exclude(sex__in=("Male", "Female")).count(),
+                "Male": resident_counts["male_count"],
+                "Female": resident_counts["female_count"],
+                "Other or not recorded": resident_counts["other_sex_count"],
             },
         }
     )

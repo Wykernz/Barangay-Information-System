@@ -1,1 +1,3 @@
+# Linux scripts must remain executable without CRLF shebangs.
 *.sh text eol=lf
+infra/railway/*.sh text eol=lf

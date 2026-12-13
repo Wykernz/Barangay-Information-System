@@ -1,5 +1,11 @@
 # Preliminary Logical ERD
 
+2026-12-13: this remains a conceptual diagram, not an inventory of implemented
+tables. See [BASE-06 source audit](BASE06_SYSTEM_AUDIT.md) for current family,
+health, geographic evidence and history models; appointment, case and general
+import-staging entities below are not implemented. Schema/policy work requires
+the approvals in the [completion roadmap](DEVELOPMENT_COMPLETION_ROADMAP.md).
+
 Status: **Conceptual draft; fields and retention require stakeholder review**
 
 ## 1. Relationship overview

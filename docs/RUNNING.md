@@ -1,3 +1,20 @@
+## BASE-04 recovered development baseline (2026-12-13)
+
+BASE-04.1: lifecycle/status contention now waits up to 30 seconds per lock, prints
+one waiting notice and returns exit 2 on timeout. Optional
+`-LockTimeoutSeconds 10` changes the wait (0–300; zero checks immediately).
+Status stays serialized; never delete the lock file to force access. See
+[lifecycle acceptance](BASE04_LIFECYCLE_RELIABILITY.md).
+
+Use [BASE04_RECOVERY.md](BASE04_RECOVERY.md) for current verified service state,
+HTTPS access, guarded startup/shutdown and remaining operator acceptance. From
+repository root: `.\scripts\bims-dev.ps1 -Action start`, `-Action status`,
+`-Action restart-backend` or `-Action stop`. Existing native PostgreSQL and Redis
+are prerequisites; stop preserves both and all offline browser storage. Current
+staff HTTPS origin is `https://192.168.254.107:8444/`, with static built PWA and API
+forwarding to 8001. Later dated evidence supersedes conflicting historical port,
+gateway and completion statements below. No production/mobile acceptance is implied.
+
 ## Consolidated development workflow (2026-12-10)
 
 Use the Windows checkout as the single editable repository; use Debian's existing
@@ -457,3 +474,19 @@ See [SYNTHETIC_DEMO_DATA.md](SYNTHETIC_DEMO_DATA.md) for seed_demo, pinned datab
 identity/configuration prerequisites, exact WSL dry-run/apply commands and isolated
 acceptance results. Default execution rolls back. No invocation against the running
 demo database has been performed; persistent apply needs separate user approval.
+
+## Separate Railway presentation deployment
+
+The DEP05 image does not replace or restart the Windows/WSL local installation.
+See [DEP05_RAILWAY.md](DEP05_RAILWAY.md) for cloud service/variable/volume mapping,
+explicit migration and interactive administrator commands, synthetic-only demo
+procedure, checks, acceptance gates and rollback. Docker is not currently available
+locally; source packaging is not evidence of a successful image/cloud rollout.
+From repository root, with Caddy installed and frontend built:
+
+```powershell
+.\scripts\python.cmd scripts/check_railway_caddy.py
+```
+
+This test opens temporary loopback ports with a synthetic API stub, then shuts
+them down. It does not contact Django or any operational database.

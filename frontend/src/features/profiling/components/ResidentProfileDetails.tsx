@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import {
   ClipboardList,
   HeartPulse,
@@ -13,6 +13,8 @@ import { api } from "../../../api";
 import type { RecordRow } from "../../../demo/catalog";
 import { ageAt } from "../../../demo/catalog";
 import { householdMapUrl } from "../../gis/api";
+import "../residentDetails.css";
+import { formatResidentDate, formatResidentTimestamp } from "../residentDates";
 
 type Membership = {
   family?: string | null;
@@ -98,16 +100,21 @@ async function loadResidentMemberships(
 export function ResidentProfileDetails({
   resident,
   relationship,
+  actions,
 }: {
   resident: RecordRow;
   relationship: string;
+  actions?: ReactNode;
 }) {
+  const panelId = useId();
   const databaseRecord = resident._storage === "database";
   const [section, setSection] = useState("personal");
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   const [membershipError, setMembershipError] = useState(false);
   const [history, setHistory] = useState<AuditEvent[] | null>(null);
   const [historyError, setHistoryError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [failedPhoto, setFailedPhoto] = useState("");
   useEffect(() => {
     if (!databaseRecord) return;
     let active = true;
@@ -141,7 +148,58 @@ export function ResidentProfileDetails({
       active = false;
       controller.abort();
     };
-  }, [databaseRecord, resident.id]);
+  }, [databaseRecord, resident.id, retry]);
+  const identity = (
+    <header className="resident-profile-header" aria-label="Resident identity">
+      <div className="resident-profile-photo">
+        {resident.photoUrl && failedPhoto !== resident.photoUrl ? (
+          <img
+            src={resident.photoUrl}
+            alt={`Profile photograph of ${resident.name}`}
+            onError={() => setFailedPhoto(resident.photoUrl)}
+          />
+        ) : (
+          <span>
+            No photo
+            <br />
+            available
+          </span>
+        )}
+      </div>
+      <div className="resident-profile-identity">
+        <h2>{resident.name}</h2>
+        <p>
+          Reference number <strong>{resident.personId || resident.id}</strong>
+        </p>
+        <div className="resident-profile-meta">
+          <span
+            className={
+              resident.archived === "true"
+                ? "resident-profile-status is-archived"
+                : "resident-profile-status"
+            }
+          >
+            {resident.archived === "true" ? "Archived record" : "Active record"}
+          </span>
+          <span>{relationship}</span>
+          <span>
+            {databaseRecord ? "Database record" : "Local sample · session only"}
+          </span>
+        </div>
+      </div>
+      {actions && (
+        <div className="resident-profile-actions" aria-label="Record actions">
+          {actions}
+        </div>
+      )}
+      {resident.archived === "true" && (
+        <p className="resident-profile-archive-note">
+          This record is archived. Historical relationships are retained;
+          restoring does not reopen ended memberships.
+        </p>
+      )}
+    </header>
+  );
   function value(key: string) {
     if (key === "age")
       return resident.birthdate
@@ -149,21 +207,18 @@ export function ResidentProfileDetails({
         : "Not recorded";
     if (key === "personId") return resident.personId || resident.id;
     if (key === "registrationDate")
-      return resident.registrationDate
-        ? new Date(resident.registrationDate).toLocaleString("en-PH", {
-            timeZone: "Asia/Manila",
-          })
-        : "Not recorded";
+      return formatResidentTimestamp(resident.registrationDate);
+    if (key === "birthdate") return formatResidentDate(resident.birthdate);
     return resident[key] || "Not recorded";
   }
   if (databaseRecord) {
     const sections = [
-      ["personal", "Personal Information", UserRound],
-      ["residency", "Residency Information", UsersRound],
-      ["household", "Household Membership", House],
-      ["family", "Family Relationships", UsersRound],
-      ["health", "Health Information", HeartPulse],
-      ["history", "Record History", History],
+      ["personal", "Personal Information", "Personal"],
+      ["residency", "Residency Information", "Residency"],
+      ["household", "Household Membership", "Household"],
+      ["family", "Family Relationships", "Family"],
+      ["health", "Health Information", "Health"],
+      ["history", "Record History", "History"],
     ] as const;
     const shownGroups =
       section === "personal"
@@ -175,190 +230,199 @@ export function ResidentProfileDetails({
       timeZone: "Asia/Manila",
     });
     return (
-      <div className="resident-detail-with-tabs">
-        <aside className="resident-view-photo" aria-label="Resident identity">
-          <div className="resident-view-avatar">
-            {resident.photoUrl ? (
-              <img src={resident.photoUrl} alt="Resident profile" />
-            ) : (
-              <UserRound size={100} strokeWidth={1.2} aria-hidden="true" />
-            )}
-          </div>
-          <h2>{resident.name}</h2>
-          <p>Database record</p>
-          <span className="resident-view-chip">{relationship}</span>
-        </aside>
+      <div className="resident-profile-details">
+        {identity}
         <div className="resident-detail-tab-content">
           <nav
             className="resident-detail-tabs"
             aria-label="Resident profile sections"
           >
-            {sections.map(([key, label, Icon]) => (
+            {sections.map(([key, label, shortLabel]) => (
               <button
                 type="button"
                 key={key}
                 aria-pressed={section === key}
+                aria-label={label}
+                aria-controls={panelId}
                 className={section === key ? "is-selected" : ""}
                 onClick={() => setSection(key)}
               >
-                <Icon size={16} />
-                {label}
+                {shortLabel}
               </button>
             ))}
           </nav>
-          {shownGroups.map(({ title, icon: Icon, items }) => (
-            <section
-              className="resident-view-card"
-              key={title}
-              aria-label={title}
-            >
-              <h2>
-                <Icon size={20} aria-hidden="true" />
-                {title}
-              </h2>
-              <dl>
-                {items.map(([label, key]) => (
-                  <div key={key}>
-                    <dt>{label}</dt>
-                    <dd>{value(key)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-          {section === "household" && (
-            <section className="resident-view-card">
-              <h2>
-                <House size={20} /> Household membership
-              </h2>
-              {membershipError ? (
-                <p role="alert">
-                  Membership records are unavailable for this account.
-                </p>
-              ) : memberships === null ? (
-                <p role="status">Loading household memberships…</p>
-              ) : memberships.length ? (
-                <div className="resident-membership-list">
-                  {memberships.map((item) => {
-                    const current =
-                      item.valid_from <= today &&
-                      (!item.valid_to || item.valid_to >= today);
-                    return (
-                      <article key={item.id}>
-                        <strong>
-                          {item.is_head
-                            ? "Head of household"
-                            : item.relationship || "Member"}
-                        </strong>
-                        <span>
-                          {current ? "Current" : "Historical"} ·{" "}
-                          {item.valid_from}
-                          {item.valid_to ? ` to ${item.valid_to}` : ""}
-                        </span>
-                        <Link to={`/households/${item.household}`}>
-                          Open household
-                        </Link>
-                        {current && (
-                          <Link to={householdMapUrl(item.household)}>
-                            View current household on map
-                          </Link>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p>No household memberships are recorded.</p>
-              )}
-            </section>
-          )}
-          {section === "family" && (
-            <section className="resident-view-card">
-              <h2>
-                <UsersRound size={20} /> Family relationships
-              </h2>
-              <p>
-                Family groups are maintained in the family registry. Membership
-                is explicitly assigned; surname and marital status do not
-                determine it.
-              </p>
-              <Link to="/families">Open family registry</Link>
-              {memberships
-                ?.filter((item) => item.family)
-                .map((item) => (
-                  <p key={item.id}>
-                    Family {item.family} · {item.valid_from} to{" "}
-                    {item.valid_to ?? "present"}{" "}
-                    <Link to={`/households/${item.household}`}>
-                      Open household
-                    </Link>
-                  </p>
-                ))}
-            </section>
-          )}
-          {section === "health" && (
-            <section className="resident-view-card">
-              <h2>
-                <HeartPulse size={20} /> Health information
-              </h2>
-              <p>
-                Health details require separate health-workspace authorization.
-              </p>
-              <Link to="/health">Open Health workspace</Link>
-            </section>
-          )}
-          {section === "history" && (
-            <section className="resident-view-card">
-              <h2>
-                <History size={20} /> Record history
-              </h2>
-              {historyError ? (
-                <p role="status">
-                  Audit history is unavailable for this account.
-                </p>
-              ) : history === null ? (
-                <p role="status">Loading record history…</p>
-              ) : history.length ? (
-                <div className="resident-membership-list">
-                  {history.map((event) => (
-                    <article key={event.id}>
-                      <strong>{event.action}</strong>
-                      <span>
-                        {event.actor_username ?? "System"} ·{" "}
-                        {new Date(event.occurred_at).toLocaleString("en-PH", {
-                          timeZone: "Asia/Manila",
-                        })}
-                      </span>
-                    </article>
+          <div
+            id={panelId}
+            role="region"
+            aria-label={sections.find(([key]) => key === section)?.[1]}
+            tabIndex={0}
+          >
+            {shownGroups.map(({ title, items }) => (
+              <section className="resident-view-card" key={title}>
+                <h2>{title}</h2>
+                <dl>
+                  {items.map(([label, key]) => (
+                    <div key={key}>
+                      <dt>{label}</dt>
+                      <dd>{value(key)}</dd>
+                    </div>
                   ))}
-                </div>
-              ) : (
-                <p>No visible audit events are recorded for this profile.</p>
-              )}
-            </section>
-          )}
+                </dl>
+              </section>
+            ))}
+            {section === "household" && (
+              <section className="resident-view-card">
+                <h2>
+                  <House size={20} /> Household membership
+                </h2>
+                {membershipError ? (
+                  <p role="alert">
+                    Membership records are unavailable for this account.
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => setRetry((n) => n + 1)}
+                    >
+                      Retry records
+                    </button>
+                  </p>
+                ) : memberships === null ? (
+                  <p role="status">Loading household memberships…</p>
+                ) : memberships.length ? (
+                  <div className="resident-membership-list">
+                    {memberships.map((item) => {
+                      const current =
+                        item.valid_from <= today &&
+                        (!item.valid_to || item.valid_to >= today);
+                      return (
+                        <article key={item.id}>
+                          <strong>
+                            {item.is_head
+                              ? "Head of household"
+                              : item.relationship || "Member"}
+                          </strong>
+                          <span>
+                            {current ? "Current" : "Historical"} ·{" "}
+                            {formatResidentDate(item.valid_from)}
+                            {item.valid_to
+                              ? ` to ${formatResidentDate(item.valid_to)}`
+                              : ""}
+                          </span>
+                          <Link to={`/households/${item.household}`}>
+                            Open household
+                          </Link>
+                          {current && (
+                            <Link to={householdMapUrl(item.household)}>
+                              View current household on map
+                            </Link>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p>No household memberships are recorded.</p>
+                )}
+              </section>
+            )}
+            {section === "family" && (
+              <section className="resident-view-card">
+                <h2>
+                  <UsersRound size={20} /> Family relationships
+                </h2>
+                <p>
+                  Family groups are maintained in the family registry.
+                  Membership is explicitly assigned; surname and marital status
+                  do not determine it.
+                </p>
+                <Link to="/families">Open family registry</Link>
+                {membershipError ? (
+                  <p role="alert">
+                    Family membership records are unavailable for this account.{" "}
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => setRetry((n) => n + 1)}
+                    >
+                      Retry records
+                    </button>
+                  </p>
+                ) : memberships === null ? (
+                  <p role="status">Loading family relationships…</p>
+                ) : !memberships.some((item) => item.family) ? (
+                  <p>No family assignments are recorded.</p>
+                ) : null}
+                {memberships
+                  ?.filter((item) => item.family)
+                  .map((item) => (
+                    <p key={item.id}>
+                      Family {item.family} ·{" "}
+                      {formatResidentDate(item.valid_from)} to{" "}
+                      {item.valid_to
+                        ? formatResidentDate(item.valid_to)
+                        : "present"}{" "}
+                      <Link to={`/households/${item.household}`}>
+                        Open household
+                      </Link>
+                    </p>
+                  ))}
+              </section>
+            )}
+            {section === "health" && (
+              <section className="resident-view-card">
+                <h2>
+                  <HeartPulse size={20} /> Health information
+                </h2>
+                <p>
+                  Health details require separate health-workspace
+                  authorization.
+                </p>
+                <Link to="/health">Open Health workspace</Link>
+              </section>
+            )}
+            {section === "history" && (
+              <section className="resident-view-card">
+                <h2>
+                  <History size={20} /> Record history
+                </h2>
+                {historyError ? (
+                  <p role="status">
+                    Audit history is unavailable for this account.
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => setRetry((n) => n + 1)}
+                    >
+                      Retry records
+                    </button>
+                  </p>
+                ) : history === null ? (
+                  <p role="status">Loading record history…</p>
+                ) : history.length ? (
+                  <div className="resident-membership-list">
+                    {history.map((event) => (
+                      <article key={event.id}>
+                        <strong>{event.action}</strong>
+                        <span>
+                          {event.actor_username ?? "System"} ·{" "}
+                          {formatResidentTimestamp(event.occurred_at)}
+                        </span>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p>No visible audit events are recorded for this profile.</p>
+                )}
+              </section>
+            )}
+          </div>
         </div>
       </div>
     );
   }
   return (
-    <div className="resident-view-layout">
-      <aside className="resident-view-photo" aria-label="Resident identity">
-        <div className="resident-view-avatar">
-          {resident.photoUrl ? (
-            <img src={resident.photoUrl} alt="Resident profile" />
-          ) : (
-            <UserRound size={100} strokeWidth={1.2} aria-hidden="true" />
-          )}
-        </div>
-        <h2>{resident.name}</h2>
-        <p>
-          {resident._storage === "database"
-            ? "Database record"
-            : "Local sample · session only"}
-        </p>
-        <span className="resident-view-chip">{relationship}</span>
-      </aside>
+    <div className="resident-profile-details">
+      {identity}
       <div className="resident-view-sections">
         {groups.map(({ title, icon: Icon, items }) => (
           <section

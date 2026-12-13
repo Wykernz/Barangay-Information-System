@@ -1148,3 +1148,156 @@ No additional weighted completion credit is assigned without
 reconciliation of tracker acceptance criteria.
 
 See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md).
+
+## 2026-12-12 — REG-02A.3 resident profile presentation
+
+User authorizes resident details only using Ash & Pencil. Keep all existing
+fields, protected reads, household/GIS links, relationship history and separate
+health authorization. Use a compact identity/action header and named section
+buttons with selected state and a labeled content region. Archive state is
+independent of demographic record status. Restore reuses the existing archive
+update; it does not reopen ended relationships. Forms, GIS, sidebar, schemas,
+permissions and offline policy remain unchanged. No staging, commit or push.
+Design acceptance is pending; no further milestone is authorized.
+
+## 2026-12-13 — SEC-01B native local Redis
+
+User explicitly approves Debian Redis installation, pinned redis-py in the existing
+native virtualenv, loopback-only authenticated service with minimal counter ACLs,
+noeviction, private native environment backup/update and one coordinated Django
+restart. Use a 128 MiB local memory allocation and AOF everysec; these are local
+development choices, not production capacity or crash-durability acceptance.
+Preserve DEBUG=false, existing rate policies, database identity and domain history.
+No operational writes or Caddy changes. Proxy networks stay untrusted pending
+reachable HTTPS and sanitization acceptance; current gateway address differs from
+the current Windows IPv4 address. See `backend/SEC01B.md` for evidence, limitations,
+private file locations, rollback and startup commands. No next phase or Git mutation.
+
+## 2026-12-13 - BASE-04 local environment recovery
+
+User authorizes inspection, controlled existing-service recovery and development
+startup reliability only. Preserve the native database, restricted Redis,
+private secure environment, current frontend designs and all existing worktree
+changes. No migration, operational write, Git mutation, production advance,
+certificate trust or firewall change. No live credentials are supplied; complete
+synthetic acceptance and provide operator steps for authenticated/device checks.
+
+Use an explicit backend restart to load saved host changes. Lifecycle scripts
+verify exact process ownership, serialize launches, check pinned database/migration
+state and fail on unknown listeners. PostgreSQL/Redis stay up during app shutdown.
+Wi-Fi origin changes require backed-up reviewed configuration; the workflow
+detects mismatches rather than silently rewriting private files or clearing
+origin-bound offline storage. Existing valid saved hosts remain untouched.
+
+Caddy forwarding sanitization is observed, while Vite preserves supplied forwarding
+headers. Vite stays loopback-only and rate-limit proxy trust remains empty. No
+trusted proxy proposal is activated. See [BASE-04 report](BASE04_RECOVERY.md) for
+actual endpoints, services, tests, rejected live FLUSHDB-denial audit and safer
+read-only replacement, remaining acceptance and unchanged completion baseline.
+
+## 2026-12-13 - BASE-04.1 lifecycle lock reliability
+
+User authorizes bounded lock retries and isolated concurrency acceptance for the
+development lifecycle scripts only. Keep exclusive locks for start/stop/restart
+and status: reading several services without the workflow lock could show a
+partially completed coordinated operation. Status waits rather than bypassing
+the lock; its output remains a point-in-time observation, not an atomic snapshot
+against independent service changes or direct native-helper invocations.
+
+Use a 30-second default acquisition timeout, configurable from 0 to 300 seconds,
+with short bounded polling and one waiting notice. A busy timeout exits 2 without
+executing that lock's protected operation; unexpected failures exit nonzero.
+Release handles in finally/context-manager cleanup; never unlink lock files or
+infer lock ownership from file existence. The operating system releases handles
+when an owner exits. Preserve all process, identity, migration, Redis and network
+guards. No operational restart is required for this script-only increment.
+Completion remains 77.5%, delta zero; live/mobile/production gates stay open.
+
+## 2026-12-13 - BASE-06 audit and completion planning
+
+User authorizes a comprehensive source/document audit and dependency-aware
+completion roadmap only. No business implementation, application edits,
+migrations, operational writes, restarts, security/private-config changes or Git
+mutations. Preserve all existing uncommitted and untracked work.
+
+Retain the original ten-phase upgrade weights: 31/40 = 77.5%; historical 31.5/40
+headlines were an arithmetic discrepancy. This is not a whole-BIMS or production
+readiness score. No new credit is awarded. Every SRS ID is mapped in
+REQUIREMENTS_COMPLETION_MATRIX.csv, while EXT-/SCOPE- identifiers are audit-local
+keys, not newly approved requirements. The current offline-first and explicit
+manual synchronization decisions supersede older optional-offline descriptions.
+
+No unresolved domain policy is decided by this audit. In particular, existing
+housing lifecycle guards are acknowledged; unused-row hard deletion and queued
+commands across archive/restore require explicit policy review. Head/co-head
+rules remain open while the already-approved one-open-membership invariant is
+retained. Health group membership in the specifically approved barangay bundle
+is explicit, not implicit generic administrator access. Public portals, payments,
+relief operations, automatic certificate issuance and background uploads remain
+outside approved implementation scope.
+
+Recommended next separately authorized increment: B06-REG-01, reproduce and
+close the future-open/backdated membership admission gap without inventing head
+rules or repairing existing histories. Frontend 429/Retry-After, schema-runner
+repair and external acceptance may proceed in independent authorized lanes.
+See BASE06_SYSTEM_AUDIT.md and DEVELOPMENT_COMPLETION_ROADMAP.md.
+
+## 2026-12-13 - B06-REG-01 membership integrity implementation
+
+User authorizes backend membership admission/history/active-participant and
+concurrency safeguards only. Preserve the approved one-open-membership rule and
+inclusive dated intervals; transfers close the previous segment on the preceding
+day. Valid future assignments/transfers remain supported; existing family-change
+date restrictions remain. Overlapping or multiply-open legacy history requires
+review, never automatic cleanup. No new head/co-head, family or archive policy.
+
+Plan one stable resident lock before ordered membership-history locks, then
+ordered relevant household/family locks. Route membership period PATCH through
+the same resident-first contract, with validation against locked state. New
+admissions re-read the unarchived resident, active destination household and any
+selected active same-household family. Ending an existing segment remains
+available for inactive participants; a transfer may leave an inactive source
+household for an active destination. No interpretation of legacy Resident.is_active
+is introduced. Archive transitions themselves remain B06-REG-02: no claim that
+this work prevents a participant being archived after an admission commits.
+
+Existing-path clarification from the family regression: same-household family
+reassignment is not a new household admission. Preserve its existing participant
+eligibility even if the resident/household is archived/inactive, while re-reading
+and enforcing the selected family's active/same-household rule under lock. Do
+not introduce an extra family eligibility policy to make the locking uniform.
+
+Evaluate a conditional unique-open database index as separate defense in depth.
+No operational migration or automatic legacy cleanup is authorized. Any proposed
+schema hardening must have read-only preflight, isolated verification and a
+separate migration/execution approval gate. Preserve all current permissions,
+rate limits, frontend work and working services. Completion baseline remains
+77.5%, delta zero unless original checkpoint acceptance independently qualifies.
+
+## 2026-12-13 - DEP05 cloud demonstration packaging
+
+User authorizes deployment source and isolated local validation only; no commit,
+push, cloud changes or operational migrations. Separate Railway settings leave
+local installation unchanged. Caddy overwrites forwarded scheme to HTTPS only
+under Railway edge TLS; client IP headers are discarded and proxy trust stays
+empty pending ingress verification (shared anonymous/IP budgets are a demo limit).
+Health uses a separate loopback probe with generic responses, database SELECT 1
+and restricted Redis GET; existing authenticated readiness is unchanged.
+Startup checks applied migrations before listening; migrations are an explicit
+operator action. Existing cloud-ineligible seed safety remains intact. Cloud
+seed support requires a separate reviewed isolation design. HSTS starts at 3600
+seconds without subdomains/preload; no retention or domain policy is inferred.
+
+## DEP05 independent-review corrections (2026-12-13)
+
+User authorizes targeted deployment hardening and isolated regression only.
+Keep the existing architecture and 77.5% tracker. Validate shell LF bytes/Git
+normalization, actual bounded Django-worker HTTP health, owned process-group
+cleanup including exited leaders, explicit valid hosts, strong deployment secret
+and nonempty restricted Redis credentials. Worker health is a dedicated private
+loopback middleware path denied by Caddy; ordinary APIs retain all admission
+controls. Review required build resources without opening the context allowlist.
+No Docker installation, commit/push, branch/cloud/operational database changes,
+seed invocation or purchases. Railway TLS-only ingress remains a live verification
+gate; no client-IP proxy trust is enabled. User independently verified GitHub fork
+connectivity; no matching release/presentation branch is published there yet.

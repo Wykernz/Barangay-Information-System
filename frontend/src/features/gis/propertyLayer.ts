@@ -2,24 +2,88 @@ import L from "leaflet";
 import type { Boundary } from "./boundary";
 import type { MapProperty } from "./properties";
 
+/* GIS-03B overlap grouping */
 export function clusterProperties(
   rows: MapProperty[],
   project: (row: MapProperty) => { x: number; y: number },
   enabled: boolean,
   selectedId: string | null,
 ) {
-  const groups = new Map<string, MapProperty[]>();
-  for (const row of rows) {
-    if (!row.location) continue;
-    const point = project(row);
-    const key =
-      !enabled || row.id === selectedId
-        ? row.id
-        : `${Math.floor(point.x / 60)}:${Math.floor(point.y / 60)}`;
-    groups.set(key, [...(groups.get(key) ?? []), row]);
+  const mapped = rows.filter((row) => row.location);
+
+  if (!enabled) {
+    return mapped.map((row) => [row]);
   }
-  return [...groups.values()];
+
+  const distance = 48;
+  const points = mapped.map(project);
+  const parents = mapped.map((_, index) => index);
+  const cells = new Map<string, number[]>();
+
+  function root(index: number): number {
+    while (parents[index] !== index) {
+      parents[index] = parents[parents[index]];
+      index = parents[index];
+    }
+    return index;
+  }
+
+  function merge(a: number, b: number) {
+    const first = root(a);
+    const second = root(b);
+
+    if (first !== second) {
+      parents[second] = first;
+    }
+  }
+
+  points.forEach((point, index) => {
+    const x = Math.floor(point.x / distance);
+    const y = Math.floor(point.y / distance);
+
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const nearby = cells.get(`${x + dx}:${y + dy}`) ?? [];
+
+        for (const other of nearby) {
+          const candidate = points[other];
+
+          if (
+            Math.hypot(point.x - candidate.x, point.y - candidate.y) < distance
+          ) {
+            merge(index, other);
+          }
+        }
+      }
+    }
+
+    const key = `${x}:${y}`;
+    const existing = cells.get(key) ?? [];
+    existing.push(index);
+    cells.set(key, existing);
+  });
+
+  const groups = new Map<number, MapProperty[]>();
+
+  mapped.forEach((row, index) => {
+    const key = root(index);
+    const group = groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key, group);
+  });
+
+  return [...groups.values()].map((group) => {
+    const selectedIndex = group.findIndex((row) => row.id === selectedId);
+
+    if (selectedIndex > 0) {
+      const [selected] = group.splice(selectedIndex, 1);
+      group.unshift(selected);
+    }
+
+    return group;
+  });
 }
+
 export function outsideMask(boundary: Boundary) {
   const rings = boundary.features.flatMap((feature) =>
     feature.geometry.type === "Polygon"
@@ -64,7 +128,7 @@ export function renderPropertyLayer(
           [row.location!.latitude, row.location!.longitude],
           map.getZoom(),
         ),
-      options.clustering && map.getZoom() < 18,
+      options.clustering,
       options.selectedId,
     )) {
       const row = group[0];
@@ -81,12 +145,12 @@ export function renderPropertyLayer(
         zIndexOffset: row.id === options.selectedId ? 1000 : cluster ? 100 : 0,
         icon: L.divIcon({
           className: "property-marker",
-          html: `<span class="property-marker-dot ${cluster ? "property-cluster" : row.id === options.selectedId ? "is-selected" : row.location!.verification_status === "verified" ? "is-verified" : "is-pending"}">${cluster ? group.length : "⌂"}</span>`,
+          html: `<span class="property-marker-dot ${cluster ? (row.id === options.selectedId ? "property-cluster is-selected" : "property-cluster") : row.id === options.selectedId ? "is-selected" : row.location!.verification_status === "verified" ? "is-verified" : "is-pending"}">${cluster ? group.length : "⌂"}</span>`,
           iconSize: [44, 44],
           iconAnchor: [22, 22],
         }),
         title: cluster
-          ? `${group.length} physical properties; zoom to expand`
+          ? `${group.length} nearby properties; select to inspect`
           : `${row.reference}: ${row.label}`,
       }).addTo(layer);
       const text = document.createElement("span");

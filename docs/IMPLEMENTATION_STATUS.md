@@ -1,5 +1,56 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## B06-REG-01 membership integrity handoff — 2026-12-13
+
+Latest parallel-regression follow-up: fresh full isolated acceptance **787 passed
+in 75.78s**, snapshot `/home/Adrian/bis-gis/sec01-J9RfrW`, including the reported
+family-registry failure and current parallel profiling work. The 684-pass/one-fail
+manual report reflected an unintended admission guard on family reassignment;
+the current source already contains the scoped correction, with no fixture or
+permission changes. Assignment/transfer admission guards remain. No further
+application edits were needed, and the three user-designated profiling files
+were untouched. See the dedicated report for classification and evidence.
+
+Authorized backend service/API scope is complete. See
+[implementation and acceptance report](B06_REG01_MEMBERSHIP_INTEGRITY.md).
+Resident-first row locks serialize admission, transfer, family change, ending
+and direct period PATCH; complete inclusive history and current participant
+eligibility are revalidated without rewriting legacy records. No model or
+migration change was required. PRO-006 remains partial for B06-REG-02 lifecycle
+decisions; permanent unique-open constraint and operational DDL are separately gated.
+
+Executed isolated native acceptance: household/family/resident/occupancy group
+**179 passed in 49.21s**; full backend **717 passed in 75.64s**; existing native
+GIS concurrency **5/5 passed**. New membership coverage comprises **57 cases**,
+including ten real PostgreSQL concurrency cases. Full snapshot includes concurrent
+unrelated work, so the complete increase over the prior audit is not this task's
+test count. All four membership files still match that snapshot.
+
+Django ordinary checks, migration-state and OpenAPI validation passed. Deployment
+checks retain existing W004/W008 warnings. Targeted Ruff lint/format passed;
+whole-backend Ruff has eleven unrelated findings (ten GIS, one concurrently added
+profiling import-order finding). Earlier failed harness and family compatibility
+iterations, exact commands and remedies are recorded in the report.
+
+All 185 baseline frontend source fingerprints are unchanged. Existing unrelated
+source changes remain preserved. No operational database/Redis edits, migrations,
+working-service restarts or Git mutations were performed. The running service is
+not claimed to have loaded the source fix. Database/Redis tests were disposable
+and synthetic; the standalone acceptance Redis orchestration gap remains B06-OPS-01.
+
+Completion remains **77.5% (31/40), previous 77.5%, delta 0 percentage points**
+for the offline/GIS upgrade tracker only. Production, physical GIS, privacy,
+archive/lifecycle decisions and separately approved database hardening remain
+outside this acceptance. Recommended next task: independently authorize
+B06-REG-02 decisions and server contract, or independent B06-OFF-02 frontend UX.
+
+2026-12-13 current audit checkpoint: [BASE06_SYSTEM_AUDIT.md](BASE06_SYSTEM_AUDIT.md)
+and [DEVELOPMENT_COMPLETION_ROADMAP.md](DEVELOPMENT_COMPLETION_ROADMAP.md) describe
+whole-system gaps and the next separately authorized tasks. Keep **77.5% (31/40),
+delta 0** for the ten-phase offline/GIS implementation tracker only. There is no
+approved whole-BIMS or production-readiness percentage. Dated entries below are
+historical where superseded; BASE-06 adds documentation, not acceptance credit.
+
 ## Windows editor diagnostics maintenance — 2026-12-11
 
 Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
@@ -1393,3 +1444,280 @@ Physical disconnected capture, iOS acceptance, official geographic
 approval and production deployment remain outstanding.
 
 See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md).
+
+## 2026-12-12 — REG-02A.3 resident profile redesign
+
+Resident details implementation is complete for design review; acceptance is
+pending. Overall completion retains the last numeric baseline **78.75%
+(31.5/40), change 0 percentage points**. Later tracker reconciliation remains
+pending; presentation earns no production/mobile/offline acceptance credit.
+No next milestone has started.
+
+Ash & Pencil now scopes a horizontal photo/identity/reference/action header,
+explicit active/archive labels, six named section buttons, compact definition
+lists and responsive navigation. Edit and Archive remain accessible; Restore
+on details reuses the existing update and preserves closed memberships.
+Archive confirmation still returns to the directory. Database membership history
+appears in its protected section instead of a duplicate block below details.
+Sample membership history remains available. All original fields, paginated
+household reads, current-household GIS links, family history, separate Health
+workspace access and visible audit history remain. Failed photos have a text
+fallback; membership/family/history reads have loading, empty, unavailable and
+retry states. New profile IDs remount section state.
+
+Increment files: `Profiling.tsx`, `components/ProfilePageHeader.tsx`,
+`components/ResidentProfileDetails.tsx`, `residentDetails.css`,
+`components/ResidentProfileDetails.test.tsx`, `components/presentation.test.tsx`
+under `frontend/src/features/profiling`; the synthetic-only
+`scripts/check_resident_details_browser.mjs`; this status, decisions and
+requirements traceability documents. Other existing local edits are preserved.
+
+Executed checks (frontend commands from `frontend`):
+
+- Targeted `npx.cmd prettier --write` and `--check` on those TSX/CSS files and
+  the browser script: pass.
+- `npm.cmd run typecheck`: pass.
+- `npm.cmd test -- src/features/profiling`: **73/73**, 13 files, 44.01 seconds;
+  prior 69 plus four focused tests. Navigation/health guidance, family read
+  states/retry, photo/archive identity and archive/restore history are covered.
+- `npm.cmd run build`: pass, TypeScript and Vite; final Vite build 16.89 seconds.
+- From root, `node scripts/check_resident_details_browser.mjs`: isolated Edge
+  production-build inspection using synthetic loopback responses at 1440, 1024,
+  768, 390 and 320 pixels; photo, sections, household/GIS links, family history,
+  health link, audit history, Enter activation, Tab focus, no page overflow and
+  archived Restore. Screenshots: ignored `.local/resident-details-review/`.
+- `git diff --check`: pass, with CRLF normalization advisories only.
+- `npm.cmd run format:check`: fails on **72 pre-existing files outside this
+  increment**. They remain untouched. No lint/test:e2e package scripts exist.
+
+Initial sandboxed Vitest startup was blocked by esbuild parent-directory access;
+approved outside-sandbox execution passed. Focused test iterations corrected
+duplicate region naming and a test assumption about post-archive navigation.
+Browser harness iterations enabled headless focus and waited for photo loading.
+Screenshot review caught a shared header flex rule squeezing mobile identity;
+a resident-only override and browser assertion now guard this layout.
+
+Limits: synthetic desktop simulation does not establish authenticated live-server,
+screen-reader, physical-phone, production, GIS or offline acceptance. Audit
+history retains the existing first protected result page filtered to this
+resident; API/pagination behavior is unchanged. Forms, GIS, sidebar, backend,
+schemas, permissions and offline policy remain untouched. Existing REG-02A.1/.2
+edits and untracked `artifacts/` are preserved. No staging, commit, push, merge
+or branch switch occurred. Await design acceptance before another milestone.
+
+## 2026-12-13 — SEC-01B local Redis integration
+
+Completion remains **77.5% (31/40), previous SEC-01 baseline 77.5%, change 0
+percentage points**. Historical differing scores still need tracker reconciliation.
+Local Redis integration adds no production, physical mobile or offline operational
+acceptance credit. This increment is limited to the explicitly approved native
+Redis service, client, private configuration, one Django restart and acceptance.
+
+Installed Debian Redis/server tools 8.0.2 and redis-py 6.4.0 in the verified Python
+3.13.5 virtualenv. Redis is systemd active/enabled, loopback-only 6379, protected,
+authenticated with restricted command/key ACLs, 128 MiB/noeviction and AOF everysec.
+Private environment was backed up and remains 0600, DEBUG=false. Existing rate
+policy and PostgreSQL/PostGIS were preserved. Application process restarted once.
+
+Executed full native synthetic PostGIS regression: **616 passed in 55.04s**,
+including ten new actual Redis tests; final minimal-ACL focused run **10 passed in
+9.44s**. Disposable Redis/PostGIS instances stopped. New-file Ruff/format and pip
+dependency checks passed. Whole-backend Ruff retains ten existing GIS findings.
+Native checks and deployment checks pass with existing HSTS/HTTPS redirect
+warnings. Localhost:8001 and Vite:5174 CSRF return 200 with Secure cookies/private
+cache policy. Synthetic authentication, authorized reads, health isolation and GIS
+history/idempotency/revision protections pass with real Redis.
+
+Remaining blocker: Caddy listens on 192.168.254.111:8444 while current Windows
+IPv4 is 192.168.254.107; certificate-validating HTTPS probes reset. Caddy remains
+unchanged and proxy trust remains empty. Final live authenticated browser,
+physical-device/offline, official GIS and production acceptance remain pending.
+Full file list, executed commands, failed iterations, durability limits, startup
+and rollback: [SEC-01B report](../backend/SEC01B.md). Frontend/artifacts and other
+sessions' source are preserved. No Git mutations or operational record writes.
+
+## 2026-12-13 - BASE-04 development recovery
+
+**77.5% (31/40), previous latest SEC-01B baseline 77.5%, change 0 percentage
+points.** Historical differing percentages still require reconciliation. Recovery
+adds no production, physical-mobile, official-GIS or offline operational credit.
+
+Local services recovered: the saved environment had current Wi-Fi .107 but the
+old Django PID 239150 retained .111, causing Host-dependent 400 and duplicate-port
+conflict. Confirmed before restart; current direct, Vite and HTTPS CSRF are 200.
+Existing PostGIS identity/history and authenticated restricted Redis remain intact.
+No private config/Caddy edits or new configuration backups were necessary.
+
+Added guarded development lifecycle scripts `scripts/bims-dev.ps1` and
+`scripts/native_dev_service.py`; updated run/workflow/decision/traceability docs.
+Repeated startup preserved PIDs; full stop/start passed. Final Django 240842,
+Vite 73840, Caddy 81292; PostgreSQL 19617 and Redis 238591 were not restarted.
+HTTPS is `https://192.168.254.107:8444/`. No Git mutations or operational writes.
+
+Executed: native disposable full backend **616 passed / 58.40s**; frontend
+**466 passed / 72 files / 203.70s**; build/typecheck pass; existing synthetic
+resident forms/details and mobile-field browser harnesses pass; OpenAPI validates
+with the saved native settings. New helper Ruff and diff checks pass. Whole
+backend Ruff retains ten existing GIS findings; frontend formatting retains 72
+existing files. No lint/test:e2e package scripts. Isolated --schema mode fails its
+missing Redis URL deploy precheck; read-only native schema validation passes.
+Deploy warnings W004/W008 remain. Sandbox-blocked frontend tests passed after
+approved rerun. The rejected live Redis FLUSHDB denial audit was not executed;
+read-only live ACL/config/connectivity checks and disposable security tests passed.
+
+Caddy strips tested spoofed forwarding headers; Vite preserves them and stays
+loopback-only. Trusted rate-limit proxies remain empty. Certificate validation
+passes; Windows Schannel default revocation returns CRYPT_E_NO_REVOCATION_CHECK,
+while per-request --ssl-no-revoke returns 200 without bypassing certificate
+validation. No trust/firewall/global revocation changes.
+
+Local recovery is complete; full BASE-04 acceptance remains open for existing
+authorized synthetic-account login/session/protected reads, manifest/worker browser
+inspection, physical Android/iOS and disconnected capture/sync. All prior design,
+GIS and SEC-01 changes, artifacts and backup/editor files are preserved. Full
+commands, service snapshot, endpoint table, failures, limitations and operator
+checklist: [BASE04_RECOVERY.md](BASE04_RECOVERY.md). Recommended next task is that
+acceptance checklist before another roadmap increment.
+
+## 2026-12-13 - BASE-04.1 lifecycle script reliability
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points.** Scope is development
+lock contention and cleanup only; BASE-04 authenticated, physical-device, offline
+and production acceptance remains open.
+
+Confirmed the Windows one-shot exclusive file open occurred before try/finally;
+concurrent status therefore threw immediately. Reproduced the acquisition failure
+with an isolated held lock. Native flock also lacked a busy handler. Both helpers
+now wait up to 30 seconds by default (0–300 configurable), print one waiting
+notice, exit 2 on busy timeout, and release handles on failure. Windows only
+retries sharing/lock errors. Status stays serialized to avoid reporting a partial
+coordinated transition; independent changes can still occur after observation.
+Persistent lock files are not removed to force access.
+
+Executed `scripts/python.cmd scripts/test_dev_lifecycle.py`: **9 Windows cases
+passed in 47.799s**, 9 native cases intentionally skipped. Executed the same
+standard-library test runner using the Debian virtualenv: **9 native cases
+passed in 4.492s**, 9 Windows cases intentionally skipped. These 18 distinct cases
+cover normal status, repeated start without spawning, concurrent start/status and
+lifecycle operations, bounded timeout, exception cleanup, abrupt owner exit,
+unknown process rejection, non-contention errors and native CLI busy handling.
+Tests use temporary roots, actual OS locks/processes and fake service adapters.
+
+Both changed Python files pass Ruff check and format --check. Diff whitespace
+passes. Actual read-only workflow status succeeded with Django 241203, Vite 73840,
+Caddy 81292, Redis active and PostgreSQL loopback 55432. No live service start,
+restart or stop, API request, database/Redis write, private-config/security-policy
+change, frontend/business change or Git mutation. Pre-existing work is preserved.
+
+Initial harness iterations hit the child host's Restricted -File policy, Windows
+command-line length, and a timing-based concurrency assumption; command-input
+fixtures and explicit barriers resolved the harness issues without changing
+policies. A sandbox-denied diagnostic passed under approved isolated execution.
+Existing app-wide lint/format/production limitations were not changed or newly
+rerun. Full commands, lock semantics and test limits:
+[BASE04_LIFECYCLE_RELIABILITY.md](BASE04_LIFECYCLE_RELIABILITY.md).
+
+## 2026-12-13 - BASE-06 comprehensive system audit
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points.** Rechecked the
+original ten phase rows: 4 + 3.5 + 4 + 3 + 3 + 3.5 + 3 + 2 + 3 + 2 = 31.
+Historical 78.75% used 31.5 despite those rows; its arithmetic correction is
+−1.25 points, already reflected in the current baseline. No new weights, credit,
+production score or implied remaining-effort percentage.
+
+Inspected actual source/migrations/services/APIs/permissions/frontends/tests and
+all existing project documentation; generated an inventory of 459 text files,
+including 178 Python files parsed without importing Django. Source fingerprints
+for 376 previously recorded non-document files remain unchanged. Every SRS ID is
+covered: 58 original IDs plus 18 local extension/scope rows, 76 total, each with
+13 evidence/path/test/gap/risk/dependency/task/acceptance fields. Unweighted status
+counts: 6 COMPLETE limited invariants/slices; 17 implemented/acceptance pending;
+27 partial; 12 clarification; 9 not implemented; 2 external dependency; 3 outside
+approved scope. These counts do not rescore the upgrade tracker.
+
+The 45-task master roadmap includes requirements/approval gates, integrity,
+pagination/performance, 429/security/export, health/survey/building-use, GIS,
+appointment/case/import vertical slices, deployment/recovery/device/accessibility
+and release acceptance. First recommendation: B06-REG-01 isolated regression and
+fix for the already-approved one-open-membership invariant; future-open rows are
+excluded by the current date-filtered admission check. No live corruption claim
+or test reproduction was made in BASE-06. Existing housing lifecycle safeguards
+and server-paged housing directory are acknowledged; they are not absent work.
+KP packet contains 27 entries including 20-A/20-B, with Form 9 two pages.
+
+New verification: exact SRS row coverage; allowed statuses/nonempty columns;
+valid source/test paths and local links; unique task IDs and dependency checks;
+original weighted arithmetic; Python AST syntax; unchanged source fingerprints;
+documentation diff whitespace. No application suite, build, live endpoint/device
+test or operational check was run. Prior 616 backend / 466 frontend / 18 lifecycle
+passes are inspected historical evidence, not new BASE-06 results.
+
+Audit-only docs created: BASE06_SYSTEM_AUDIT.md, BASE06_UI_WORKFLOW_AUDIT.md,
+DEVELOPMENT_COMPLETION_ROADMAP.md, REQUIREMENTS_COMPLETION_MATRIX.md/.csv and
+BASE06_INSPECTION_INVENTORY.csv. Updated SRS/ERD/architecture/older plan pointers,
+decisions, traceability and this status. Ignored .local/base06_* helpers only
+generate/check documentation. Initial guessed housing filenames and absent
+.github reads were resolved against the real inventory; an early validator regex
+mistook .tsx references for .ts and was corrected without changing source/tests.
+
+Remaining gates: production privacy/records/health/case/appointment policies,
+authoritative licensed GIS data/tolerance, managed devices and live authenticated
+offline/multi-device/accessibility acceptance, production least privilege/HTTPS,
+encrypted complete-app recovery and rollout ownership. They do not block
+unrelated separately authorized registry, 429 UX or isolated schema-runner work.
+No application edits, migrations, operational records/services/config/security
+changes, dependency installation or Git mutations. All existing work preserved.
+
+## 2026-12-13 - DEP05 cloud demonstration source
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points.** Scope is the
+original offline/GIS upgrade tracker, not whole-BIMS or cloud completion.
+Authorized academic-demo packaging adds a multi-stage image, private-media volume
+gate, separate production settings, Caddy/Gunicorn supervision, health probe and
+reviewable Railway instructions. No domain schema, local service/private environment,
+operational database or cloud infrastructure changed. No commit/push performed.
+
+Evidence: frontend build and 496 tests passed; native disposable backend 834 passed
+(first three deployment tests included); expanded 11 deployment tests passed;
+disposable migration consistency/OpenAPI/system checks passed. Railway deployment
+checks have two intentional HSTS subdomain/preload warnings; base checks retain
+existing HSTS/redirect warnings. Caddy syntax, startup shell syntax, native GIS
+loading and synthetic loopback routing/header/MIME smoke checks passed. Initial
+sandbox attempts failed and were rerun outside it; Windows backend collection
+remains blocked by missing GDAL. Docker image build/container tests unavailable.
+
+Cloud rollout, final-image GIS, verified ingress/client-IP trust, durable photo
+volume/recovery, live authenticated/mobile/PWA and process failure acceptance
+remain open. Existing seed safety rejects Railway: cloud bulk seeding needs separate
+review; manual fictional records use existing UI after approved setup. No weighted
+completion credit. Full file list, operator mapping, exact checks and limits:
+[DEP05_RAILWAY.md](DEP05_RAILWAY.md).
+
+## 2026-12-13 - DEP05 independent-review corrections
+
+**77.5% (31/40), previous 77.5%, delta 0 percentage points.** Deployment source
+hardening only: shell LF/Git normalization, private actual-Django HTTP worker probe,
+owned process-group cleanup after leader exit, strict explicit hosts/Redis password/
+secret validation, and restrictive context/resource regression checks. Architecture,
+local installation and artifacts remain unchanged. No cloud or operational DB writes,
+Git publishing/staging or Docker installation. Source ready for release commit review;
+this does not establish cloud, full-suite, mobile or production acceptance.
+
+Correction evidence: 140 targeted tests passed (79 deployment, 61 existing security/
+readiness), including real loopback Django HTTP and disposable process-group tests.
+Caddy smoke/config, shell syntax, Railway deploy checks, Ruff/format and LF/hash
+normalization passed; intentional HSTS subdomain/preload warnings remain. Docker
+build/final-image GIS, live ingress/volume/cloud/device acceptance remain open.
+Detailed changes, exact commands and test iterations: [DEP05_RAILWAY.md](DEP05_RAILWAY.md).
+
+## 2026-12-14 � approved repository synchronization
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
+existing offline/GIS tracker. The isolated `integration/approved-sync-20261214`
+branch merges presentation and personal-fork Adrian history from official Main.
+No application implementation or OPS02 work. Preserve unfinished B06-REG-02A.5.4.
+Full backend 910 and frontend 496 tests passed; schema/OpenAPI, five concurrency
+scenarios, native script and Windows lifecycle checks passed. Two browser modes
+and backend lint remain unresolved; prepare a draft PR, not release acceptance.
+Commands, intermediate failures, preserved refs and limits are recorded in
+[REPOSITORY_SYNC_2026-12-14.md](REPOSITORY_SYNC_2026-12-14.md).
