@@ -204,6 +204,7 @@ class ResidentSerializer(serializers.ModelSerializer):
         read_only_fields = (
             "id",
             "reference",
+            "is_archived",
             "age",
             "verification_status",
             "verified_at",
@@ -242,13 +243,27 @@ class ResidentSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        if "is_archived" in self.initial_data:
+            raise serializers.ValidationError(
+                {"is_archived": ("Use the dedicated resident archive or restore operation.")}
+            )
+
+        # Require a birthdate for new registrations while preserving
+        # existing legacy records with unknown birthdates.
+        if self.instance is None and attrs.get("birth_date") is None:
+            raise serializers.ValidationError(
+                {"birth_date": "Birthdate is required when registering a resident."}
+            )
+
         definition = attrs.get("form_definition", getattr(self.instance, "form_definition", None))
         old_values = getattr(self.instance, "values", {})
         values = attrs.get("values", old_values)
+
         if definition is None and values:
             raise serializers.ValidationError(
                 {"values": "Select an active custom form for extension values."}
             )
+
         if definition is not None:
             try:
                 validate_profile_values(definition.fields.all(), values)

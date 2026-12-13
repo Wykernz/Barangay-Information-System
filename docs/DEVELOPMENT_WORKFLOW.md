@@ -1,5 +1,21 @@
 # One primary development workflow
 
+BASE-04.1: startup, shutdown and status retain exclusive locking with a bounded
+30-second acquisition wait. Use `-LockTimeoutSeconds 0` for an immediate busy
+result, or 0–300 seconds to choose a wait. A busy timeout exits 2; allow the owning
+operation to finish rather than deleting its lock. See
+[BASE04_LIFECYCLE_RELIABILITY.md](BASE04_LIFECYCLE_RELIABILITY.md) for cleanup,
+snapshot limits and isolated concurrency acceptance.
+
+2026-12-13: [BASE04_RECOVERY.md](BASE04_RECOVERY.md) records the recovered baseline.
+Prefer `.\scripts\bims-dev.ps1 -Action start|status|stop|restart-backend` (choose
+one action) from repository root. It reuses the existing native DB/Redis and
+private configuration and serves the built PWA on current Wi-Fi HTTPS 8444.
+It refuses unknown process owners and configuration/IP mismatches, never updates
+trust/firewall/private files, and preserves encrypted browser queues. The older
+8443 helper below checks a historical gateway; use the BASE-04 workflow for 8444.
+Do not switch branches or commit/push during the current user-authorized recovery.
+
 Edit and commit only in **C:\Users\ASUS\Barangay-Information-System** using
 Windows VS Code and Windows Git. The WSL path to the same files is
 `/mnt/c/Users/ASUS/Barangay-Information-System`. These are one checkout, not copies.

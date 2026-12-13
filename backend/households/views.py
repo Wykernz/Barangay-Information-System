@@ -34,6 +34,7 @@ from .services import (
     HouseholdWorkflowError,
     assign_resident,
     end_membership,
+    membership_for_update,
     move_household,
     reassign_family,
     transfer_resident,
@@ -243,6 +244,24 @@ class HistoricalPeriodViewSet(RecordedByViewSet):
 
 
 class HouseholdMembershipViewSet(HistoricalPeriodViewSet):
+    def get_queryset(self):
+        if self.action in ("update", "partial_update"):
+            # Never take the child lock before the stable resident lock.
+            return self.queryset.all()
+        return super().get_queryset()
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        membership = self.get_object()  # Preserve filtering and object permissions.
+        try:
+            with membership_for_update(membership=membership) as locked:
+                serializer = self.get_serializer(locked, data=request.data, partial=partial)
+                serializer.is_valid(raise_exception=True)
+                self.perform_update(serializer)
+                return Response(serializer.data)
+        except HouseholdWorkflowError as error:
+            return workflow_error(error)
+
     @extend_schema(request=FamilyAssignmentSerializer, responses=MembershipTransferResultSerializer)
     @action(
         detail=True, methods=("post",), url_path="family", permission_classes=(IsAuthenticated,)

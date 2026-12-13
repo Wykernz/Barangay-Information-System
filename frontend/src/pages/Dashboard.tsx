@@ -1,9 +1,9 @@
 import axios from "axios";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Building2,
-  HeartHandshake,
   House,
   MapPinned,
   RefreshCw,
@@ -94,7 +94,60 @@ function Distribution({
   );
 }
 
+type OverviewSection =
+  | "Summary"
+  | "Demographics"
+  | "Living conditions"
+  | "Data quality"
+  | "Activity";
+
+const overviewSections: OverviewSection[] = [
+  "Summary",
+  "Demographics",
+  "Living conditions",
+  "Data quality",
+  "Activity",
+];
+
+function readableAuditAction(action: string): string {
+  const parts = action.split(".");
+  const operation = parts[parts.length - 1];
+  const entity = parts[parts.length - 2];
+
+  const entities: Record<string, string> = {
+    resident: "Resident record",
+    household: "Household record",
+    family: "Family record",
+    housingunit: "Housing unit",
+    housinglocation: "Property location",
+    householdmembership: "Household membership",
+    householdoccupancy: "Household occupancy",
+    formdefinition: "Form definition",
+  };
+
+  const operations: Record<string, string> = {
+    create: "created",
+    created: "created",
+    update: "updated",
+    updated: "updated",
+    delete: "deleted",
+    deleted: "deleted",
+    archive: "archived",
+    restore: "restored",
+    verify: "verified",
+  };
+
+  if (entity && entities[entity] && operations[operation]) {
+    return `${entities[entity]} ${operations[operation]}`;
+  }
+
+  return action
+    .replace(/[._-]+/g, " ")
+    .replace(/^./, (value) => value.toUpperCase());
+}
+
 export default function Dashboard() {
+  const [section, setSection] = useState<OverviewSection>("Summary");
   const query = useQuery({
     queryKey: ["staff-overview"],
     queryFn: async () => (await api.get<Overview>("overview/")).data,
@@ -187,6 +240,18 @@ export default function Dashboard() {
           <button onClick={() => query.refetch()}>Retry</button>
         </div>
       )}
+      <nav className="overview-section-nav" aria-label="Overview sections">
+        {overviewSections.map((item) => (
+          <button
+            type="button"
+            key={item}
+            aria-pressed={section === item}
+            onClick={() => setSection(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </nav>
       {data && (
         <>
           <section
@@ -218,136 +283,248 @@ export default function Dashboard() {
                 <small>Active families in active households</small>
               </Link>
             )}
-            <div className="overview-stat unavailable">
-              <HeartHandshake size={22} aria-hidden="true" />
-              <span>Active 4Ps households</span>
-              <strong>—</strong>
-              <small>Verified program data pending</small>
-            </div>
+            <Link className="overview-stat" to="/gis/properties">
+              <MapPinned size={22} aria-hidden="true" />
+              <span>Units with recorded locations</span>
+              <strong>
+                {data.mapped_units == null
+                  ? "—"
+                  : data.mapped_units.toLocaleString("en-PH")}
+              </strong>
+              <small>
+                {data.mapped_units == null
+                  ? "Location count unavailable"
+                  : "Includes locations awaiting verification"}
+              </small>
+            </Link>
           </section>
-          <div className="overview-analytics">
-            <Distribution
-              title="Population by age group"
-              values={data.age_groups}
-            />
-            <Distribution
-              title="Residency classification"
-              values={data.residency}
-            />
-            <Distribution title="Sex distribution" values={data.sex} />
-            <Distribution
-              title="Household-size distribution"
-              values={data.household_sizes}
-            />
-            <Distribution
-              title="Household water sources"
-              values={data.water_sources}
-            />
-            <Distribution
-              title="Household sanitation"
-              values={data.sanitation}
-            />
-            <Distribution
-              title="Missing and unverified data"
-              values={data.data_quality}
-            />
-            <section className="overview-panel">
-              <h2>Housing overview</h2>
-              <dl className="overview-housing">
-                <div>
-                  <dt>Active units</dt>
-                  <dd>{data.housing_units}</dd>
-                </div>
-                <div>
-                  <dt>Units with current occupancy</dt>
-                  <dd>{data.occupied_units}</dd>
-                </div>
-                <div>
-                  <dt>Units with recorded locations</dt>
-                  <dd>{data.mapped_units ?? "Unavailable"}</dd>
-                </div>
-              </dl>
-              <p className="muted">
-                Recorded locations may be unverified or rejected. Review
-                usable-location coverage in the property map.
-              </p>
-              <Link to="/gis/properties">
-                View housing map <ArrowRight size={15} aria-hidden="true" />
-              </Link>
+          {section === "Summary" && (
+            <section className="overview-panel overview-actions">
+              <h2>Quick actions</h2>
+              <div>
+                <Link to="/residents">Register resident</Link>
+                <Link to="/households">Add household</Link>
+                <Link to="/families">Family registry</Link>
+                <Link to="/housing">Add housing unit</Link>
+                <Link to="/gis/properties">
+                  <MapPinned size={16} aria-hidden="true" /> Property map
+                </Link>
+                <Link to="/social-assistance">Social assistance setup</Link>
+                <Link to="/forms">Barangay forms</Link>
+                <Link to="/reports">Reports</Link>
+              </div>
             </section>
-          </div>
+          )}
+          {section === "Summary" && (
+            <div className="overview-analytics">
+              <section className="overview-panel">
+                <h2>Housing overview</h2>
+                <dl className="overview-housing">
+                  <div>
+                    <dt>Active units</dt>
+                    <dd>{data.housing_units}</dd>
+                  </div>
+                  <div>
+                    <dt>Units with current occupancy</dt>
+                    <dd>{data.occupied_units}</dd>
+                  </div>
+                  <div>
+                    <dt>Units with recorded locations</dt>
+                    <dd>{data.mapped_units ?? "Unavailable"}</dd>
+                  </div>
+                </dl>
+                <p className="muted">
+                  Recorded locations may be unverified or rejected. Review
+                  usable-location coverage in the property map.
+                </p>
+                <Link to="/gis/properties">
+                  View housing map <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </section>
+              <Distribution
+                title="Residency classification"
+                values={data.residency}
+              />
+            </div>
+          )}
+          {section === "Demographics" && (
+            <div className="overview-analytics">
+              <Distribution
+                title="Population by age group"
+                values={data.age_groups}
+              />
+              <Distribution
+                title="Residency classification"
+                values={data.residency}
+              />
+              <Distribution title="Sex distribution" values={data.sex} />
+              <Distribution
+                title="Household-size distribution"
+                values={data.household_sizes}
+              />
+            </div>
+          )}
+          {section === "Living conditions" && (
+            <div className="overview-analytics">
+              <section className="overview-panel">
+                <h2>Housing overview</h2>
+                <dl className="overview-housing">
+                  <div>
+                    <dt>Active units</dt>
+                    <dd>{data.housing_units}</dd>
+                  </div>
+                  <div>
+                    <dt>Units with current occupancy</dt>
+                    <dd>{data.occupied_units}</dd>
+                  </div>
+                  <div>
+                    <dt>Units with recorded locations</dt>
+                    <dd>{data.mapped_units ?? "Unavailable"}</dd>
+                  </div>
+                </dl>
+                <p className="muted">
+                  Recorded locations may be unverified or rejected. Review
+                  usable-location coverage in the property map.
+                </p>
+                <Link to="/gis/properties">
+                  View housing map <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </section>
+              <Distribution
+                title="Household water sources"
+                values={data.water_sources}
+              />
+              <Distribution
+                title="Household sanitation"
+                values={data.sanitation}
+              />
+            </div>
+          )}
+          {section === "Data quality" && (
+            <div className="overview-analytics">
+              <Distribution
+                title="Missing and unverified data"
+                values={data.data_quality}
+              />
+              <section className="overview-panel">
+                <h2>Review community records</h2>
+                <p className="muted">
+                  Review incomplete records and recorded property locations
+                  before treating them as verified information.
+                </p>
+                <div className="overview-review-links">
+                  <Link to="/residents">Resident records</Link>
+                  <Link to="/households">Household records</Link>
+                  <Link to="/gis/properties">Property locations</Link>
+                </div>
+              </section>
+            </div>
+          )}
         </>
       )}
-      <div className="overview-analytics">
-        <section className="overview-panel">
-          <h2>Social protection</h2>
-          <p className="muted">
-            4Ps totals will appear when verified beneficiary records and
-            permissions are available. No household is classified from missing
-            data.
-          </p>
-          <Link to="/social-assistance">
-            Open Social Assistance setup <ArrowRight size={15} />
-          </Link>
-        </section>
-        <section className="overview-panel">
-          <h2>Recent activity</h2>
-          {activity.isPending && (
-            <p className="muted" role="status">
-              Loading activity…
-            </p>
-          )}
-          {activity.isError && (
+      {section === "Summary" && (
+        <div className="overview-analytics">
+          <section className="overview-panel">
+            <h2>Social protection</h2>
             <p className="muted">
-              Activity is unavailable for this account or the audit feed could
-              not be reached.
+              4Ps totals will appear when verified beneficiary records and
+              permissions are available. No household is classified from missing
+              data.
             </p>
-          )}
-          {activity.data && !activity.data.results.length && (
-            <p className="muted">No database audit events are recorded yet.</p>
-          )}
-          {activity.data?.results.slice(0, 5).map((event) => (
-            <div className="overview-activity-row" key={event.id}>
-              <div>
-                <strong>{event.action}</strong>
-                <small>
-                  {event.target_type} · {event.target_id}
-                </small>
-              </div>
-              <span>
-                {event.actor_username ?? "System"}
-                <small>
-                  {new Date(event.occurred_at).toLocaleString("en-PH", {
-                    timeZone: "Asia/Manila",
-                    dateStyle: "short",
-                    timeStyle: "short",
-                  })}
-                </small>
-              </span>
-            </div>
-          ))}
-          {activity.data?.results.length ? (
-            <Link to="/audit">
-              View activity log <ArrowRight size={15} />
+            <Link to="/social-assistance">
+              Open Social Assistance setup <ArrowRight size={15} />
             </Link>
-          ) : null}
-        </section>
-      </div>
-      <section className="overview-panel overview-actions">
-        <h2>Quick actions</h2>
-        <div>
-          <Link to="/residents">Register resident</Link>
-          <Link to="/households">Add household</Link>
-          <Link to="/families">Family registry setup</Link>
-          <Link to="/housing">Add housing unit</Link>
-          <Link to="/gis">
-            <MapPinned size={16} aria-hidden="true" /> Housing map
-          </Link>
-          <Link to="/social-assistance">Social assistance setup</Link>
-          <Link to="/forms">Barangay forms setup</Link>
-          <Link to="/reports">Reports</Link>
+          </section>
+          <section className="overview-panel">
+            <h2>Recent activity</h2>
+            {activity.isPending && (
+              <p className="muted" role="status">
+                Loading activity…
+              </p>
+            )}
+            {activity.isError && (
+              <p className="muted">
+                Activity is unavailable for this account or the audit feed could
+                not be reached.
+              </p>
+            )}
+            {activity.data && !activity.data.results.length && (
+              <p className="muted">
+                No database audit events are recorded yet.
+              </p>
+            )}
+            {activity.data?.results.slice(0, 5).map((event) => (
+              <div className="overview-activity-row" key={event.id}>
+                <div>
+                  <strong>{readableAuditAction(event.action)}</strong>
+                  <small>{event.target_type.replace(/[._]/g, " ")}</small>
+                </div>
+                <span>
+                  {event.actor_username ?? "System"}
+                  <small>
+                    {new Date(event.occurred_at).toLocaleString("en-PH", {
+                      timeZone: "Asia/Manila",
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </small>
+                </span>
+              </div>
+            ))}
+            {activity.data?.results.length ? (
+              <Link to="/audit">
+                View activity log <ArrowRight size={15} />
+              </Link>
+            ) : null}
+          </section>
         </div>
-      </section>
+      )}
+      {section === "Activity" && (
+        <div className="overview-analytics overview-activity-page">
+          <section className="overview-panel">
+            <h2>Recent activity</h2>
+            {activity.isPending && (
+              <p className="muted" role="status">
+                Loading activity…
+              </p>
+            )}
+            {activity.isError && (
+              <p className="muted">
+                Activity is unavailable for this account or the audit feed could
+                not be reached.
+              </p>
+            )}
+            {activity.data && !activity.data.results.length && (
+              <p className="muted">
+                No database audit events are recorded yet.
+              </p>
+            )}
+            {activity.data?.results.slice(0, 5).map((event) => (
+              <div className="overview-activity-row" key={event.id}>
+                <div>
+                  <strong>{readableAuditAction(event.action)}</strong>
+                  <small>{event.target_type.replace(/[._]/g, " ")}</small>
+                </div>
+                <span>
+                  {event.actor_username ?? "System"}
+                  <small>
+                    {new Date(event.occurred_at).toLocaleString("en-PH", {
+                      timeZone: "Asia/Manila",
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </small>
+                </span>
+              </div>
+            ))}
+            {activity.data?.results.length ? (
+              <Link to="/audit">
+                View activity log <ArrowRight size={15} />
+              </Link>
+            ) : null}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

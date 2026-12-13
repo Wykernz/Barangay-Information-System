@@ -1,0 +1,3 @@
+# Optional Redis production adapter; install into the application's virtualenv.
+# Main requirements/lock remain unchanged; local DEBUG tests do not need Redis.
+redis==6.4.0

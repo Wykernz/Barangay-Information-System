@@ -129,16 +129,16 @@ function page(path: string, module: string) {
     </MemoryRouter>,
   );
 }
-test("registry keeps labeled actions and delete cancellation preserves records", () => {
+test("registry keeps labeled actions and archive cancellation preserves records", () => {
   page("/residents", "residents");
   expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "View Bayonon, Adrian Joseph" }),
   ).toBeTruthy();
   fireEvent.click(
-    screen.getByRole("button", { name: "Delete Bayonon, Adrian Joseph" }),
+    screen.getByRole("button", { name: "Archive Bayonon, Adrian Joseph" }),
   );
-  expect(screen.getByLabelText("Confirm record removal")).toBeTruthy();
+  expect(screen.getByLabelText("Confirm resident archive")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(
     screen.getByRole("link", { name: "View Bayonon, Adrian Joseph" }),
@@ -212,31 +212,137 @@ test("registration preserves an unknown residency classification without blockin
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
-  expect(screen.queryByRole("main", { name: "Register resident" })).toBeNull();
+  expect(
+    screen.queryByRole("dialog", { name: "Register resident" }),
+  ).toBeNull();
   expect(
     within(
       screen.getByRole("region", { name: "Residency Information" }),
     ).getAllByText("Not recorded").length,
   ).toBeGreaterThan(0);
 });
-test("archive search shows an empty state and restore does not reopen membership", () => {
+test("directory archive blocks residents with unresolved memberships", () => {
   page("/residents", "residents");
+
   fireEvent.change(screen.getByLabelText("Search residents"), {
     target: { value: "Adrian Joseph" },
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Delete Bayonon, Adrian Joseph" }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
-  expect(screen.getByText(/No matching records/)).toBeTruthy();
-  fireEvent.click(screen.getByLabelText("Show archived records"));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Restore Bayonon, Adrian Joseph" }),
-  );
-  const row = screen
-    .getByRole("link", { name: "View Bayonon, Adrian Joseph" })
+
+  const residentLink = "View Bayonon, Adrian Joseph";
+
+  const originalRow = screen
+    .getByRole("link", { name: residentLink })
     .closest("tr")!;
-  expect(within(row).getByText("Unassigned")).toBeTruthy();
+
+  expect(
+    within(originalRow).getByRole("link", { name: "HH-001" }),
+  ).toBeTruthy();
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Archive Bayonon, Adrian Joseph",
+    }),
+  );
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Confirm resident archive",
+  });
+
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm archive" }),
+  );
+
+  expect(within(dialog).getByRole("alert").textContent).toContain(
+    "End or resolve current and scheduled household memberships",
+  );
+
+  const retainedRow = screen
+    .getByRole("link", { name: residentLink })
+    .closest("tr")!;
+
+  expect(
+    within(retainedRow).getByRole("link", { name: "HH-001" }),
+  ).toBeTruthy();
+
+  expect(
+    within(retainedRow).getByRole("button", {
+      name: "Archive Bayonon, Adrian Joseph",
+    }),
+  ).toBeTruthy();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  expect(screen.queryByText(/No matching records/)).toBeNull();
+});
+
+test("eligible resident archive supports search and directory restoration", async () => {
+  page("/residents", "residents");
+
+  fireEvent.click(screen.getByRole("button", { name: "Add resident" }));
+
+  for (const [label, value] of [
+    ["First name", "Synthetic"],
+    ["Surname", "Lifecycle"],
+    ["Birth month", "01"],
+    ["Birth day", "01"],
+    ["Birth year", "2000"],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value },
+    });
+  }
+
+  fireEvent.change(screen.getByLabelText("Residency classification"), {
+    target: { value: "Resident" },
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+  expect(await screen.findByText("Active record")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("link", { name: /Back to directory/ }));
+
+  fireEvent.change(screen.getByLabelText("Search residents"), {
+    target: { value: "Lifecycle" },
+  });
+
+  const residentLink = screen.getByRole("link", {
+    name: "View Lifecycle, Synthetic",
+  });
+
+  const activeRow = residentLink.closest("tr")!;
+
+  expect(within(activeRow).getByText("Unassigned")).toBeTruthy();
+
+  fireEvent.click(
+    within(activeRow).getByRole("button", {
+      name: "Archive Lifecycle, Synthetic",
+    }),
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Confirm archive" }));
+
+  expect(await screen.findByText(/No matching records/)).toBeTruthy();
+
+  fireEvent.click(screen.getByLabelText("Show archived records"));
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Restore Lifecycle, Synthetic",
+    }),
+  );
+
+  const restoredRow = screen
+    .getByRole("link", { name: "View Lifecycle, Synthetic" })
+    .closest("tr")!;
+
+  expect(within(restoredRow).getByText("Unassigned")).toBeTruthy();
+
+  expect(
+    within(restoredRow).getByRole("button", {
+      name: "Archive Lifecycle, Synthetic",
+    }),
+  ).toBeTruthy();
 });
 test("same-household relationship edits persist as a new history segment", () => {
   page("/residents/DEMO-R002", "residents");
@@ -253,12 +359,130 @@ test("same-household relationship edits persist as a new history segment", () =>
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
   expect(screen.getByText(/Sibling.*Current/)).toBeTruthy();
   expect(screen.getByText("Non-resident")).toBeTruthy();
-  expect(screen.getByText(/Son.*2026-01-01/)).toBeTruthy();
+  expect(screen.getByText(/Son.*01 Jan 2026/)).toBeTruthy();
+});
+
+test("resident detail archive preserves unresolved membership history", () => {
+  page("/residents/DEMO-R002", "residents");
+
+  expect(screen.getByRole("button", { name: "Edit details" })).toBeTruthy();
+
+  const historyBefore = screen.getByRole("region", {
+    name: "Household memberships",
+  }).textContent;
+
+  expect(historyBefore).toContain("Current");
+
+  fireEvent.click(screen.getByRole("button", { name: "Archive resident" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+  expect(screen.getByText("Active record")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Archive resident" }));
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Confirm resident archive",
+  });
+
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm archive" }),
+  );
+
+  expect(within(dialog).getByRole("alert").textContent).toContain(
+    "End or resolve current and scheduled household memberships",
+  );
+
+  expect(screen.getByText("Active record")).toBeTruthy();
+
+  expect(
+    screen.getByRole("region", {
+      name: "Household memberships",
+    }).textContent,
+  ).toBe(historyBefore);
+
+  expect(screen.queryByRole("button", { name: "Restore resident" })).toBeNull();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  expect(screen.getByText("Active record")).toBeTruthy();
+});
+
+test("eligible resident detail archive and restore preserve relationship state", async () => {
+  page("/residents", "residents");
+
+  fireEvent.click(screen.getByRole("button", { name: "Add resident" }));
+
+  for (const [label, value] of [
+    ["First name", "Synthetic"],
+    ["Surname", "DetailLifecycle"],
+    ["Birth month", "01"],
+    ["Birth day", "01"],
+    ["Birth year", "2000"],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value },
+    });
+  }
+
+  fireEvent.change(screen.getByLabelText("Residency classification"), {
+    target: { value: "Resident" },
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+
+  expect(await screen.findByText("Active record")).toBeTruthy();
+
+  const historyBefore = screen.getByRole("region", {
+    name: "Household memberships",
+  }).textContent;
+
+  expect(historyBefore).not.toContain("Current");
+
+  fireEvent.click(screen.getByRole("button", { name: "Archive resident" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Confirm archive" }));
+
+  fireEvent.click(await screen.findByLabelText("Show archived records"));
+
+  const archivedRow = screen
+    .getByRole("button", {
+      name: "Restore DetailLifecycle, Synthetic",
+    })
+    .closest("tr")!;
+
+  fireEvent.click(
+    within(archivedRow).getByRole("link", {
+      name: "View DetailLifecycle, Synthetic",
+    }),
+  );
+
+  expect(await screen.findByText("Archived record")).toBeTruthy();
+
+  expect(screen.queryByRole("button", { name: "Archive resident" })).toBeNull();
+
+  expect(
+    screen.getByRole("region", {
+      name: "Household memberships",
+    }).textContent,
+  ).toBe(historyBefore);
+
+  fireEvent.click(screen.getByRole("button", { name: "Restore resident" }));
+
+  expect(await screen.findByText("Active record")).toBeTruthy();
+
+  expect(screen.getByText("Unassigned")).toBeTruthy();
+
+  expect(
+    screen.getByRole("region", {
+      name: "Household memberships",
+    }).textContent,
+  ).toBe(historyBefore);
 });
 test("a household with active members cannot be removed", () => {
   page("/households", "households");
-  fireEvent.click(screen.getByRole("button", { name: "Delete HH-001" }));
-  fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+  fireEvent.click(screen.getByRole("button", { name: "Archive HH-001" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm archive" }));
   expect(
     screen.getAllByText(
       "Unassign or transfer household members before removal.",
@@ -270,7 +494,7 @@ test("registration has one dialog heading and retains all identity fields", () =
   page("/residents", "residents");
   fireEvent.click(screen.getByRole("button", { name: "Add resident" }));
   expect(
-    screen.getAllByRole("heading", { name: "Person Profile" }),
+    screen.getAllByRole("heading", { name: "Register resident" }),
   ).toHaveLength(1);
   for (const label of [
     "First name",
@@ -538,7 +762,7 @@ test("registration from a family returns the new person to that household and fa
     screen.getByRole("link", { name: /Register a new resident/ }),
   );
   const dialog = within(
-    screen.getByRole("main", { name: "Register resident" }),
+    screen.getByRole("dialog", { name: "Register resident" }),
   );
   expect((dialog.getByLabelText("Household") as HTMLSelectElement).value).toBe(
     "DEMO-H001",

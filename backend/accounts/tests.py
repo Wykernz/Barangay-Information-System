@@ -81,7 +81,7 @@ def test_login_attempt_limit():
 
     cache.clear()
     client = Client()
-    for _ in range(10):
+    for _ in range(5):
         response = client.post('/api/v1/auth/login/', data={
             'username': 'synthetic-unknown', 'password': 'synthetic-password',
         }, content_type='application/json')

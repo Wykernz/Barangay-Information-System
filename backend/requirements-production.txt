@@ -1,0 +1,4 @@
+# Reuse the reviewed application lock; tools remain included for operator checks.
+-r requirements.lock
+-r requirements-security.txt
+gunicorn==27.0.1

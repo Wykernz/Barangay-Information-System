@@ -1,4 +1,4 @@
-﻿/* BIMS visual foundation — Ash & Pencil */
+/* BIMS visual foundation — Ash & Pencil */
 
 :root {
   --bims-pencil: #202124;
@@ -1019,5 +1019,140 @@ body {
 
   .staff-shell .main-column {
     min-width: 0;
+  }
+}
+
+/* UI-10A dashboard density correction */
+
+.staff-shell .community-overview {
+  gap: 12px;
+}
+
+.staff-shell .community-overview .overview-breadcrumb {
+  margin: 0;
+}
+
+.staff-shell .community-overview .overview-header {
+  padding: 4px 0 8px;
+  min-height: 0;
+  margin: 0;
+  gap: 12px;
+}
+
+.staff-shell .community-overview .overview-header h1 {
+  font-size: clamp(24px, 2vw, 28px);
+  margin: 4px 0 6px;
+  line-height: 1.2;
+}
+
+.staff-shell .community-overview .overview-header p {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+
+.staff-shell .community-overview .overview-stat-grid {
+  gap: 10px;
+  align-items: stretch;
+}
+
+.staff-shell .community-overview .overview-stat {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  align-items: start;
+  justify-content: stretch;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 12px;
+  gap: 6px;
+}
+
+.staff-shell .community-overview .overview-stat span {
+  display: block;
+  min-height: 2.8em;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.staff-shell .community-overview .overview-stat strong {
+  font-size: 26px;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.staff-shell .community-overview .overview-stat small {
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.staff-shell .community-overview .overview-section-nav {
+  padding: 3px;
+  gap: 3px;
+}
+
+.staff-shell .community-overview .overview-section-nav button {
+  min-height: 36px;
+  padding: 7px 14px;
+}
+
+.staff-shell .community-overview .overview-panel {
+  padding: 14px;
+}
+
+.staff-shell .community-overview .overview-panel h2 {
+  margin-bottom: 12px;
+}
+
+.staff-shell .community-overview .overview-actions a {
+  min-height: 38px;
+  padding: 8px 12px;
+}
+
+.staff-shell .community-overview .overview-analytics {
+  gap: 10px;
+}
+
+@media (min-width: 901px) {
+  .staff-shell .content:has(.community-overview) {
+    padding-top: 14px;
+  }
+
+  .staff-shell .content:has(.community-overview) .demo-banner {
+    margin-bottom: 10px;
+  }
+
+  #root .pwa-status:not(:has(details[open])):not(:has(.pwa-update)) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding: 5px 16px;
+  }
+
+  #root .pwa-status .pwa-status-line {
+    flex: 0 1 auto;
+    width: auto;
+    margin: 0;
+    gap: 8px;
+  }
+
+  #root .pwa-status:not(:has(details[open])):not(:has(.pwa-update)) > details {
+    flex: 0 1 auto;
+    width: auto;
+    margin: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .staff-shell .community-overview .overview-section-nav button,
+  .staff-shell .community-overview .overview-actions a {
+    min-height: 44px;
+  }
+
+  .staff-shell .community-overview .overview-stat {
+    padding: 12px;
   }
 }

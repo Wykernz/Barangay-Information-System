@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
   type ReactNode,
   type FormEvent,
 } from "react";
@@ -32,7 +33,7 @@ import { matchesCategory } from "./categoryFilter";
 import { BirthdateInput } from "./components/BirthdateInput";
 import { HouseholdMembers } from "./components/HouseholdMembers";
 import { BUILDING_USES, BUILDING_USE_OPTIONS } from "./buildingUses";
-import { residentError } from "./residentApi";
+import { archiveResident, residentError, restoreResident } from "./residentApi";
 import {
   assignHouseholdMember,
   endHouseholdMember,
@@ -49,6 +50,7 @@ import FamilyRegistry from "./FamilyRegistry";
 import HouseholdAssignments from "../gis/HouseholdAssignments";
 import { ResidentProfileLayout } from "./components/ResidentProfileLayout";
 import { ResidentProfileDetails } from "./components/ResidentProfileDetails";
+import { formatResidentDate } from "./residentDates";
 
 const Context = createContext<{
   state: Relationships;
@@ -193,6 +195,10 @@ export function ProfilingPage({
   const [photo, setPhoto] = useState<File>();
   const [photoPreview, setPhotoPreview] = useState("");
   const [saving, setSaving] = useState(false);
+  const [residentLifecycleBusy, setResidentLifecycleBusy] = useState(false);
+  const residentLifecycleLock = useRef(false);
+  const [residentFormDirty, setResidentFormDirty] = useState(false);
+  const residentErrorRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (!photo) {
       setPhotoPreview("");
@@ -204,11 +210,38 @@ export function ProfilingPage({
   }, [photo]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (module !== "residents" || !draft || !residentFormDirty) return;
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeave);
+  }, [module, !!draft, residentFormDirty]);
+  useEffect(() => {
+    if (module === "residents" && draft && error)
+      residentErrorRef.current?.focus();
+  }, [module, !!draft, error]);
   const [candidate, setCandidate] = useState("");
   const [effective, setEffective] = useState(today);
   const [action, setAction] = useState<"end" | "head" | null>(null);
   const [removing, setRemoving] = useState<RecordRow | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+
+  // Start from the first page whenever the directory filters change.
+  useEffect(() => {
+    setPage(1);
+  }, [
+    search,
+    classificationFilter,
+    purokFilter,
+    recordStatusFilter,
+    buildingUseFilter,
+    showArchived,
+    params,
+    module,
+  ]);
   const [unit, setUnit] = useState("");
   const [moving, setMoving] = useState(false);
   const foundRecord = records[module].find((row) => row.id === id);
@@ -285,6 +318,7 @@ export function ProfilingPage({
     if (id && params.get("edit") === "1" && current) edit(current);
   }, [module, id, returnHousehold, params.get("edit"), current?.id]);
   function edit(row?: RecordRow) {
+    setResidentFormDirty(false);
     setPhoto(undefined);
     setError("");
     setMessage("");
@@ -342,6 +376,18 @@ export function ProfilingPage({
             }
           : value,
       );
+  }
+  function closeResidentForm() {
+    if (saving) return;
+    if (
+      residentFormDirty &&
+      !window.confirm("Discard unsaved resident changes?")
+    )
+      return;
+    setDraft(null);
+    setPhoto(undefined);
+    setError("");
+    setResidentFormDirty(false);
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     // Validate the draft and compute relationship changes before applying UI state.
@@ -613,7 +659,7 @@ export function ProfilingPage({
           }
         }
       } catch (caught) {
-        setError(residentError(caught));
+        setError(`Resident could not be saved. ${residentError(caught)}`);
         return;
       } finally {
         setSaving(false);
@@ -1082,7 +1128,13 @@ export function ProfilingPage({
           <select
             required={required}
             aria-label={field.label}
-            value={draft[field.key] ?? field.options[0]}
+            value={
+              module === "residents" &&
+              draft[field.key] === "" &&
+              field.options.includes("Not recorded")
+                ? "Not recorded"
+                : (draft[field.key] ?? field.options[0])
+            }
             aria-describedby={
               field.key === "buildingUse"
                 ? "building-use-help"
@@ -1097,6 +1149,11 @@ export function ProfilingPage({
               })
             }
           >
+            {module === "residents" &&
+              draft[field.key] &&
+              !field.options.includes(draft[field.key]) && (
+                <option value={draft[field.key]}>{draft[field.key]}</option>
+              )}
             {field.options.map((option) => (
               <option
                 key={option}
@@ -1157,6 +1214,61 @@ export function ProfilingPage({
     );
   }
   async function updateArchive(row: RecordRow, archived: boolean) {
+    if (module === "residents") {
+      if (residentLifecycleLock.current) return false;
+
+      setError("");
+      setMessage("");
+
+      if (row._storage !== "database") {
+        if (
+          archived &&
+          state.memberships.some(
+            (item) =>
+              item.residentId === row.id && (!item.end || item.end >= today()),
+          )
+        ) {
+          setError(
+            "End or resolve current and scheduled household memberships before archiving this resident.",
+          );
+          return false;
+        }
+
+        save(module, { ...row, archived: String(archived) });
+        setMessage(
+          archived
+            ? "Resident archived. Historical relationships retained."
+            : "Resident restored. Historical relationships remain unchanged.",
+        );
+        return true;
+      }
+
+      residentLifecycleLock.current = true;
+      setResidentLifecycleBusy(true);
+
+      try {
+        const saved = archived
+          ? await archiveResident(row.id)
+          : await restoreResident(row.id);
+
+        save(module, saved);
+
+        setMessage(
+          archived
+            ? "Resident archived. Historical relationships retained."
+            : "Resident restored. Historical relationships remain unchanged.",
+        );
+
+        return true;
+      } catch (caught) {
+        setError(residentError(caught));
+        return false;
+      } finally {
+        residentLifecycleLock.current = false;
+        setResidentLifecycleBusy(false);
+      }
+    }
+
     const updated = {
       ...row,
       archived: String(archived),
@@ -1164,14 +1276,7 @@ export function ProfilingPage({
         ? { status: archived ? "Inactive" : "Active" }
         : {}),
     };
-    if (module === "residents" && row._storage === "database" && saveResident) {
-      try {
-        save(module, await saveResident(updated));
-      } catch (caught) {
-        setError(residentError(caught));
-        return false;
-      }
-    } else if (
+    if (
       module === "households" &&
       row._storage === "database" &&
       saveHousehold
@@ -1189,6 +1294,15 @@ export function ProfilingPage({
     // "Delete" archives a profile. Active dependants block removal and historical
     // memberships/occupancies remain available for review; restore does not reopen them.
     if (!removing) return;
+
+    if (module === "residents") {
+      if (!(await updateArchive(removing, true))) return;
+
+      setRemoving(null);
+      navigate(`/${module}`);
+      return;
+    }
+
     if (
       module === "households" &&
       memberships.some((item) => item.householdId === removing.id)
@@ -1204,15 +1318,6 @@ export function ProfilingPage({
       return;
     }
     let next = state;
-    if (module === "residents")
-      next = assign(
-        next,
-        removing.id,
-        null,
-        "Member",
-        today(),
-        crypto.randomUUID(),
-      );
     if (module === "households")
       next = {
         ...next,
@@ -1222,10 +1327,7 @@ export function ProfilingPage({
             : item,
         ),
       };
-    if (
-      (module === "residents" || module === "households") &&
-      removing._storage === "database"
-    ) {
+    if (module === "households" && removing._storage === "database") {
       if (!(await updateArchive(removing, true))) return;
     } else save(module, { ...removing, archived: "true" });
     change(next);
@@ -1240,12 +1342,24 @@ export function ProfilingPage({
       <div className="profiling person-profile-screen">
         <ProfileDialog
           personProfile
+          busy={saving}
           title={`${records.residents.some((row) => row.id === draft.id) ? "Edit" : "Register"} resident`}
-          close={() => {
-            if (!saving) setDraft(null);
-          }}
+          close={closeResidentForm}
         >
-          <form onSubmit={submit}>
+          <form
+            onSubmit={submit}
+            onChangeCapture={() => setResidentFormDirty(true)}
+          >
+            {error && (
+              <p
+                ref={residentErrorRef}
+                role="alert"
+                className="error"
+                tabIndex={-1}
+              >
+                {error}
+              </p>
+            )}
             <fieldset disabled={saving} className="person-form-fieldset">
               <ResidentProfileLayout
                 draft={draft}
@@ -1262,6 +1376,15 @@ export function ProfilingPage({
                 }
                 onPhotoChange={(event) => {
                   const file = event.target.files?.[0];
+                  if (
+                    file &&
+                    !["image/jpeg", "image/png"].includes(file.type)
+                  ) {
+                    setError("Choose a JPEG or PNG photograph.");
+                    event.target.value = "";
+                    setPhoto(undefined);
+                    return;
+                  }
                   if (file && file.size > 5 * 1024 * 1024) {
                     setError("Photo must be at most 5 MiB.");
                     event.target.value = "";
@@ -1363,16 +1486,11 @@ export function ProfilingPage({
                   </select>
                 </label>
               </ResidentProfileLayout>
-              {error && (
-                <p role="alert" className="error">
-                  {error}
-                </p>
-              )}
               <div className="profile-form-actions">
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => setDraft(null)}
+                  onClick={closeResidentForm}
                   disabled={saving}
                 >
                   Cancel
@@ -1388,7 +1506,9 @@ export function ProfilingPage({
       </div>
     );
   return (
-    <div className="profiling">
+    <div
+      className={`profiling${current && module === "residents" ? " resident-detail-screen" : ""}`}
+    >
       <ProfilePageHeader
         module={module}
         title={
@@ -1402,6 +1522,7 @@ export function ProfilingPage({
         detail={!!current}
         disabled={!!id && !current}
         edit={() => edit(current)}
+        hideAction={!!current && module === "residents"}
       />
       {id && (
         <Link
@@ -1712,6 +1833,7 @@ export function ProfilingPage({
                           archived={row.archived === "true"}
                           edit={() => edit(row)}
                           remove={() => {
+                            if (residentLifecycleLock.current) return;
                             setError("");
                             setRemoving(row);
                           }}
@@ -1724,8 +1846,13 @@ export function ProfilingPage({
               </tbody>
             </table>
           </div>
-          {pageCount > 1 && (
+          {visibleRows.length > 0 && (
             <nav className="registry-pagination" aria-label="Registry pages">
+              <span className="registry-result-count">
+                Showing {(currentPage - 1) * 10 + 1}–
+                {Math.min(currentPage * 10, visibleRows.length)} of{" "}
+                {visibleRows.length} records
+              </span>
               <button
                 className="secondary"
                 type="button"
@@ -1757,52 +1884,70 @@ export function ProfilingPage({
       {current && module === "residents" && (
         <section className="resident-view-page">
           <ResidentProfileDetails
+            key={current.id}
             resident={current}
+            actions={
+              <>
+                <button type="button" onClick={() => edit(current)}>
+                  Edit details
+                </button>
+                {current.archived === "true" ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={residentLifecycleBusy}
+                    onClick={() => {
+                      setError("");
+                      void updateArchive(current, false);
+                    }}
+                  >
+                    Restore resident
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="secondary danger"
+                    disabled={residentLifecycleBusy}
+                    onClick={() => {
+                      setError("");
+                      setRemoving(current);
+                    }}
+                  >
+                    Archive resident
+                  </button>
+                )}
+              </>
+            }
             relationship={
               memberships.find((item) => item.residentId === current.id)
                 ?.relationship ?? "Unassigned"
             }
           />
-          <div className="resident-view-actions">
-            {current.archived === "true" ? (
-              <p className="notice">
-                Archived record. Restore it from the directory before active
-                use.
-              </p>
-            ) : (
-              <button
-                className="secondary danger"
-                onClick={() => {
-                  setError("");
-                  setRemoving(current);
-                }}
-              >
-                Archive resident
-              </button>
-            )}
-          </div>
-          <section
-            className="resident-view-history"
-            aria-label="Household memberships"
-          >
-            <h2>Household memberships</h2>
-            {state.memberships.filter((item) => item.residentId === id)
-              .length ? (
-              state.memberships
-                .filter((item) => item.residentId === id)
-                .map((item) => (
-                  <p key={item.id}>
-                    <Link to={`/households/${item.householdId}`}>
-                      {item.householdId}
-                    </Link>{" "}
-                    · {item.head ? "Head" : item.relationship} · {item.start} →{" "}
-                    {item.end ?? "Current"}
-                  </p>
-                ))
-            ) : (
-              <p>No household membership recorded.</p>
-            )}
-          </section>
+          {current._storage !== "database" && (
+            <section
+              className="resident-view-history"
+              aria-label="Household memberships"
+            >
+              <h2>Household memberships</h2>
+              {state.memberships.filter((item) => item.residentId === id)
+                .length ? (
+                state.memberships
+                  .filter((item) => item.residentId === id)
+                  .map((item) => (
+                    <p key={item.id}>
+                      <Link to={`/households/${item.householdId}`}>
+                        {item.householdId}
+                      </Link>{" "}
+                      · {item.head ? "Head" : item.relationship} ·{" "}
+                      {formatResidentDate(item.start)} →{" "}
+                      {item.end ? formatResidentDate(item.end) : "Current"}
+                    </p>
+                  ))
+              ) : (
+                <p>No household membership recorded.</p>
+              )}
+            </section>
+          )}
         </section>
       )}
       {current && module !== "residents" && (
@@ -2569,23 +2714,46 @@ export function ProfilingPage({
       )}
       {removing && (
         <ProfileDialog
-          title="Confirm record removal"
-          close={() => setRemoving(null)}
+          title={
+            module === "residents"
+              ? "Confirm resident archive"
+              : "Confirm record removal"
+          }
+          busy={residentLifecycleBusy}
+          close={() => {
+            if (!residentLifecycleLock.current) setRemoving(null);
+          }}
         >
           <p>
-            Remove {removing.name} from the active directory? The record will be
-            archived and historical relationships retained. A removed resident's
-            active membership will end.
+            Archive {removing.name}? The record will be archived and historical
+            relationships retained.
           </p>
+          {module === "residents" && (
+            <p className="muted">
+              Current and scheduled household memberships or housing occupancies
+              must be resolved before archiving. Archiving does not
+              automatically end relationships.
+            </p>
+          )}
           {error && (
             <p role="alert" className="error">
               {error}
             </p>
           )}
-          <button className="danger" onClick={remove}>
-            Confirm delete
+          <button
+            type="button"
+            className="danger"
+            disabled={residentLifecycleBusy}
+            onClick={remove}
+          >
+            {residentLifecycleBusy ? "Archiving..." : "Confirm archive"}
           </button>
-          <button className="secondary" onClick={() => setRemoving(null)}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={residentLifecycleBusy}
+            onClick={() => setRemoving(null)}
+          >
             Cancel
           </button>
         </ProfileDialog>

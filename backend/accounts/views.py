@@ -1,11 +1,13 @@
 import json
+import unicodedata
 
 from django.contrib.auth import authenticate, login, logout
-from django.core.cache import cache
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
+
+from common.rate_limits import Budget, LimiterUnavailable, consume, rejection
 
 
 @require_GET
@@ -27,16 +29,22 @@ def sign_in(request):
         return JsonResponse({"detail": "Invalid credentials."}, status=400)
     if len(username) > 150 or len(password) > 1024:
         return JsonResponse({"detail": "Invalid credentials."}, status=400)
-    # Shared cache is required before deploying multiple application workers.
-    key = "login:" + request.META.get("REMOTE_ADDR", "unknown")
-    cache.add(key, 0, timeout=300)
     try:
-        attempts = cache.incr(key)
-    except ValueError:
-        cache.set(key, 1, timeout=300)
-        attempts = 1
-    if attempts > 10:
-        return JsonResponse({"detail": "Try again later."}, status=429)
+        username.encode("utf-8")
+        password.encode("utf-8")
+    except UnicodeEncodeError:
+        return JsonResponse({"detail": "Invalid credentials."}, status=400)
+    if "\x00" in username:
+        return JsonResponse({"detail": "Invalid credentials."}, status=400)
+    try:
+        wait = consume([
+            Budget("login_account", unicodedata.normalize("NFKC", username).casefold()),
+            Budget("login_ip", request.rate_limit_ip),
+        ])
+    except LimiterUnavailable:
+        return rejection()
+    if wait:
+        return rejection(wait)
     user = authenticate(request, username=username, password=password)
     if user is None:
         return JsonResponse({"detail": "Invalid credentials."}, status=401)

@@ -1,0 +1,460 @@
+Path,Inspection category,Inspection detail
+AGENTS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Repository Working Agreement; Purpose and current phase; Non-negotiable rules"
+README.md,documentation,"Read/indexed headings, decisions and acceptance statements; Barangay Information System"
+backend/requirements-security.txt,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+backend/requirements.txt,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+backend/SEC01.md,documentation,"Read/indexed headings, decisions and acceptance statements; SEC-01 — API rate limits and login protection; Architecture inspected; Policy and validated configuration"
+backend/SEC01B.md,documentation,"Read/indexed headings, decisions and acceptance statements; SEC-01B — native Redis integration and local acceptance; Outcome and scope; Inspected environment and installed dependencies"
+backend/accounts/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/accounts/access.py,source/test/configuration,"AST checked; classes: HealthAccessPermission,HealthWorkerIsolationMiddleware; functions: health_only"
+backend/accounts/apps.py,source/test/configuration,AST checked; classes: AccountsConfig; functions:
+backend/accounts/health_records.py,source/test/configuration,"AST checked; classes: HealthAssessmentSerializer,HealthAssessmentViewSet; functions: "
+backend/accounts/health_views.py,source/test/configuration,AST checked; classes: HealthWorkspaceSerializer; functions: health_workspace
+backend/accounts/management/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/accounts/management/commands/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/accounts/management/commands/assign_health_role.py,source/test/configuration,AST checked; classes: Command; functions:
+backend/accounts/management/commands/assign_staff_role.py,source/test/configuration,AST checked; classes: Command; functions:
+backend/accounts/management/commands/create_staff_account.py,source/test/configuration,AST checked; classes: Command; functions:
+backend/accounts/migrations/0001_initial.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/accounts/migrations/0002_healthassessment.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/accounts/migrations/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/accounts/models.py,source/test/configuration,"AST checked; classes: User,HealthAssessment; functions: "
+backend/accounts/roles.py,source/test/configuration,AST checked; classes: ; functions: assign_staff_role
+backend/accounts/serializers.py,source/test/configuration,AST checked; classes: StaffSessionSerializer; functions:
+backend/accounts/test_access.py,source/test/configuration,AST checked; classes: ; functions: test_health_worker_cannot_access_other_sections
+backend/accounts/test_health_records.py,source/test/configuration,"AST checked; classes: ; functions: test_assessments_preserve_history_and_require_explicit_health_access,test_future_assessment_is_rejected"
+backend/accounts/test_health_views.py,source/test/configuration,"AST checked; classes: ; functions: test_health_workspace_requires_explicit_group_even_for_superuser,test_health_workspace_rejects_anonymous_requests"
+backend/accounts/test_staff_roles.py,source/test/configuration,"AST checked; classes: ; functions: role_user,test_explicit_health_only_role_and_conflicting_memberships,test_healthcare_admin_cannot_bypass_section_isolation,test_healthcare_admin_can_use_health_and_session_endpoints,test_health_access_is_explicit_for_both_admin_roles,test_account_creation_refuses_noninteractive_password_fallback"
+backend/accounts/tests.py,source/test/configuration,"AST checked; classes: ; functions: test_session_schema_is_explicit,test_session_requires_authentication,test_session_returns_only_current_username,test_login_requires_csrf_even_for_anonymous_user,test_login_logout_and_session,test_inactive_account_cannot_login,test_login_attempt_limit,test_malformed_login_rejected"
+backend/accounts/views.py,source/test/configuration,"AST checked; classes: ; functions: csrf,sign_in,sign_out"
+backend/audit/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/audit/apps.py,source/test/configuration,AST checked; classes: AuditConfig; functions:
+backend/audit/context.py,source/test/configuration,AST checked; classes: ; functions:
+backend/audit/middleware.py,source/test/configuration,AST checked; classes: AuditContextMiddleware; functions:
+backend/audit/migrations/0001_initial.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/audit/migrations/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/audit/models.py,source/test/configuration,AST checked; classes: AuditEvent; functions:
+backend/audit/serializers.py,source/test/configuration,AST checked; classes: AuditEventSerializer; functions:
+backend/audit/services.py,source/test/configuration,AST checked; classes: ; functions: record_event
+backend/audit/signals.py,source/test/configuration,AST checked; classes: ; functions: audit_domain_write
+backend/audit/tests.py,source/test/configuration,AST checked; classes: AuditEventApiTests; functions:
+backend/audit/views.py,source/test/configuration,"AST checked; classes: AuditEventFilter,AuditEventViewSet; functions: "
+backend/common/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/common/middleware.py,source/test/configuration,AST checked; classes: PrivateApiCacheMiddleware; functions:
+backend/common/models.py,source/test/configuration,"AST checked; classes: TimeStampedUUIDModel,RecordedByModel; functions: "
+backend/common/overview.py,source/test/configuration,"AST checked; classes: OverviewSerializer; functions: choice_distribution,overview"
+backend/common/permissions.py,source/test/configuration,"AST checked; classes: StrictModelPermissions,ChangeModelPermissions; functions: "
+backend/common/rate_limit_middleware.py,source/test/configuration,"AST checked; classes: ApiRateLimitMiddleware; functions: client_ip,operation_scopes"
+backend/common/rate_limit_schema.py,source/test/configuration,AST checked; classes: ; functions: add_rate_limit_responses
+backend/common/rate_limit_settings.py,source/test/configuration,AST checked; classes: ; functions: load_rate_limits
+backend/common/rate_limit_throttles.py,source/test/configuration,"AST checked; classes: CounterUnavailable,PhotographThrottle; functions: "
+backend/common/rate_limits.py,source/test/configuration,"AST checked; classes: LimiterUnavailable,Budget; functions: private_key,redis_client,local_consume,consume,rejection"
+backend/common/readiness.py,source/test/configuration,AST checked; classes: ReadinessSerializer; functions: readiness
+backend/common/security_checks.py,source/test/configuration,AST checked; classes: ; functions: rate_limit_deployment_checks
+backend/common/test_cache_policy.py,source/test/configuration,"AST checked; classes: ; functions: test_api_responses_are_private_no_store_even_on_errors,test_public_static_shell_cache_policy_is_unchanged"
+backend/common/test_rate_limit_operations.py,source/test/configuration,"AST checked; classes: ; functions: staff_client,test_write_rejection_leaves_no_partial_record,upload,test_photo_throttle_before_file_persistence,test_upload_counter_failure_has_no_file_or_database_side_effects,test_gis_rejected_command_can_replay_without_duplicate_or_revision_loss,test_gis_cache_failure_cannot_append_revision"
+backend/common/test_rate_limits.py,source/test/configuration,"AST checked; classes: ; functions: configure,test_boundary_expiry_and_accurate_wait,test_keys_do_not_contain_identifiers_or_passwords,test_concurrent_attempts_are_atomic,test_independent_users_and_cumulative_budgets,test_ip_budget_counts_attempts_even_when_account_is_blocked,test_local_capacity_fails_closed_without_evicting_live_limits,test_untrusted_forwarding_headers_do_not_change_identity,test_trusted_single_proxy_and_ipv6,test_spoofed_headers_cannot_bypass_anonymous_limit,test_counter_failure_stops_view_before_side_effects,test_redis_failure_is_generic_and_never_falls_back,test_redis_adapter_uses_one_atomic_script_and_ceil_ttl,test_invalid_configuration_rejected,test_production_never_defaults_to_local_memory,test_deployment_check_rejects_local_and_missing_redis_url,test_schema_exposes_rate_limit_and_unavailability_responses,test_django_system_and_openapi_validation,test_deploy_command_reports_local_counter_blocker,test_concurrent_http_login_attempts_stop_at_account_limit,test_operation_scope_mapping,test_login_account_identity_independent_of_ip_and_case,test_shared_office_logins_and_independent_ip_protection,test_authenticated_general_limits_are_per_user,test_report_limit_does_not_apply_to_retrieval,test_login_cache_failure_does_not_authenticate,test_malformed_unicode_login_rejected_without_authentication,test_unknown_wrong_password_and_inactive_login_failures_match"
+backend/common/test_rate_limits_redis.py,source/test/configuration,"AST checked; classes: DisposableRedis; functions: real_redis,test_real_lua_expiry_saturation_and_retry_after,_worker,test_real_independent_process_atomic_admission,test_real_independent_account_ip_and_user_budgets,test_real_http_retry_after_and_missing_ttl_repair,test_real_acl_and_protected_mode,test_real_outage_503_no_fallback_and_recovery,test_real_restart_preserves_unexpired_and_expires_elapsed,test_real_noeviction_oom_fails_closed,test_real_login_csrf_authorized_reads_and_health_isolation,test_real_gis_replay_revision_and_outage_preserve_history"
+backend/common/test_readiness.py,source/test/configuration,"AST checked; classes: ; functions: request_for,test_readiness_requires_a_staff_session,test_readiness_checks_primary_database_without_record_data,test_readiness_hides_database_failure_details"
+backend/common/tests.py,source/test/configuration,AST checked; classes: OverviewTests; functions:
+backend/config/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/config/settings.py,source/test/configuration,AST checked; classes: ; functions:
+backend/config/test_gis_startup.py,source/test/configuration,"AST checked; classes: ; functions: run_startup_probe,test_non_gis_application_startup,test_native_gis_application_startup"
+backend/config/urls.py,source/test/configuration,AST checked; classes: ; functions: session
+backend/config/wsgi.py,source/test/configuration,AST checked; classes: ; functions:
+backend/conftest.py,source/test/configuration,AST checked; classes: ; functions: isolated_rate_limits
+backend/gis/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/gis/apps.py,source/test/configuration,AST checked; classes: GisConfig; functions:
+backend/gis/boundary_models.py,source/test/configuration,"AST checked; classes: BoundaryVersion,BoundarySelection,BoundaryActivation,LocationGeographicValidation; functions: nonblank,metric"
+backend/gis/boundary_services.py,source/test/configuration,"AST checked; classes: ; functions: require_capability,required_text,required_document,request_digest,storage_metric,geometry_digest,register_boundary,decide_boundary,select_boundary"
+backend/gis/boundary_status.py,source/test/configuration,AST checked; classes: BoundaryStatusSerializer; functions: boundary_status
+backend/gis/classification.py,source/test/configuration,"AST checked; classes: Classification,Reason,SpatialMeasurement,ClassificationResult; functions: validate_metric,validate_accuracy,classify_location"
+backend/gis/coordinates.py,source/test/configuration,AST checked; classes: ; functions: valid_wgs84_point
+backend/gis/dashboard.py,source/test/configuration,"AST checked; classes: RegistryBreakdownSerializer; functions: _counted,_registry_breakdown,registry_breakdown"
+backend/gis/distribution.py,source/test/configuration,AST checked; classes: ; functions: recorded_distribution
+backend/gis/management/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/gis/management/commands/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/gis/management/commands/import_boundary.py,source/test/configuration,"AST checked; classes: Command; functions: load_boundary,parse_tolerance"
+backend/gis/measurements.py,source/test/configuration,"AST checked; classes: MeasurementError; functions: validate_point,validate_boundary,measure_location"
+backend/gis/migrations/0001_initial.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/gis/migrations/0002_boundary_validation_evidence.py,source/test/configuration,"AST checked; classes: Migration; functions: nonblank,metric,guard_reverse"
+backend/gis/migrations/0002_boundary_validation_evidence.reverse.sql,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+backend/gis/migrations/0002_boundary_validation_evidence.sql,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+backend/gis/migrations/0003_normalize_gis_model_state.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/gis/migrations/0004_harden_gis_database_guards.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/gis/migrations/0004_harden_gis_database_guards.sql,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+backend/gis/migrations/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/gis/models.py,source/test/configuration,AST checked; classes: HousingLocation; functions:
+backend/gis/multi_device_acceptance.py,source/test/configuration,"AST checked; classes: ; functions: verify_database,create_actors,payload,submit,concurrent_uploads,test_independent_properties_synchronize,test_concurrent_first_capture_has_one_winner,test_concurrent_corrections_preserve_history,test_concurrent_identical_replay_creates_one_revision,test_concurrent_uuid_reuse_across_properties_is_rejected,run_acceptance"
+backend/gis/operation.py,source/test/configuration,AST checked; classes: ; functions: same_location_operation
+backend/gis/serializers.py,source/test/configuration,AST checked; classes: HousingLocationSerializer; functions:
+backend/gis/services.py,source/test/configuration,"AST checked; classes: LocationConflict; functions: record_housing_location,verify_housing_location,locate_household"
+backend/gis/summary.py,source/test/configuration,AST checked; classes: PropertyLocationSummarySerializer; functions: property_location_summary
+backend/gis/test_boundary_import.py,source/test/configuration,"AST checked; classes: ; functions: boundary_document,write_boundary,test_valid_polygon,test_valid_multipolygon,test_rejects_wrong_crs,test_rejects_missing_metadata,test_rejects_multiple_features,test_rejects_empty_collection,test_rejects_point_geometry,test_rejects_invalid_polygon,test_rejects_malformed_json,test_rejects_missing_file,test_parser_has_no_version_conflict,test_dry_run_never_registers,test_apply_requires_explicit_arguments,registration_arguments,execute_import,test_apply_registers_draft,test_apply_records_audit_event,test_apply_rejects_duplicate_version,test_apply_denies_unauthorized_actor,test_apply_rejects_wrong_database,test_parser_preserves_tolerance_precision,test_parser_rejects_nonnumeric_tolerance,test_parser_rejects_invalid_metric_values,test_parser_accepts_zero_tolerance,test_apply_accepts_zero_tolerance"
+backend/gis/test_boundary_integrity.py,source/test/configuration,"AST checked; classes: ; functions: check_deferred,audited_create,actor,draft,approve,approved,selection,evidence_values,validation,test_invalid_approval_metadata_rejected,test_unapproved_or_wrong_scope_cannot_activate,test_boundary_payload_and_terminal_decision_are_immutable,test_invalid_numeric_evidence_rejected,test_inconsistent_evidence_rejected,test_history_is_append_only,test_protected_references_and_duplicate_operations,test_missing_audit_rolls_back_evidence,test_actor_without_explicit_capability_cannot_register,test_selection_requires_history_and_guarded_reverse_refuses_data,test_native_model_migration_state_has_no_drift,test_invalid_boundary_metadata_rejected,test_precision_loss_rejected_by_model_validation,test_protected_audit_event_cannot_be_modified,test_protected_audit_has_server_transaction_stamp"
+backend/gis/test_boundary_services.py,source/test/configuration,"AST checked; classes: ; functions: check_deferred,actor,payload,draft,approved,test_register_draft,test_duplicate_version_conflicts,test_superuser_without_explicit_capability_denied,test_inactive_actor_denied,test_health_only_actor_denied,test_approval_is_audited,test_terminal_decision_cannot_change,test_rejection,test_draft_cannot_activate,test_initialize_without_boundary,test_activate_approved_boundary,test_exact_activation_retry,test_changed_operation_payload_conflicts,test_deactivation_preserves_history,test_stale_selection_revision_conflicts,test_audit_failure_rolls_back_registration"
+backend/gis/test_boundary_status.py,source/test/configuration,"AST checked; classes: ; functions: reader,test_boundary_status_requires_explicit_read_permissions,test_boundary_status_fails_closed_without_configured_scope,test_boundary_status_reports_only_approved_active_metadata"
+backend/gis/test_classification.py,source/test/configuration,"AST checked; classes: ; functions: classify,test_classification_and_reason,test_invalid_accuracy_rejected_at_input_and_unknown_for_legacy,test_valid_accuracy,test_missing_or_untrusted_information,test_invalid_metric_measurements_never_produce_claims,test_explicit_tolerance_only_expands_uncertain_band,test_invalid_tolerance_is_configuration_error_even_without_boundary,test_tolerance_is_required,test_reason_precedence_and_algorithm_contract,test_import_and_execution_without_django_or_native_gis"
+backend/gis/test_coordinates.py,source/test/configuration,"AST checked; classes: ; functions: test_valid_wgs84_limits,test_nonfinite_or_out_of_range_wgs84_values_are_rejected"
+backend/gis/test_dashboard_snapshot.py,source/test/configuration,"AST checked; classes: ; functions: _create_concurrent_household,test_registry_breakdown_uses_one_read_only_snapshot_across_queries"
+backend/gis/test_distribution.py,source/test/configuration,"AST checked; classes: ; functions: test_recorded_distribution_merges_only_blank_and_whitespace_variants,test_empty_distribution_does_not_fabricate_a_purok"
+backend/gis/test_household_map.py,source/test/configuration,"AST checked; classes: ; functions: test_household_location_roundtrip_revision_conflict_and_shared_house,test_direct_location_operation_id_is_idempotent_and_rejects_changed_retry,test_verification_rejects_superseded_revision_and_preserves_history,test_no_housing_assignment_rejects_save_and_permissions_are_required,test_direct_location_creation_rejects_inactive_and_ambiguous_properties,test_property_location_summary_counts_properties_and_requires_both_reads,test_direct_location_write_requires_change_permission_as_well_as_add,test_registry_breakdown_uses_recorded_puroks_without_inferring_shared_property_location,test_location_reads_require_both_permissions"
+backend/gis/test_housing_lifecycle.py,source/test/configuration,"AST checked; classes: ; functions: actor,client,unit,unit_url,capture,test_delete_blocked_by_geographic_history,test_archive_preserves_location_revisions,test_archived_unit_rejects_new_location,test_archived_unit_rejects_location_correction,test_restored_unit_preserves_existing_location,test_archived_mapped_unit_cannot_be_deleted"
+backend/gis/test_measurements.py,source/test/configuration,"AST checked; classes: ; functions: boundary,test_strict_containment,test_boundary_point_has_zero_distance,test_distance_is_measured_in_metres,test_polygon_hole_is_exterior,test_multipolygon_component_is_included,test_measurement_classification_integration,test_invalid_location_is_rejected,test_invalid_boundary_is_rejected,test_wrong_boundary_crs_is_rejected,test_unsupported_boundary_extent_is_rejected"
+backend/gis/test_migration_state.py,source/test/configuration,"AST checked; classes: ; functions: test_migration_contains_only_state_operations,test_native_migration_state_matches_models,test_uuid_primary_key_state,test_postgis_metadata_remains_unmanaged,test_normalization_has_no_database_operations"
+backend/gis/test_operation.py,source/test/configuration,AST checked; classes: ; functions: test_same_location_retry_requires_original_actor_parent_and_payload
+backend/gis/test_postgresql_values.py,source/test/configuration,"AST checked; classes: ; functions: test_postgresql_finite_numeric_predicate,test_nullable_check_needs_explicit_null_handling,test_postgresql_typmod_rounds_before_a_row_trigger_can_inspect_input"
+backend/gis/test_schema.py,source/test/configuration,AST checked; classes: ; functions: test_location_geometry_schema_is_a_point_object
+backend/gis/test_schema_source.py,source/test/configuration,"AST checked; classes: ; functions: parsed,dump,test_frozen_migration_fields_options_and_helpers_match_source,test_migration_operations_are_additive_and_reverse_guard_runs_first,reverse_guard,test_reverse_guard_refuses_any_protected_table_before_dropping_guards,test_empty_reverse_checks_all_tables_under_one_lock,test_reverse_sql_removes_only_owned_triggers_and_functions,test_all_source_files_compile_without_native_imports"
+backend/gis/test_sql_security_source.py,source/test/configuration,"AST checked; classes: ; functions: forward_sql,test_all_functions_have_fixed_search_paths,test_all_functions_use_invoker_security,test_application_table_references_are_qualified,test_spatial_functions_are_qualified,test_original_geometry_constraint_is_preserved,test_audit_table_has_truncation_guard,test_trigger_table_identity_strings_are_preserved,test_corrective_function_set_matches_original,test_original_reverse_function_set_matches,test_corrective_migration_preserves_tables_and_history,test_corrective_migration_is_atomic_and_irreversible,test_validation_trigger_attachment_is_preserved"
+backend/gis/test_validation_api.py,source/test/configuration,"AST checked; classes: ; functions: read_permissions,authenticated_client,endpoint,authorized_actor,client_api,configured_selection,request_payload,test_anonymous_read_denied,test_anonymous_validation_denied,test_unprivileged_user_denied,test_read_only_user_cannot_validate,test_missing_scope_returns_unavailable,test_missing_scope_prevents_validation,test_unknown_scope_is_unavailable,test_no_existing_evidence,test_client_cannot_override_authoritative_inputs,test_invalid_uuid_rejected,test_validation_creates_current_evidence,test_saved_evidence_can_be_retrieved,test_exact_operation_retry_is_idempotent,test_changed_operation_payload_conflicts,test_stale_selection_revision_conflicts,test_boundary_reactivation_marks_evidence_stale,test_validation_does_not_change_staff_verification,test_superuser_without_explicit_permissions_denied,test_superuser_with_explicit_read_permissions_allowed,test_group_assigned_read_permissions_allowed,test_restricted_healthcare_groups_denied,test_revoked_read_permission_denied,test_deactivated_account_denied,test_get_response_cannot_be_cached,test_post_response_cannot_be_cached,test_unavailable_response_cannot_be_cached,test_inactive_housing_unit_is_unavailable"
+backend/gis/test_validation_contracts.py,source/test/configuration,"AST checked; classes: ; functions: boundary,basis,test_approved_metadata_is_eligible_but_does_not_authorize_activation,test_unapproved_metadata_ineligible,test_incomplete_approval_cannot_be_eligible,test_missing_configured_scope_rejected,test_contract_snapshots_are_frozen_not_database_immutability,test_each_dependency_can_make_evidence_stale,test_all_staleness_reasons_are_retained_in_stable_order,test_same_missing_boundary_context_can_be_current_unknown,test_invalid_context_rejected,evidence_arguments,test_consistency_reuses_classifier_for_valid_and_unknown_results,test_changed_evidence_result_rejected,test_unapproved_and_missing_boundary_only_support_unknown,test_mismatched_or_unsupported_evidence_basis_rejected"
+backend/gis/test_validation_services.py,source/test/configuration,"AST checked; classes: ; functions: selection,create_location,location,command,evaluate,test_geographic_classification,test_native_runtime_evidence,test_validation_creates_audit_event,test_exact_operation_retry,test_changed_operation_payload_conflicts,test_stale_location_revision_conflicts,test_stale_boundary_revision_conflicts,test_unauthorized_account_denied,test_implicit_superuser_permission_denied,test_inactive_actor_denied,test_current_evidence_is_fresh,test_reactivation_invalidates_previous_evidence,test_new_boundary_version_requires_revalidation,test_deactivated_boundary_does_not_remove_location,test_retry_after_boundary_change_returns_original,test_measurement_failure_returns_unknown,test_audit_failure_rolls_back_evidence,test_classification_does_not_verify_location"
+backend/gis/validation_api.py,source/test/configuration,"AST checked; classes: GeographicValidationPermission,GeographicValidationRequestSerializer,GeographicEvidenceSerializer,GeographicValidationResponseSerializer; functions: configured_scope,explicitly_authorized_user,has_explicit_read_permissions,boundary_availability,geographic_validation_snapshot,protected_response,geographic_validation_response"
+backend/gis/validation_contracts.py,source/test/configuration,"AST checked; classes: ApprovalStatus,ActivationIssue,BoundaryApproval,ValidationBasis,StalenessReason; functions: activation_issue,stale_reasons,validate_evidence_consistency"
+backend/gis/validation_services.py,source/test/configuration,"AST checked; classes: ; functions: native_versions,replay_operation,validate_housing_location,validation_stale_reasons"
+backend/gis/views.py,source/test/configuration,AST checked; classes: HousingLocationViewSet; functions:
+backend/households/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/households/apps.py,source/test/configuration,AST checked; classes: HouseholdsConfig; functions:
+backend/households/lifecycle.py,source/test/configuration,"AST checked; classes: HousingLifecycleConflict; functions: require_lifecycle_permissions,record_lifecycle_event,has_current_or_future_occupancy,archive_housing_unit,restore_housing_unit,delete_housing_unit"
+backend/households/management/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/households/management/commands/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/households/management/commands/seed_demo.py,source/test/configuration,"AST checked; classes: Command; functions: demo_id,database_identity,verify_database,checked_create,reject_existing_demo,generate_demo"
+backend/households/map_config.py,source/test/configuration,AST checked; classes: ; functions: map_config
+backend/households/map_views.py,source/test/configuration,"AST checked; classes: MapLocationInput,MapPointOutput,MapHouseholdOutput,MapHouseholdPage; functions: require_map_access,household_map_row,configuration,household_directory,household_detail,household_location,local_tile"
+backend/households/migrations/0001_initial.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/households/migrations/0002_household_address_text_household_purok_sitio_and_more.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/households/migrations/0002_housingunit_house_number.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/households/migrations/0003_family_householdmembership_family_and_more.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/households/migrations/0003_householdmembership_membership_occupancy_type_valid_and_more.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/households/migrations/0004_housingunit_purok_sitio.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/households/migrations/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/households/models.py,source/test/configuration,"AST checked; classes: Household,Family,HousingUnit,EffectivePeriodModel,HouseholdMembership,HousingOccupant,HouseholdOccupancy; functions: generate_household_reference,generate_housing_reference"
+backend/households/serializers.py,source/test/configuration,"AST checked; classes: FamilySerializer,FamilyAssignmentSerializer,HouseholdSerializer,HousingUnitSerializer,EffectivePeriodSerializer,HouseholdMembershipSerializer,HouseholdOccupancySerializer,MembershipAssignmentSerializer,MembershipTransferSerializer,EffectiveDateSerializer,HouseholdMoveSerializer,MembershipTransferResultSerializer,HouseholdMoveResultSerializer; functions: "
+backend/households/services.py,source/test/configuration,"AST checked; classes: HouseholdWorkflowError; functions: reassign_family,_previous_day,assign_resident,end_membership,transfer_resident,move_household"
+backend/households/signals.py,source/test/configuration,AST checked; classes: ; functions: grant_family_role_permissions
+backend/households/test_boundary.py,source/test/configuration,"AST checked; classes: ; functions: test_committed_boundary_is_the_named_original_hdx_feature,test_repeated_barangay_name_in_another_city_is_not_matched,test_stream_parser_handles_multiline_features,test_missing_payahan_never_creates_a_fallback_boundary"
+backend/households/test_families.py,source/test/configuration,"AST checked; classes: ; functions: exercise_family_registry,test_family_registry_history_and_permissions"
+backend/households/test_house_numbers.py,source/test/configuration,"AST checked; classes: ; functions: test_house_number_is_optional_text_not_an_automatic_sequence,test_overlong_number_rejected_and_unnumbered_supported,test_number_update_requires_server_housing_unit_change_permission"
+backend/households/test_lifecycle.py,source/test/configuration,"AST checked; classes: ; functions: actor,client,unit,household,unit_url,lifecycle_event,test_delete_unused_housing_unit,test_delete_requires_permission,test_delete_requires_view_permission,test_delete_blocked_by_historical_occupancy,test_archive_and_restore,test_archive_blocks_current_and_future_occupancy,test_archive_preserves_historical_occupancy,test_lifecycle_requires_change_permission,test_patch_cannot_archive_housing_unit,test_patch_cannot_restore_housing_unit,test_normal_metadata_edit_still_works,test_repeated_archive_does_not_duplicate_audit,test_repeated_restore_does_not_duplicate_audit,test_move_rejects_stale_inactive_destination,test_deleted_property_cannot_be_retrieved"
+backend/households/test_map.py,source/test/configuration,"AST checked; classes: ; functions: request,test_config_defaults_and_satellite_resolution,test_no_bulk_caching_public_osm,test_hybrid_without_key_preserves_street_map,test_hybrid_with_browser_key_becomes_default,test_hybrid_rejects_whitespace_in_credential,test_offline_requires_licence_and_local_source,test_reject_invalid_coordinates,test_location_requires_source_and_expected_revision,test_map_endpoints_deny_without_capabilities,test_unauthenticated_config_is_denied,test_disabled_gis_cannot_claim_save_success,test_house_number_permission_is_independent_of_native_gis_storage,test_property_capture_capability_uses_explicit_gis_and_housing_permissions,test_read_only_staff_cannot_save,test_local_tiles_reject_invalid_paths,test_detail_returns_canonical_row_without_fixture_matching"
+backend/households/test_seed_demo.py,source/test/configuration,"AST checked; classes: ; functions: seed_options,invoke,totals,test_exact_dataset_relationships_revisions_and_audit,test_default_dry_run_rolls_back_everything,test_duplicate_execution_rejected_even_after_label_rename,test_partial_conflicting_namespace_stops_without_changes,test_failure_rolls_back_profiles_relationships_contract_and_audit,test_mismatched_identity_rejected_before_writes,test_operator_opt_in_required,test_unidentified_manifest_rejected,test_configured_connection_must_match_actual_server,test_non_loopback_identity_rejected_even_when_pinned,test_incompatible_base_contract_rolls_back_without_overwrite,test_unknown_or_production_database_rejected_even_when_manifest_matches,test_explicit_authorized_actor_required,test_existing_records_and_base_contract_preserved"
+backend/households/test_workflows.py,source/test/configuration,"AST checked; classes: ; functions: test_transfer_and_move_preserve_non_overlapping_history,test_assignment_rejects_a_second_current_membership"
+backend/households/tests.py,source/test/configuration,"AST checked; classes: ; functions: test_registry_serializers_supply_defaults_for_provisional_columns,test_household_rejects_reverse_dates,test_household_partial_update_checks_existing_establishment,test_household_allows_unknown_establishment_date,test_effective_period_rejects_reverse_dates,test_membership_history_cannot_change_start_or_head,test_membership_can_close_but_cannot_reopen"
+backend/households/views.py,source/test/configuration,"AST checked; classes: RecordedByViewSet,HouseholdViewSet,FamilyViewSet,HousingUnitViewSet,HistoricalPeriodViewSet,HouseholdMembershipViewSet,HouseholdOccupancyViewSet; functions: require_permissions,workflow_error"
+backend/manage.py,source/test/configuration,AST checked; classes: ; functions:
+backend/profiling/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/profiling/apps.py,source/test/configuration,AST checked; classes: ProfilingConfig; functions:
+backend/profiling/base_contract.py,source/test/configuration,AST checked; classes: ; functions: base_resident_contract
+backend/profiling/migrations/0001_initial.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/profiling/migrations/0002_alter_resident_options_resident_archived_at_and_more.py,source/test/configuration,AST checked; classes: Migration; functions: normalize_verification_status
+backend/profiling/migrations/0002_resident_profile_fields.py,source/test/configuration,"AST checked; classes: AddCompatibleLegacyField,Migration; functions: "
+backend/profiling/migrations/0003_preserve_legacy_status_codes.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/profiling/migrations/0003_resident_resident_classification_valid_and_more.py,source/test/configuration,AST checked; classes: Migration; functions:
+backend/profiling/migrations/__init__.py,source/test/configuration,AST checked; classes: ; functions:
+backend/profiling/models.py,source/test/configuration,"AST checked; classes: FormDefinition,FormField,Resident,ResidentRevision; functions: generate_resident_reference"
+backend/profiling/photos.py,source/test/configuration,"AST checked; classes: ResidentPhotoStorage; functions: resident_photo_storage,resident_photo_path,prepare_photo"
+backend/profiling/resident_records.py,source/test/configuration,"AST checked; classes: ; functions: resident_snapshot,save_resident_profile"
+backend/profiling/serializers.py,source/test/configuration,"AST checked; classes: FormFieldSerializer,FormDefinitionSerializer,ResidentClassificationField,ResidentDuplicateCheckSerializer,ResidentDuplicateCandidateSerializer,ResidentDuplicateCheckResponseSerializer,ResidentSerializer; functions: "
+backend/profiling/services.py,source/test/configuration,"AST checked; classes: ProfileValidationError; functions: validate_profile_values,find_resident_duplicate_candidates"
+backend/profiling/test_profile_fields.py,source/test/configuration,"AST checked; classes: ; functions: photo_upload,test_photo_is_canonical_jpeg_without_original_metadata,test_photo_rejects_invalid_and_unsupported_content,test_photo_rejects_size_limit_before_decode,test_generated_fields_are_read_only_and_age_has_no_storage,test_api_rejects_invalid_profile_values,test_custom_values_require_an_explicit_contract,test_legacy_column_adoption_requires_exact_metadata,test_fresh_schema_adds_legacy_columns_normally,test_readable_classification_uses_existing_database_codes"
+backend/profiling/tests.py,source/test/configuration,"AST checked; classes: ; functions: test_required_choice_accepts_only_defined_options,test_unknown_extension_key_is_rejected,test_invalid_typed_values_are_rejected,test_choice_field_requires_options,test_age_is_derived_for_an_explicit_effective_date"
+backend/profiling/views.py,source/test/configuration,"AST checked; classes: FormDefinitionViewSet,ResidentViewSet; functions: "
+backend/pyproject.toml,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+backend/sec01_acceptance.sh,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+docs/AGE_GROUPS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Age groups and birthdate controls"
+docs/ANDROID_ACCEPTANCE.md,documentation,"Read/indexed headings, decisions and acceptance statements; Android phone acceptance record; Mobile access check (2026-12-05)"
+docs/ARCHITECTURE.md,documentation,"Read/indexed headings, decisions and acceptance statements; GIS frontend simplification (2026-12-08); Preliminary Architecture Proposal; 1. Context and constraints"
+docs/AUDIT_FRONTEND_HANDOFF.md,documentation,"Read/indexed headings, decisions and acceptance statements; Audit frontend continuation — 2026-12-10; Checks; Scope"
+docs/BASE04_LIFECYCLE_RELIABILITY.md,documentation,"Read/indexed headings, decisions and acceptance statements; BASE-04.1 development lifecycle reliability; Cause and behavior; Usage"
+docs/BASE04_RECOVERY.md,documentation,"Read/indexed headings, decisions and acceptance statements; BASE-04 development recovery and integration acceptance; Confirmed causes; Changes and preservation"
+docs/BASE06_SYSTEM_AUDIT.md,documentation,"Read/indexed headings, decisions and acceptance statements; BIMS comprehensive development audit — BASE-06; Executive assessment; Authority and requirement interpretation"
+docs/BASE06_UI_WORKFLOW_AUDIT.md,documentation,"Read/indexed headings, decisions and acceptance statements; BASE-06 interface and workflow audit"
+docs/CONSOLIDATION_REPORT.md,documentation,"Read/indexed headings, decisions and acceptance statements; Consolidated implementation report — 2026-12-10; Source of truth and reconciliation; Implemented modules and limits"
+docs/COUNCIL_PRESENTATION.md,documentation,"Read/indexed headings, decisions and acceptance statements; Council presentation guide; Suggested walkthrough; Actual implementation status"
+docs/DATA_CAPTURE_WORKSHOP.md,documentation,"Read/indexed headings, decisions and acceptance statements; Field-capture and workflow workshop; 1. Capture proposed fields, not just column names; 2. Walk through the intended website flow"
+docs/DECISIONS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Offline remediation integration preparation (2026-12-11); Offline diagnosis maintenance (2026-12-10); Accelerated frontend continuation (2026-12-09)"
+docs/DEMO_READINESS_2026-12-09.md,documentation,"Read/indexed headings, decisions and acceptance statements; Private demonstration verification — 2026-12-09; Runtime findings; Fix and validation"
+docs/DEPLOYMENT_PREFLIGHT.md,documentation,"Read/indexed headings, decisions and acceptance statements; Private HTTPS LAN deployment preflight; 2026-12-09 - Synthetic recovery acceptance; Native spatial recovery acceptance (2026-12-09)"
+docs/DEVELOPMENT_COMPLETION_ROADMAP.md,documentation,"Read/indexed headings, decisions and acceptance statements; BIMS development completion roadmap — BASE-06; M0 — Confirm rules and preserve the accepted baseline; M1 — Close registry integrity gaps before expanding domains"
+docs/DEVELOPMENT_WORKFLOW.md,documentation,"Read/indexed headings, decisions and acceptance statements; One primary development workflow; Windows editor import analysis; Frontend terminal"
+docs/ERD.md,documentation,"Read/indexed headings, decisions and acceptance statements; Preliminary Logical ERD; 1. Relationship overview; 2. Core entities and intended constraints"
+docs/FAMILY_REGISTRY.md,documentation,"Read/indexed headings, decisions and acceptance statements; Persistent household and family registry; Executed validation (2026-11-29)"
+docs/FOUNDATION_PROGRESS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Foundation progress; Pre-capture profiling and GIS-ready foundation; Explicit session schema and backend revalidation"
+docs/FRONTEND.md,documentation,"Read/indexed headings, decisions and acceptance statements; Staff frontend review; Requested profiling capture additions (synthetic preview); Backend-persisted field planner"
+docs/FRONTEND_CHANGELOG.md,documentation,"Read/indexed headings, decisions and acceptance statements; Frontend implementation handoff — 2026-11-15; Follow-up: profiling workflow regression fixes; Follow-up: backend adapter preparation"
+docs/FRONTEND_DEADLINE_HANDOFF.md,documentation,"Read/indexed headings, decisions and acceptance statements; Frontend demonstration handoff — 2026-12-09; Completed behavior; Executed validation"
+docs/GIS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Current frontend basemap policy (2026-12-08); Payahan household map; Records and navigation"
+docs/GIS_BOUNDARY_STATUS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Protected boundary availability — consolidation checkpoint"
+docs/GIS_CLASSIFICATION_POLICY.md,documentation,"Read/indexed headings, decisions and acceptance statements; Geographic classification policy checkpoint; Validation commands"
+docs/GIS_CONFLICT_REVIEW.md,documentation,"Read/indexed headings, decisions and acceptance statements; Online house-location conflict review"
+docs/GIS_FINAL_ACCEPTANCE_2026-12-11.md,documentation,"Read/indexed headings, decisions and acceptance statements; GIS Functional Acceptance; Scope; Delivered functionality"
+docs/GIS_INTERFACE_FINALIZATION.md,documentation,"Read/indexed headings, decisions and acceptance statements; GIS interface finalization — 2026-12-08; Result; Validation and artifacts"
+docs/GIS_NATIVE_ACCEPTANCE.md,documentation,"Read/indexed headings, decisions and acceptance statements; Native GIS acceptance; Environment; Validation results"
+docs/GIS_NATIVE_ENVIRONMENT.md,documentation,"Read/indexed headings, decisions and acceptance statements; Native GIS environment inspection and approval gates; Environment and provenance findings; DLL conflicts and unresolved dependency closure"
+docs/GIS_NATIVE_STARTUP.md,documentation,"Read/indexed headings, decisions and acceptance statements; Native GIS Application Startup Validation; 1. Objective; 2. Development environment"
+docs/GIS_OPERATION_ID.md,documentation,"Read/indexed headings, decisions and acceptance statements; Idempotent direct housing-location writes"
+docs/GIS_PERSISTENCE_DESIGN.md,documentation,"Read/indexed headings, decisions and acceptance statements; Boundary persistence and evidence: concrete review design; Inspected conventions and implemented scope; Proposed model fields"
+docs/GIS_PHASE4.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 4: property explorer and GIS summaries; Staff behavior; Existing protected data contracts"
+docs/GIS_PHASE5.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 5 current location API increment"
+docs/GIS_PHASE5_DIRECT_LOCATION.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 5 direct location integrity increment"
+docs/GIS_PHASE5_SUMMARY.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 5 property location summary API"
+docs/GIS_PHASE5_SUMMARY_UI.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 5 database coverage display"
+docs/GIS_PHASE5_VERIFICATION.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 5 verification consistency increment"
+docs/GIS_PHASE5_VERSION.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 5 expected location revision contract"
+docs/GIS_PHASE6_HISTORY.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 6 property location history"
+docs/GIS_PHASE6_NAVIGATION.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 6 registry and map navigation"
+docs/GIS_PHASE6_PROPERTY_CAPTURE.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 6 physical-property location entry"
+docs/GIS_SCHEMA_SOURCE_CHECKPOINT.md,documentation,"Read/indexed headings, decisions and acceptance statements; Additive GIS schema source checkpoint; Implemented source; PostgreSQL semantics and limits"
+docs/GIS_VALIDATION_PROPOSAL.md,documentation,"Read/indexed headings, decisions and acceptance statements; Geographic validation audit and proposal; Repository findings; Native runtime findings and proposed operations"
+docs/GIS_WORKSPACE_REDESIGN.md,documentation,"Read/indexed headings, decisions and acceptance statements; GIS workspace redesign (2026-12-08); Executed validation"
+docs/HEALTH_ACCESS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Explicit health access; Barangay Payahan account roles (2026-11-21); Legacy command compatibility"
+docs/HEALTH_ASSESSMENTS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Health assessments increment"
+docs/HOUSEHOLD_UI.md,documentation,"Read/indexed headings, decisions and acceptance statements; Household families and members — 2026-11-19; Add a second family; Water source"
+docs/HOUSING_EDITOR_HANDOFF.md,documentation,"Read/indexed headings, decisions and acceptance statements; Housing metadata editor — 2026-12-10; Verification commands; Scope and remaining acceptance"
+docs/IMPLEMENTATION_PLAN.md,documentation,"Read/indexed headings, decisions and acceptance statements; Practical Phased Implementation Plan; Gate 0 — Approve the baseline; Phase 1 — Project foundation"
+docs/IMPLEMENTATION_STATUS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Current frontend implementation handoff (2026-12-09); Windows editor diagnostics maintenance — 2026-12-11; Offline remediation PR preparation — 2026-12-11"
+docs/IOS_ACCEPTANCE.md,documentation,"Read/indexed headings, decisions and acceptance statements; iPhone acceptance record"
+docs/LOCAL_DEVELOPMENT.md,documentation,"Read/indexed headings, decisions and acceptance statements; Local development; Frontend; Backend"
+docs/MOBILE_FIELD_WORKSPACE.md,documentation,"Read/indexed headings, decisions and acceptance statements; Dedicated BIMS mobile field workspace; Behavior and navigation; Security and PWA"
+docs/NATIVE_BACKEND_REGRESSION_2026-12-10.md,documentation,"Read/indexed headings, decisions and acceptance statements; Native backend regression — 2026-12-10; Under Debian WSL, after copying committed source and fixture"
+docs/OFFLINE_DIAGNOSIS_2026-12-10.md,documentation,"Read/indexed headings, decisions and acceptance statements; Offline geotagging diagnosis and remediation — 2026-12-10; Findings and corrections; Security and storage assessment"
+docs/OFFLINE_GIS_PHASE1.md,documentation,"Read/indexed headings, decisions and acceptance statements; Offline-first PWA/GIS upgrade: Phase 1 inspection and plan; Inspected baseline and reusable functionality; Phase sequence and anticipated file changes"
+docs/OFFLINE_RECORDS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Encrypted offline registry copy and house-location queue"
+docs/PROFILING_API_CONTRACT.md,documentation,"Read/indexed headings, decisions and acceptance statements; Profiling API integration contract; Frontend adapter prepared"
+docs/PROFILING_WORKFLOW.md,documentation,"Read/indexed headings, decisions and acceptance statements; Current profiling workflow; Navigation and reference; Resident workflow"
+docs/PWA_FOUNDATION.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 2: installable shell and boundary contract; Install and run locally; Cache and authentication boundary"
+docs/REQUIREMENTS_COMPLETION_MATRIX.md,documentation,"Read/indexed headings, decisions and acceptance statements; BASE-06 requirements completion matrix"
+docs/REQUIREMENTS_TRACEABILITY.md,documentation,"Read/indexed headings, decisions and acceptance statements; GIS interface finalization trace (2026-12-08); 2026-12-11 Windows editor diagnostics; 2026-12-11 offline remediation integration preparation"
+docs/RESIDENT_PROFILING.md,documentation,"Read/indexed headings, decisions and acceptance statements; Resident profiling fields"
+docs/RESPONSIVE_PHASE3.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 3: responsive staff interface; Behavior and files; Executed validation"
+docs/REVIEW_GUIDE.md,documentation,"Read/indexed headings, decisions and acceptance statements; Reviewing changes; Useful Git commands; Commit format"
+docs/RISKS_AND_ASSUMPTIONS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Initial Risks and Assumptions; Risk register; Assumptions to validate"
+docs/RUNNING.md,documentation,"Read/indexed headings, decisions and acceptance statements; BASE-04 recovered development baseline (2026-12-13); Consolidated development workflow (2026-12-10); Current GIS and field interface (2026-12-08)"
+docs/SRS.md,documentation,"Read/indexed headings, decisions and acceptance statements; Software Requirements Specification (Phase 1 Draft); 1. Purpose; 2. Stakeholders"
+docs/SYNTHETIC_DEMO_DATA.md,documentation,"Read/indexed headings, decisions and acceptance statements; Synthetic demonstration generator; Domain behavior and safety; Native WSL commands — prepared, not executed against the demo"
+docs/UI_REFRESH.md,documentation,"Read/indexed headings, decisions and acceptance statements; Staff interface refresh — 2026-11-19; Validation and limits"
+docs/VALIDATION_2026-11-29.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 1 validation and working-tree handoff; Reviewed changes; Executed checks"
+docs/VALIDATION_PHASE2.md,documentation,"Read/indexed headings, decisions and acceptance statements; Phase 2 validation handoff — 2026-11-29; Changes; Executed checks"
+frontend/build/pwa.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/package-lock.json,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/package.json,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/public/manifest.webmanifest,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/public/maps/hazards/manifest.json,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/App.access.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/App.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/HealthWorkspace.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/Workspace.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/api.lifecycle.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/api.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/api.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/AppErrorBoundary.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/AppErrorBoundary.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/BarangayLogo.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/ModuleReadiness.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/RecordPage.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/RecordPage.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/StaffNavigation.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/StaffNavigation.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/components/staff-navigation.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/demo/catalog.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/demo/store.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/demo/store.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/audit/ActivityLog.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/audit/ActivityLog.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/audit/api.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/audit/audit.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/audit/recordLink.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/field/FieldWorkspace.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/field/FieldWorkspace.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/field/LocationSync.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/field/MobileFieldWorkspace.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/field/MobileFieldWorkspace.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/field/mobile-field.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/forms/PrintableForms.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/forms/PrintableForms.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/forms/printable-forms.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/Directions.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/Directions.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/GeographicMap.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/GeographicMap.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/GeographicValidationPanel.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/GeographicValidationPanel.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/GeographicValidationStatus.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/GeographicValidationStatus.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HazardLayers.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HazardLayers.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseNumberEditor.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseNumberEditor.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseholdAssignments.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseholdAssignments.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseholdAssignments.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseholdCreate.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/HouseholdLocation.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/PropertyExplorer.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/PropertyExplorer.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/PropertyLocationHistory.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/PropertyLocationHistory.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/PropertyRelations.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/PropertyRelations.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/api.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/api.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/boundary.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/boundary.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/boundaryStatus.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/dashboard.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/geographic-validation.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/geographicValidationApi.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/gis.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/hazardFixtures.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/hazards.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/hazards.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/navigation.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/properties.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/properties.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/properties.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/propertyLayer.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/gis/propertyLayer.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/HousingDetailsEditor.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/HousingDetailsEditor.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/HousingLifecycleControls.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/HousingRegistry.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/HousingRegistry.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/housing-editor.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/housing-lifecycle.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/housing/types.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/FamilyRegistry.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/FamilyRegistry.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/ProfileDialog.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/ProfileDialog.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/Profiling.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/RegistryIntegration.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/ageGroups.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/ageGroups.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/api.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/api.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/buildingUses.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/categoryFilter.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/categoryFilter.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/BirthdateInput.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/BirthdateInput.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/HouseholdMembers.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/ProfileActions.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/ProfileFeedback.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/ProfilePageHeader.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/ResidentProfileDetails.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/ResidentProfileDetails.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/ResidentProfileLayout.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/components/presentation.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/fixtures.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/fixtures.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/household.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/householdApi.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/model.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/model.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/personProfile.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/profiling.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentApi.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentApi.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentDates.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentDates.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentDetails.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentFields.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentForm.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/features/profiling/residentForm.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/main.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/Dashboard.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/Dashboard.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/MapPage.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/Reports.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/Reports.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/WorkspaceSettings.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/WorkspaceSettings.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pages/dashboard.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/planner/DefinitionEditor.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/planner/FieldPlanner.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/planner/FieldPlanner.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/planner/FieldPreview.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/planner/api.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/planner/planner.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineCaptureMap.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineCaptureMap.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineCaptureMapFailure.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineGeographicIntegration.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineGeographicMap.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineGeographicMap.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineLocationIntegration.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineLocationPreview.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineLocationPreview.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflinePreparation.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineQueueSecurity.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineRecords.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/OfflineRecords.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/PwaStatus.test.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/PwaStatus.tsx,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/connection.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/connection.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/lifecycle.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/lifecycle.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationBatchSync.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationBatchSync.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationCommand.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationCommand.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationConflictGuard.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationRetry.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/locationRetry.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/mobileAccess.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/mobileAccess.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/offline-geographic-map.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/offlineRevisions.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/offlineRevisions.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/offlineVault.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/offlineVault.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/offlineVaultPersistence.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/pwa.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/register.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/register.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/service-worker.test.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/pwa/useFieldLocationDraft.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/styles.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/styles/ash-pencil.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/styles/professional.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/styles/responsive.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/styles/workspace.css,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/src/vite-env.d.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/tsconfig.json,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+frontend/vite.config.ts,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+infra/Caddyfile.demo.example,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+infra/Caddyfile.example,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/bims-dev.ps1,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/check_backup_recovery.py,source/test/configuration,"AST checked; classes: ; functions: checksum,verify_checksum,isolated_environment,main"
+scripts/check_family_api.py,source/test/configuration,AST checked; classes: ; functions:
+scripts/check_house_number.py,source/test/configuration,AST checked; classes: ; functions: main
+scripts/check_lan_readiness.py,source/test/configuration,AST checked; classes: ; functions: configuration_errors
+scripts/check_media_recovery.py,source/test/configuration,"AST checked; classes: ; functions: checksum,inventory,restore_archive,main"
+scripts/check_migration_history.py,source/test/configuration,AST checked; classes: ; functions: main
+scripts/check_resident_api.py,source/test/configuration,AST checked; classes: ; functions: main
+scripts/check_resident_profiles.py,source/test/configuration,AST checked; classes: ; functions: main
+scripts/check_staff_roles.py,source/test/configuration,AST checked; classes: ; functions: main
+scripts/dev.py,source/test/configuration,AST checked; classes: ; functions: load_environment
+scripts/embedded_runner.py,source/test/configuration,AST checked; classes: ; functions:
+scripts/extract_payahan.py,source/test/configuration,"AST checked; classes: ; functions: features_from_stream,extract,is_payahan"
+scripts/gis-network.sh,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/gis_acceptance_plan.py,source/test/configuration,"AST checked; classes: ; functions: acceptance_plan,main"
+scripts/inspect_gis_archive.py,source/test/configuration,"AST checked; classes: ; functions: pe_metadata,member_path,inspect_archive,main"
+scripts/native_backend.py,source/test/configuration,AST checked; classes: ; functions: main
+scripts/native_dev_service.py,source/test/configuration,"AST checked; classes: LifecycleBusy; functions: lifecycle_lock,listener,main"
+scripts/run-native-acceptance.sh,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/setup_existing.py,source/test/configuration,"AST checked; classes: ; functions: validate_name,provision,main"
+scripts/setup_local.py,source/test/configuration,AST checked; classes: ; functions: run
+scripts/start-gis-dev.sh,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/start-gis-frontend.sh,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/start-gis-https.sh,source/test/configuration,Read and indexed; source findings traced in BASE06_SYSTEM_AUDIT.md.
+scripts/test_backend.py,source/test/configuration,AST checked; classes: ; functions:
+scripts/test_backend_isolated.py,source/test/configuration,"AST checked; classes: ; functions: run_tool,free_loopback_port,main"
+scripts/test_backend_native.py,source/test/configuration,"AST checked; classes: ; functions: run_tool,free_loopback_port,main"
+scripts/test_dev_lifecycle.py,source/test/configuration,"AST checked; classes: ProcessTests,WindowsWorkflowTests,NativeLifecycleTests; functions: wait_for"
+scripts/test_gis_preflight.py,source/test/configuration,"AST checked; classes: ; functions: synthetic_pe,test_pe_import_and_declared_version_without_loading,test_malformed_pe_is_rejected,test_import_rva_outside_file_is_rejected,test_certificate_table_is_not_signature_verification,test_unsafe_archive_paths_rejected,test_archive_inspection_does_not_extract_even_on_invalid_input,test_plan_covers_every_stage_and_creates_no_runtime,test_plan_rejects_nonisolated_target"
+scripts/test_lan_readiness.py,source/test/configuration,"AST checked; classes: ; functions: valid_values,test_trusted_private_https_configuration_passes_static_checks,test_development_defaults_and_placeholders_fail_without_leaking_values,test_malformed_origin_is_reported_without_crashing,test_proxy_header_trust_is_opt_in_and_invalid_values_fail,test_public_loopback_and_nonaddress_ingress_bind_are_rejected,test_missing_ingress_files_and_mismatched_host_fail_without_paths_in_output,test_private_key_and_private_media_cannot_be_under_public_roots,test_relative_private_media_path_is_rejected"
+scripts/test_native_backend.py,source/test/configuration,AST checked; classes: NativeStartupGuards; functions:
+scripts/test_setup_existing.py,source/test/configuration,AST checked; classes: ProvisioningTests; functions:
