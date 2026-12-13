@@ -28,4 +28,3 @@ RUN python -c "from pathlib import Path; assert b'\r' not in Path('/app/deploy/e
 RUN chmod 755 /app/deploy/entrypoint.sh && mkdir -p /data/private-media \
     && chown bims:bims /data/private-media
 ENTRYPOINT ["/app/deploy/entrypoint.sh"]
-
