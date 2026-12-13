@@ -25,20 +25,11 @@ function command(
   };
 }
 
-const first = command(
-  "11111111-1111-4111-8111-111111111111",
-  "house-a",
-);
+const first = command("11111111-1111-4111-8111-111111111111", "house-a");
 
-const dependent = command(
-  "22222222-2222-4222-8222-222222222222",
-  "house-a",
-);
+const dependent = command("22222222-2222-4222-8222-222222222222", "house-a");
 
-const independent = command(
-  "33333333-3333-4333-8333-333333333333",
-  "house-b",
-);
+const independent = command("33333333-3333-4333-8333-333333333333", "house-b");
 
 function snapshot(): OfflineSnapshot {
   return {
@@ -51,21 +42,19 @@ function snapshot(): OfflineSnapshot {
 
 describe("persistent location conflict guard", () => {
   it("identifies the affected property", () => {
-    expect([...conflictedPropertyIds(snapshot())]).toEqual([
-      "house-a",
-    ]);
+    expect([...conflictedPropertyIds(snapshot())]).toEqual(["house-a"]);
   });
 
   it("blocks the conflicted operation", () => {
-    expect(() =>
-      assertLocationUploadAllowed(snapshot(), first),
-    ).toThrow(/unresolved revision conflict/i);
+    expect(() => assertLocationUploadAllowed(snapshot(), first)).toThrow(
+      /unresolved revision conflict/i,
+    );
   });
 
   it("blocks dependent operations for the same property", () => {
-    expect(() =>
-      assertLocationUploadAllowed(snapshot(), dependent),
-    ).toThrow(/unresolved revision conflict/i);
+    expect(() => assertLocationUploadAllowed(snapshot(), dependent)).toThrow(
+      /unresolved revision conflict/i,
+    );
   });
 
   it("permits an unrelated property", () => {
@@ -80,9 +69,9 @@ describe("persistent location conflict guard", () => {
       coordinates: [1, 1],
     };
 
-    expect(() =>
-      assertLocationUploadAllowed(snapshot(), changed),
-    ).toThrow(/queued location changed/i);
+    expect(() => assertLocationUploadAllowed(snapshot(), changed)).toThrow(
+      /queued location changed/i,
+    );
   });
 
   it("rejects operations removed from the queue", () => {
@@ -90,9 +79,9 @@ describe("persistent location conflict guard", () => {
 
     current.queuedLocations = [first, dependent];
 
-    expect(() =>
-      assertLocationUploadAllowed(current, independent),
-    ).toThrow(/queued location changed/i);
+    expect(() => assertLocationUploadAllowed(current, independent)).toThrow(
+      /queued location changed/i,
+    );
   });
 
   it("supports older snapshots without conflict metadata", () => {
@@ -102,19 +91,15 @@ describe("persistent location conflict guard", () => {
 
     expect(conflictedPropertyIds(current).size).toBe(0);
 
-    expect(() =>
-      assertLocationUploadAllowed(current, first),
-    ).not.toThrow();
+    expect(() => assertLocationUploadAllowed(current, first)).not.toThrow();
   });
 
   it("retains blocking after snapshot serialization", () => {
-    const restored: OfflineSnapshot = JSON.parse(
-      JSON.stringify(snapshot()),
-    );
+    const restored: OfflineSnapshot = JSON.parse(JSON.stringify(snapshot()));
 
-    expect(() =>
-      assertLocationUploadAllowed(restored, dependent),
-    ).toThrow(/unresolved revision conflict/i);
+    expect(() => assertLocationUploadAllowed(restored, dependent)).toThrow(
+      /unresolved revision conflict/i,
+    );
 
     expect(() =>
       assertLocationUploadAllowed(restored, independent),

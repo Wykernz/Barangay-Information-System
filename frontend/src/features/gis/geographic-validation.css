@@ -211,3 +211,119 @@
     width: 100%;
   }
 }
+
+/* GIS UI-09B.1: semantic validation states */
+
+.gv-panel {
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202124;
+}
+
+.gv-eyebrow {
+  color: #41454b;
+}
+
+.gv-server-label {
+  background: #f5f5f3;
+  color: #41454b;
+}
+
+.gv-status {
+  --gv-accent: #41454b;
+  --gv-background: #f5f5f3;
+
+  padding: 12px;
+  border: 1px solid #e4e5e7;
+  border-radius: 5px;
+}
+
+.gv-status-inside {
+  --gv-accent: #356345;
+  --gv-background: #edf4ef;
+}
+
+.gv-status-outside {
+  --gv-accent: #a33b36;
+  --gv-background: #fff3f1;
+}
+
+.gv-status-uncertain,
+.gv-status-stale,
+.gv-status-pending {
+  --gv-accent: #795519;
+  --gv-background: #f8f3e7;
+}
+
+.gv-status p {
+  color: #41454b;
+  font-size: 13px;
+}
+
+.gv-notice {
+  background: #f5f5f3;
+  color: #41454b;
+  border: 1px solid #e4e5e7;
+}
+
+.gv-restricted {
+  background: #f5f5f3;
+  color: #41454b;
+  border-left: 3px solid #73777f;
+}
+
+.gv-error {
+  background: #fff3f1;
+  color: #a33b36;
+  border: 1px solid #e4c1bd;
+}
+
+.gv-evidence dt,
+.gv-technical summary,
+.gv-disclaimer {
+  color: #41454b;
+}
+
+.gv-evidence dd {
+  color: #202124;
+}
+
+.gv-panel .gv-actions button {
+  min-height: 44px;
+  border-radius: 5px;
+  white-space: normal;
+}
+
+.gv-panel .gv-actions button:not(:disabled):not(.secondary) {
+  background: #202124;
+  color: #ffffff;
+  border: 1px solid #202124;
+}
+
+.gv-panel .gv-actions button.secondary:not(:disabled) {
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #c8cace;
+}
+
+.gv-panel .gv-actions button:disabled {
+  background: #e4e5e7;
+  color: #55585e;
+  border: 1px solid #d4d5d7;
+  opacity: 1;
+}
+
+.gv-panel :focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .gv-panel {
+    padding: 12px;
+    gap: 10px;
+  }
+}

@@ -27,10 +27,7 @@ export class BatchSyncInterrupted extends Error {
   readonly result: BatchSyncResult;
   readonly originalError: unknown;
 
-  constructor(
-    result: BatchSyncResult,
-    originalError: unknown,
-  ) {
+  constructor(result: BatchSyncResult, originalError: unknown) {
     super(
       originalError instanceof Error
         ? originalError.message
@@ -43,23 +40,19 @@ export class BatchSyncInterrupted extends Error {
   }
 }
 
-export async function synchronizeLocationBatch<
-  T extends QueuedOperation,
->(
+export async function synchronizeLocationBatch<T extends QueuedOperation>(
   options: BatchSyncOptions<T>,
 ): Promise<BatchSyncResult> {
   const selected = new Set(options.selectedIds);
 
-  const operations = options.operations.filter(
-    (operation) => selected.has(operation.operation_id),
+  const operations = options.operations.filter((operation) =>
+    selected.has(operation.operation_id),
   );
 
   const uploaded = new Set<string>();
   const conflicts = new Set<string>();
   const blocked = new Set<string>();
-  const blockedProperties = new Set<string>(
-    options.blockedPropertyIds ?? [],
-  );
+  const blockedProperties = new Set<string>(options.blockedPropertyIds ?? []);
 
   function result(stopped = false): BatchSyncResult {
     return {
@@ -67,9 +60,7 @@ export async function synchronizeLocationBatch<
       conflicts: [...conflicts],
       blocked: [...blocked],
       remaining: operations
-        .filter(
-          (operation) => !uploaded.has(operation.operation_id),
-        )
+        .filter((operation) => !uploaded.has(operation.operation_id))
         .map((operation) => operation.operation_id),
       stopped,
     };
@@ -90,9 +81,7 @@ export async function synchronizeLocationBatch<
       uniqueIds.size !== options.operations.length ||
       operations.length !== selected.size
     ) {
-      throw new Error(
-        "The encrypted queue changed. Review the queue again.",
-      );
+      throw new Error("The encrypted queue changed. Review the queue again.");
     }
 
     for (const operation of operations) {
@@ -141,9 +130,6 @@ export async function synchronizeLocationBatch<
 
     return result();
   } catch (error) {
-    throw new BatchSyncInterrupted(
-      result(true),
-      error,
-    );
+    throw new BatchSyncInterrupted(result(true), error);
   }
 }

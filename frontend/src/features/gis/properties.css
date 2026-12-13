@@ -610,3 +610,375 @@
   min-height: 44px;
   font-weight: 600;
 }
+
+/* GIS UI-01: Ash & Pencil */
+
+.property-explorer {
+  --gis-pencil: #202124;
+  --gis-graphite: #41454b;
+  --gis-ash: #73777f;
+  --gis-silver: #e4e5e7;
+  --gis-paper: #f5f5f3;
+  --gis-white: #ffffff;
+  color: var(--gis-pencil);
+  min-width: 0;
+}
+
+.property-explorer .gis-command-header h1 {
+  color: var(--gis-pencil);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.property-explorer .gis-action-link {
+  background: var(--gis-pencil);
+  color: white;
+  border-radius: 5px;
+}
+
+.property-explorer > .property-metrics,
+.property-explorer .gis-working-grid,
+.property-explorer .gis-supporting-reports {
+  border-color: var(--gis-silver);
+  border-radius: 5px;
+}
+
+.property-explorer > .property-metrics > div {
+  background: white;
+  border-color: var(--gis-silver);
+  padding: 10px 14px;
+}
+
+.property-explorer > .property-metrics strong {
+  color: var(--gis-pencil);
+  font-size: 21px;
+}
+
+.property-explorer .property-filters {
+  background: var(--gis-paper);
+  border-color: var(--gis-silver);
+  font-size: 12px;
+}
+
+.property-explorer .property-filters input,
+.property-explorer .property-filters select,
+.property-explorer .property-location-editor input {
+  min-height: 40px;
+  border-color: #c9cbce;
+  border-radius: 5px;
+  font-size: 14px;
+  color: var(--gis-pencil);
+  background: white;
+}
+
+.property-explorer .property-map-workspace {
+  background: var(--gis-paper);
+}
+
+.property-explorer .property-map-toolbar {
+  background: white;
+  border-color: var(--gis-silver);
+}
+
+.property-explorer .property-map-toolbar button {
+  min-height: 36px;
+  background: white;
+  color: var(--gis-pencil);
+  border: 1px solid #c9cbce;
+  border-radius: 4px;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.property-explorer .property-directory-layout > .panel {
+  background: white;
+  border-color: var(--gis-silver);
+  min-width: 0;
+}
+
+.property-explorer .property-directory-layout p,
+.property-explorer .property-directory-layout li {
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.property-explorer .property-directory li button {
+  background: white;
+  color: var(--gis-pencil);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  min-height: 44px;
+  text-align: left;
+  box-shadow: none;
+}
+
+.property-explorer .property-directory li button:hover {
+  background: var(--gis-paper);
+}
+
+.property-explorer .property-directory li button[aria-pressed="true"] {
+  background: var(--gis-paper);
+  border-color: var(--gis-silver);
+  box-shadow: inset 3px 0 var(--gis-pencil);
+}
+
+.property-explorer .property-location-editor button {
+  min-height: 42px;
+  border-radius: 5px;
+}
+
+.property-explorer
+  .property-location-editor
+  button:not(.secondary):not(:disabled) {
+  background: var(--gis-pencil);
+  color: white;
+}
+
+.property-explorer .property-location-editor button.secondary {
+  background: white;
+  color: var(--gis-pencil);
+  border: 1px solid #c9cbce;
+}
+
+.property-explorer .gis-property-link,
+.property-explorer .gis-supporting-reports > summary {
+  color: var(--gis-pencil);
+}
+
+.property-explorer .map-boundary-note {
+  color: var(--gis-graphite);
+  font-size: 11px;
+}
+
+.property-explorer :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--gis-pencil);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1101px) {
+  .property-explorer .gis-working-grid {
+    grid-template-columns:
+      minmax(180px, 0.85fr)
+      minmax(0, 2.6fr)
+      minmax(235px, 1.05fr);
+  }
+
+  .property-explorer .gis-working-grid .geographic-map {
+    height: 58dvh;
+    min-height: 450px;
+  }
+
+  .property-explorer .property-directory-layout > .panel {
+    max-height: 780px;
+  }
+}
+
+@media (max-width: 760px) {
+  .property-explorer .property-map-toolbar button,
+  .property-explorer .property-location-editor button {
+    min-height: 44px;
+  }
+
+  .property-explorer .property-filters input,
+  .property-explorer .property-filters select,
+  .property-explorer .property-location-editor input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* GIS UI-02: compact map workspace */
+
+.property-explorer .gis-command-header {
+  padding: 12px 16px;
+  margin-bottom: 8px;
+}
+
+.property-explorer .gis-command-header .eyebrow {
+  color: #41454b;
+}
+
+.property-explorer > .property-metrics {
+  margin-bottom: 8px;
+}
+
+.property-explorer > .property-metrics > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 12px;
+}
+
+.property-explorer > .property-metrics strong {
+  font-size: 18px;
+}
+
+.property-explorer .gis-availability {
+  margin: 8px 0;
+  padding: 8px 12px;
+}
+
+.property-explorer .gis-working-grid .property-filters {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.gis-extra-filters > summary {
+  cursor: pointer;
+  color: #41454b;
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+.gis-extra-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.property-explorer .property-map-toolbar {
+  padding: 8px;
+  gap: 6px;
+}
+
+.property-explorer .property-map-toolbar label:has(select) {
+  flex-basis: auto;
+  flex: 1 1 220px;
+}
+
+.property-explorer .property-map-toolbar select {
+  min-height: 36px;
+}
+
+.property-explorer .property-directory-layout .eyebrow {
+  color: #41454b;
+}
+
+.property-explorer .property-directory-layout h2 {
+  color: #202124;
+}
+
+@media (min-width: 761px) {
+  .property-explorer:not(.has-selection):not(.has-requested-selection):not(
+      .has-marker-group
+    )
+    .gis-working-grid {
+    grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr);
+  }
+
+  .property-explorer:not(.has-selection):not(.has-requested-selection):not(
+      .has-marker-group
+    )
+    .property-directory-layout
+    > .panel:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .gis-extra-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .property-explorer .gis-working-grid .property-filters {
+    order: -1;
+  }
+}
+
+/* GIS UI-03: guided location capture */
+
+.property-explorer .gis-capture-step {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid #e4e5e7;
+}
+
+.property-explorer .gis-capture-step h3 {
+  margin: 0;
+  color: #202124;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.property-explorer .gis-capture-step p {
+  margin: 0;
+  color: #41454b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.property-explorer .gis-capture-hint {
+  padding: 10px;
+  background: #f5f5f3;
+  border-left: 2px solid #73777f;
+}
+
+.property-explorer .gis-coordinate-entry,
+.property-explorer .gis-offline-save {
+  display: grid;
+  padding: 10px;
+  border: 1px solid #e4e5e7;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.property-explorer .gis-coordinate-entry summary,
+.property-explorer .gis-offline-save summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #202124;
+  padding: 6px 0;
+}
+
+.property-explorer .gis-coordinate-entry label,
+.property-explorer .gis-offline-save label {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.property-explorer .gis-capture-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.property-explorer .gis-capture-step button {
+  width: 100%;
+  min-height: 40px;
+  white-space: normal;
+}
+
+.property-explorer .gis-capture-step input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.property-explorer .gis-capture-step button:not(.secondary):not(:disabled) {
+  background: #202124;
+  border-color: #202124;
+  color: #ffffff;
+}
+
+.property-explorer .gis-capture-step button:disabled {
+  background: #e4e5e7;
+  color: #55585e;
+  border-color: #d4d5d7;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+@media (min-width: 1101px) {
+  .property-explorer.has-selection .gis-working-grid {
+    grid-template-columns:
+      minmax(175px, 0.75fr)
+      minmax(0, 2.4fr)
+      minmax(310px, 1.25fr);
+  }
+}

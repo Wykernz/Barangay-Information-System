@@ -1,5 +1,21 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Windows editor diagnostics maintenance — 2026-12-11
+
+Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
+points**. Added workspace-relative Pylance source paths for backend apps and
+existing optional `.tools/python-packages`; fixed three bare reference URLs in
+`FOUNDATION_PROGRESS.md`. No dependency install, diagnostic suppression, runtime,
+backend source, database or service change. Windows editing and Debian native
+execution remain separate as documented in `DEVELOPMENT_WORKFLOW.md`.
+
+Executed source-resolution checks for all 16 reported dependency imports using
+the configured search paths: passed. `urls.py` syntax: passed without Django
+initialization/database access. Shared settings JSON parsing and Git whitespace
+checks passed. This is editor/docs maintenance; no full application regression
+rerun or claim of live Pylance diagnostic refresh. Reload the editor if its
+cached warnings persist. Existing physical/GIS/privacy/production blockers remain.
+
 ## Offline remediation PR preparation — 2026-12-11
 
 Completion remains **77.5% (31/40), previous 77.5%, change 0 percentage
@@ -1336,3 +1352,44 @@ No generator invocation against the running demonstration database, migrations,
 service restart, deployment, push or merge. Native command environment/identity
 file and an authorized actor still need operator selection/review. Persistent
 apply requires separate approval. Family/4Ps dashboard placeholders are unchanged.
+
+## 2026-12-11 - GIS functional acceptance
+
+The GIS development sprint delivered protected boundary import tooling,
+housing and location read permission hardening, simplified desktop
+property mapping, mobile fieldwork improvements, task-oriented offline
+preparation, synchronization presentation and semantic status feedback.
+
+### Final regression results
+
+- Backend: 535/535 tests passed in 31.19 seconds.
+- Frontend: 442/442 tests passed across 70 files in 110.18 seconds.
+- Combined regression: 977 passing tests.
+- All five browser acceptance modes passed.
+- TypeScript and Prettier checks passed.
+- Production frontend build passed in 15.86 seconds.
+- Git whitespace validation passed.
+- Operator-confirmed physical phone visual checklist: 8/8.
+
+Backend regression used committed source revision 3d2d992 in a
+fresh Linux-native workspace with an isolated PostgreSQL 18 cluster.
+The disposable synthetic cluster stopped successfully.
+
+Live Android synchronization previously uploaded one queued location.
+Read-only database inspection confirmed a new current revision,
+preserved predecessor history, matching coordinates, SRID 4326 and
+unverified staff status. No revision conflicts were reported.
+
+Authoritative geographic validation remains unavailable in the
+inspected demonstration environment. The administrator lacks explicit
+geographic read permissions, no scope is configured and no boundary
+versions or active selections exist.
+
+The weighted project completion score is not recalculated here.
+Historical scores require reconciliation against individual tracker
+acceptance criteria.
+
+Physical disconnected capture, iOS acceptance, official geographic
+approval and production deployment remain outstanding.
+
+See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md).

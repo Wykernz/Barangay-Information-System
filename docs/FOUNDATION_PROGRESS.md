@@ -142,9 +142,10 @@ Backend migrations and tests remain unexecuted. No database was modified.
 Local commands and current limitations are in `LOCAL_DEVELOPMENT.md`. Browser
 interaction and backend integration have not yet been verified.
 
-Compatibility references checked: Django 5.2 installation FAQ,
-https://docs.djangoproject.com/en/5.2/faq/install/ ; DRF requirements,
-https://www.django-rest-framework.org/ ; Vite guide, https://vite.dev/guide/ .
+Compatibility references checked:
+[Django installation FAQ](https://docs.djangoproject.com/en/5.2/faq/install/);
+[DRF requirements](https://www.django-rest-framework.org/);
+[Vite guide](https://vite.dev/guide/).
 Dependency ranges are provisional until a successful resolver and test run.
 
 ## Local tooling and documentation increment

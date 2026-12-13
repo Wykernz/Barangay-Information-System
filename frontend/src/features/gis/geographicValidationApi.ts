@@ -1,16 +1,10 @@
 import { api } from "../../api";
 
 export type GeographicClassification =
-  | "INSIDE"
-  | "OUTSIDE"
-  | "UNCERTAIN"
-  | "UNKNOWN";
+  "INSIDE" | "OUTSIDE" | "UNCERTAIN" | "UNKNOWN";
 
 export type EvidenceFreshness =
-  | "NOT_VALIDATED"
-  | "CURRENT"
-  | "STALE"
-  | "UNAVAILABLE";
+  "NOT_VALIDATED" | "CURRENT" | "STALE" | "UNAVAILABLE";
 
 export type GeographicEvidence = {
   id: string;
@@ -59,11 +53,10 @@ export const geographicValidationApi = {
     locationId: string,
     signal?: AbortSignal,
   ): Promise<GeographicValidationSnapshot> {
-    const response =
-      await api.get<GeographicValidationSnapshot>(
-        endpoint(locationId),
-        { signal },
-      );
+    const response = await api.get<GeographicValidationSnapshot>(
+      endpoint(locationId),
+      { signal },
+    );
 
     return response.data;
   },
@@ -75,12 +68,11 @@ export const geographicValidationApi = {
   ): Promise<GeographicValidationSnapshot> {
     await api.get("auth/csrf/", { signal });
 
-    const response =
-      await api.post<GeographicValidationSnapshot>(
-        endpoint(locationId),
-        payload,
-        { signal },
-      );
+    const response = await api.post<GeographicValidationSnapshot>(
+      endpoint(locationId),
+      payload,
+      { signal },
+    );
 
     return response.data;
   },

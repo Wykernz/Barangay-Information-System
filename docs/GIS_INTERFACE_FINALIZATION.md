@@ -142,3 +142,32 @@ gate and do not imply production readiness. See the status tracker for gate scop
 | Modified | `frontend/src/pwa/pwa.css` |
 | Modified | `scripts/check_pwa_browser.mjs` |
 | Modified | `scripts/offline_geographic_browser_checks.mjs` |
+
+## 2026-12-11 - GIS functional acceptance
+
+The subsequent Ash & Pencil GIS refinement uses neutral surfaces,
+graphite typography, restrained borders and functional status colors.
+
+The desktop property explorer prioritizes the map and property
+directory, collapses secondary filters and avoids reserving an
+empty details column when no property is selected.
+
+Location capture presents GPS/manual input, review and explicit
+save actions. The mobile interface prioritizes Review location
+after capture and retains accessible map interaction.
+
+Pending synchronization uses amber presentation. Successful
+database uploads use green presentation. Geographic permission
+restrictions use neutral presentation rather than failure styling.
+Actual errors and revision conflicts retain error feedback.
+
+The changes preserve explicit capture authorization, location
+revision checks, offline encryption and staff verification rules.
+
+Latest regression: 442 frontend tests, 535 backend tests and
+all five browser acceptance modes passed. Physical phone visual
+acceptance was operator-confirmed.
+
+See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md)
+for current evidence and remaining limitations. Earlier results
+in this document are retained as historical records.

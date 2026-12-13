@@ -184,3 +184,34 @@ F6FBEFDE82B855B220AA2B46815AE580A9850C3A1D2752508464BBDA858E61C4.
 It is already included in the user's 2e29d5b commit and is not changed here.
 Git normalized Windows line endings during the user's checkout; the filtered Git
 blob remains `6c94f681d26dc907625b780f46e9388d516a2e07` in both 2e29d5b and HEAD.
+
+## 2026-12-11 - GIS functional acceptance
+
+Mobile fieldwork now uses Ash & Pencil styling, improved capture
+action hierarchy, readable synchronization cards and clearer
+distinctions between local saves and confirmed database uploads.
+
+The four existing destinations remain Map, Properties, Queue and Sync.
+Offline preparation and synchronization continue to use the existing
+encrypted vault and explicit foreground upload workflow.
+
+The offline PIN autocomplete hint was changed to new-password.
+This is advisory and does not guarantee that browser password
+managers will suppress credential prompts.
+
+The physical Android demonstration confirmed one queued location
+upload with zero reported revision conflicts. Subsequent read-only
+PostGIS inspection confirmed persistence and revision history.
+
+Operator-confirmed visual acceptance covered eight checks:
+GPS/manual controls, GPS review visibility, manual review visibility,
+map usability, expandable details, synchronization styling,
+neutral permission notices and unobstructed bottom navigation.
+
+Latest automated mobile browser acceptance passed at
+320/360/390/412/768/1024/1440px. These browser tests use synthetic APIs.
+
+Actual disconnected capture and reopening on a physical phone,
+iOS acceptance and production deployment remain outstanding.
+
+See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md).

@@ -311,3 +311,64 @@ def test_registry_breakdown_uses_recorded_puroks_without_inferring_shared_proper
     reader = get_user_model().objects.create_user(username="synthetic-partial-gis-reader")
     client.force_authenticate(reader)
     assert client.get("/api/v1/housing-locations/registry-breakdown/").status_code == 403
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "",
+        "current/",
+        "geojson/",
+        "{location_id}/",
+    ],
+)
+@pytest.mark.parametrize(
+    ("permissions", "expected_status"),
+    [
+        ((), 403),
+        (("view_housinglocation",), 403),
+        (("view_housingunit",), 403),
+        (
+            ("view_housinglocation", "view_housingunit"),
+            200,
+        ),
+    ],
+)
+def test_location_reads_require_both_permissions(endpoint, permissions, expected_status):
+    from django.contrib.auth.models import Permission
+    from django.contrib.gis.geos import Point
+
+    from gis.models import HousingLocation
+
+    unit = HousingUnit.objects.create(label="Synthetic authorization property")
+
+    location = HousingLocation.objects.create(
+        housing_unit=unit,
+        point=Point(2.5, 1.25, srid=4326),
+        source="Synthetic authorization test",
+        collection_method="Test selection",
+        source_crs="EPSG:4326",
+    )
+
+    actor = get_user_model().objects.create_user(username="synthetic-permission-reader")
+
+    permission_apps = {
+        "view_housinglocation": "gis",
+        "view_housingunit": "households",
+    }
+
+    for codename in permissions:
+        actor.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label=permission_apps[codename],
+                codename=codename,
+            )
+        )
+
+    client = APIClient()
+    client.force_authenticate(actor)
+
+    suffix = endpoint.format(location_id=location.pk)
+    response = client.get(f"/api/v1/housing-locations/{suffix}")
+
+    assert response.status_code == expected_status

@@ -411,7 +411,33 @@ try {
         await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
       }
       if (width >= 1280) {
-        assert.ok(await evaluate("(() => { const map = document.querySelector('.property-map-workspace').getBoundingClientRect(); const directory = document.querySelector('.property-directory').getBoundingClientRect(); const detail = document.querySelector('[aria-label=\"Selected physical property\"]').getBoundingClientRect(); return directory.right <= map.left + 2 && detail.left >= map.right - 2 && map.width > directory.width; })()"), "desktop map sits between directory and details");
+        assert.ok(
+          await evaluate(`(() => {
+            const map = document.querySelector(
+              '.property-map-workspace'
+            ).getBoundingClientRect();
+
+            const directory = document.querySelector(
+              '.property-directory'
+            ).getBoundingClientRect();
+
+            const detail = document.querySelector(
+              '[aria-label="Selected physical property"]'
+            );
+
+            const grid = document.querySelector(
+              '.gis-working-grid'
+            ).getBoundingClientRect();
+
+            return (
+              getComputedStyle(detail).display === 'none' &&
+              directory.right <= map.left + 2 &&
+              map.width > directory.width &&
+              Math.abs(grid.right - map.right) <= 3
+            );
+          })()`),
+          "unselected desktop property map expands beside directory",
+        );
       }
       const paths = await evaluate(
         "document.querySelectorAll('.property-map-workspace svg path').length",
@@ -443,6 +469,34 @@ try {
           ),
         "protected property revision history",
       );
+      if (width >= 1280) {
+        assert.ok(
+          await evaluate(`(() => {
+            const map = document.querySelector(
+              '.property-map-workspace'
+            ).getBoundingClientRect();
+
+            const directory = document.querySelector(
+              '.property-directory'
+            ).getBoundingClientRect();
+
+            const detailElement = document.querySelector(
+              '[aria-label="Selected physical property"]'
+            );
+
+            const detail = detailElement.getBoundingClientRect();
+
+            return (
+              getComputedStyle(detailElement).display !== 'none' &&
+              directory.right <= map.left + 2 &&
+              detail.left >= map.right - 2 &&
+              detail.width > 0 &&
+              map.width > directory.width
+            );
+          })()`),
+          "selected desktop property map sits between directory and details",
+        );
+      }
       if (width === 1280) {
         await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
         await delay(350);

@@ -1,5 +1,15 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-11 Windows editor diagnostics
+
+NFR-MNT: shared Pylance search paths resolve backend apps and existing optional
+fallback dependency source without suppressing diagnostics or changing native
+runtime configuration. All 16 reported imports passed source-resolution checks;
+`urls.py` passed syntax validation without database access. Three MD034 reference
+URLs in `FOUNDATION_PROGRESS.md` now use Markdown links. Editor recovery and
+environment boundaries are documented in `DEVELOPMENT_WORKFLOW.md`. Completion
+remains 77.5%, change zero; no application behavior or acceptance credit added.
+
 ## 2026-12-11 offline remediation integration preparation
 
 IAM-002/003/007, GIS-002/004/007/008, NFR-SEC-001 and NFR-ACC-001:
