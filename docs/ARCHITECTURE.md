@@ -1,5 +1,11 @@
 ## GIS frontend simplification (2026-12-08)
 
+2026-12-13 audit checkpoint: [BASE06_SYSTEM_AUDIT.md](BASE06_SYSTEM_AUDIT.md)
+records the actual source/module/operations inventory and distinguishes current
+offline-first staff PWA approvals from older draft architecture below. The
+[roadmap](DEVELOPMENT_COMPLETION_ROADMAP.md) is planning only and does not
+authorize new modules, infrastructure or production configuration.
+
 The existing React PWA/Leaflet map pages now render OpenStreetMap street tiles
 only. The shared renderer rejects alternative providers and removes online tiles
 on offline events. Boundary-only offline rendering still passes no provider.

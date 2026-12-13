@@ -1,5 +1,11 @@
 # Practical Phased Implementation Plan
 
+2026-12-13: [DEVELOPMENT_COMPLETION_ROADMAP.md](DEVELOPMENT_COMPLETION_ROADMAP.md)
+is the current dependency-aware backlog derived from the BASE-06 source audit.
+It complements the original phase gates rather than authorizing them. The
+77.5% tracker measures only the ten-phase offline/GIS upgrade; it is not a
+whole-BIMS functional or production-readiness percentage.
+
 Current upgrade plan (2026-11-29): see [OFFLINE_GIS_PHASE1.md](OFFLINE_GIS_PHASE1.md)
 for the user's ten-phase offline-first PWA/GIS scope. Its Phase 1 is inspection
 and planning, distinct from the earlier foundation phases below. Completion is

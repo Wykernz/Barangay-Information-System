@@ -1,4 +1,4 @@
-﻿/* Profiling-only tokens. Dialogs render outside the feature container. */
+/* Profiling-only tokens. Dialogs render outside the feature container. */
 .profiling,
 .profile-dialog {
   --pf-navy: #172b4d;
@@ -571,5 +571,492 @@
   .profile-dialog * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* REG-02A registry visual foundation */
+
+.staff-shell .profiling {
+  --pf-navy: #202124;
+  --pf-blue: #202124;
+  --pf-teal: #356345;
+  --pf-bg: #f5f5f3;
+  --pf-surface: #ffffff;
+  --pf-text: #202124;
+  --pf-muted: #41454b;
+  --pf-border: #e4e5e7;
+  --pf-danger: #a33b36;
+
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.staff-shell .profiling h1 {
+  color: #202124;
+  font-size: clamp(24px, 2vw, 28px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.staff-shell .profiling h2 {
+  color: #202124;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.staff-shell .profiling h3 {
+  color: #202124;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.staff-shell .profiling .muted {
+  color: #41454b;
+  font-size: 12px;
+}
+
+/* Page heading */
+
+.staff-shell .profiling .profile-breadcrumb {
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+
+.staff-shell .profiling .profile-breadcrumb a {
+  color: #41454b;
+}
+
+.staff-shell .profiling .profile-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.staff-shell .profiling .profile-page-header {
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 14px;
+}
+
+.staff-shell .profiling .profile-title-group {
+  gap: 0;
+  min-width: 0;
+}
+
+.staff-shell .profiling .profile-module-icon {
+  display: none;
+}
+
+.staff-shell .profiling .profile-title-group p {
+  margin: 5px 0 0;
+  color: #41454b;
+  font-size: 13px;
+}
+
+.staff-shell .profiling .profile-page-header > button {
+  flex-shrink: 0;
+  min-height: 38px;
+  border-radius: 6px;
+  padding: 8px 14px;
+}
+
+.staff-shell .profiling .profile-demo-note {
+  padding: 8px 0 12px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #41454b;
+}
+
+/* Shared registry panels */
+
+.staff-shell .profiling .panel {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.staff-shell .profiling .registry-section-heading {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.staff-shell .profiling .registry-section-heading h2 {
+  margin: 0;
+}
+
+.staff-shell .profiling .registry-section-heading p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #41454b;
+}
+
+.staff-shell .profiling .profile-count {
+  padding: 3px 8px;
+  background: #f5f5f3;
+  border: 1px solid #e4e5e7;
+  border-radius: 4px;
+  color: #41454b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Search and filtering */
+
+.staff-shell .profiling .profile-toolbar {
+  align-items: end;
+  justify-content: flex-start;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.staff-shell .profiling .profile-toolbar > label {
+  margin: 0;
+  font-size: 12px;
+}
+
+.staff-shell .profiling .profile-toolbar > label:first-child {
+  flex: 1 1 260px;
+  min-width: min(220px, 100%);
+  max-width: 420px;
+}
+
+.staff-shell .profiling input:not([type="checkbox"]),
+.staff-shell .profiling select {
+  min-height: 38px;
+  margin-top: 5px;
+  padding: 8px 10px;
+  border: 1px solid #c6c7c9;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #202124;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.staff-shell .profiling label {
+  color: #41454b;
+}
+
+.staff-shell .profiling .archive-filter {
+  min-height: 38px;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.staff-shell .profiling input[type="checkbox"] {
+  accent-color: #202124;
+}
+
+/* Directory table */
+
+.staff-shell .profiling .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e4e5e7;
+  border-radius: 5px;
+}
+
+.staff-shell .profiling table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.staff-shell .profiling th {
+  padding: 10px 12px;
+  background: #f5f5f3;
+  color: #41454b;
+  border-bottom: 1px solid #d5d6d8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.staff-shell .profiling td {
+  padding: 10px 12px;
+  color: #202124;
+  border-bottom: 1px solid #e4e5e7;
+  vertical-align: middle;
+}
+
+.staff-shell .profiling td:first-child {
+  color: #41454b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-shell .profiling tbody tr:hover {
+  background: #fafaf9;
+}
+
+.staff-shell .profiling td small.muted {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #41454b;
+}
+
+.staff-shell .profiling td .badge:not(.positive) {
+  background: #f5f5f3;
+  border: 1px solid #e4e5e7;
+  color: #41454b;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.staff-shell .profiling .archived-label {
+  background: #f5f5f3;
+  color: #41454b;
+  border: 1px solid #e4e5e7;
+  border-radius: 4px;
+}
+
+/* Compact text-based record actions */
+
+.staff-shell .profiling .profile-actions {
+  gap: 2px;
+}
+
+.staff-shell .profiling .profile-actions > a,
+.staff-shell .profiling .profile-actions > button {
+  min-height: 34px;
+  padding: 7px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #202124;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+.staff-shell .profiling .profile-actions > a > svg,
+.staff-shell .profiling .profile-actions > button > svg {
+  display: none;
+}
+
+.staff-shell .profiling .profile-actions > a:hover,
+.staff-shell .profiling .profile-actions > button:hover {
+  background: #f5f5f3;
+  border-color: #e4e5e7;
+  color: #202124;
+}
+
+.staff-shell .profiling .profile-actions > .danger {
+  color: #a33b36;
+}
+
+.staff-shell .profiling .profile-actions > .danger:hover {
+  color: #a33b36;
+  background: #fff5f4;
+  border-color: #e8cecb;
+}
+
+/* Pagination and empty states */
+
+.staff-shell .profiling .registry-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.staff-shell .profiling .registry-pagination button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 5px;
+}
+
+.staff-shell .profiling .profile-empty {
+  padding: 32px 16px;
+  color: #41454b;
+  font-size: 13px;
+}
+
+/* Keyboard accessibility */
+
+.staff-shell .profiling :focus-visible {
+  outline: 2px solid #41454b;
+  outline-offset: 3px;
+}
+
+/* Responsive registry */
+
+@media (max-width: 900px) {
+  .staff-shell .profiling .panel {
+    padding: 12px;
+  }
+
+  .staff-shell .profiling .profile-page-header {
+    flex-wrap: wrap;
+  }
+
+  .staff-shell .profiling .profile-toolbar {
+    align-items: stretch;
+  }
+
+  .staff-shell .profiling .profile-toolbar > label:first-child {
+    max-width: none;
+  }
+
+  .staff-shell .profiling .profile-actions > a,
+  .staff-shell .profiling .profile-actions > button,
+  .staff-shell .profiling .profile-page-header > button,
+  .staff-shell .profiling .registry-pagination button,
+  .staff-shell .profiling input:not([type="checkbox"]),
+  .staff-shell .profiling select {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .staff-shell .profiling .profile-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-shell .profiling .profile-page-header > button {
+    width: 100%;
+  }
+
+  .staff-shell .profiling .registry-pagination {
+    justify-content: center;
+  }
+}
+
+/* REG-02A2 directory controls */
+
+.staff-shell .profiling .profile-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid #e4e5e7;
+}
+
+.staff-shell .profiling .profile-toolbar > label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.staff-shell .profiling .profile-toolbar > label:first-of-type {
+  flex: 2 1 240px;
+  max-width: none;
+}
+
+.staff-shell .profiling .profile-toolbar > label > input:not([type="checkbox"]),
+.staff-shell .profiling .profile-toolbar > label > select {
+  width: 100%;
+}
+
+.staff-shell .profiling .profile-toolbar > .archive-filter {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+.staff-shell .profiling .archive-filter input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.staff-shell .profiling .profile-toolbar > [role="status"] {
+  flex: 1 0 100%;
+}
+
+.staff-shell .profiling .profile-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.staff-shell .profiling .profile-actions > a,
+.staff-shell .profiling .profile-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+  min-height: 34px;
+  padding: 6px 9px;
+}
+
+.staff-shell .profiling .profile-actions > a {
+  border-color: #d5d6d8;
+  background: #ffffff;
+  text-decoration: none;
+}
+
+.staff-shell .profiling .profile-actions > button.danger {
+  color: #a33b36;
+  background: transparent;
+}
+
+.staff-shell .profiling .registry-result-count {
+  margin-right: auto;
+  color: #41454b;
+  font-size: 12px;
+}
+
+.staff-shell .profiling .registry-pagination {
+  padding-top: 4px;
+  gap: 12px;
+}
+
+.staff-shell .profiling .registry-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.staff-shell .profiling .archived-label {
+  display: inline-block;
+  margin: 4px 0;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .staff-shell .profiling .profile-actions > a,
+  .staff-shell .profiling .profile-actions > button {
+    min-height: 44px;
+  }
+
+  .staff-shell .profiling .profile-toolbar > .archive-filter {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .staff-shell .profiling .profile-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-shell .profiling .registry-result-count {
+    flex: 1 0 100%;
+    margin: 0;
+    text-align: center;
+  }
+
+  .staff-shell .profiling .registry-pagination {
+    justify-content: center;
   }
 }

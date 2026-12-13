@@ -1,31 +1,142 @@
 """Transactional household membership and housing occupancy workflows."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, timedelta
+from uuid import UUID
 
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.models import User
 from profiling.models import Resident
 
 from .models import Family, Household, HouseholdMembership, HouseholdOccupancy, HousingUnit
 
 
+class HouseholdWorkflowError(ValueError):
+    pass
+
+
+def _locked_history(resident_id: UUID) -> tuple[Resident, list[HouseholdMembership]]:
+    """Lock resident -> ordered membership rows, including every future segment.
+
+    All cooperating membership mutations use this order. Household rows (ordered
+    by UUID) and a selected family are locked afterwards, never before resident.
+    Raw ORM/SQL writers and archive lifecycle rules are outside this contract.
+    """
+    resident = Resident.objects.select_for_update().filter(pk=resident_id).first()
+    if resident is None:
+        raise HouseholdWorkflowError("This resident is no longer available.")
+    history = list(
+        HouseholdMembership.objects.select_for_update()
+        .filter(resident_id=resident_id)
+        .order_by("valid_from", "pk")
+    )
+    if sum(item.valid_to is None for item in history) > 1:
+        raise HouseholdWorkflowError(
+            "Multiple open household memberships require administrative review."
+        )
+    for previous, following in zip(history, history[1:]):
+        if previous.valid_to is None or previous.valid_to >= following.valid_from:
+            raise HouseholdWorkflowError(
+                "Overlapping household membership history requires administrative review."
+            )
+    families = dict(
+        Family.objects.filter(
+            pk__in=[item.family_id for item in history if item.family_id]
+        ).values_list("pk", "household_id")
+    )
+    if any(
+        item.family_id and families.get(item.family_id) != item.household_id for item in history
+    ):
+        raise HouseholdWorkflowError("Inconsistent historical family assignment requires review.")
+    return resident, history
+
+
+def _locked_member(
+    membership: HouseholdMembership,
+) -> tuple[Resident, list[HouseholdMembership], HouseholdMembership]:
+    # Do not trust the resident ID or closed-state cached in a serializer/object.
+    resident_id = (
+        HouseholdMembership.objects.filter(pk=membership.pk)
+        .values_list("resident_id", flat=True)
+        .first()
+    )
+    if resident_id is None:
+        raise HouseholdWorkflowError("This membership is no longer available.")
+    resident, history = _locked_history(resident_id)
+    for item in history:
+        if item.pk == membership.pk:
+            return resident, history, item
+    raise HouseholdWorkflowError("Membership identity changed; reload before trying again.")
+
+
+@contextmanager
+def membership_for_update(*, membership: HouseholdMembership) -> Iterator[HouseholdMembership]:
+    """Validate a direct period PATCH against locked history, not a stale instance."""
+    with transaction.atomic():
+        _, _, locked = _locked_member(membership)
+        yield locked
+
+
+def _households_for_update(*ids: UUID) -> dict[UUID, Household]:
+    rows = {
+        row.pk: row
+        for row in Household.objects.select_for_update().filter(pk__in=ids).order_by("pk")
+    }
+    if len(rows) != len(set(ids)):
+        raise HouseholdWorkflowError(
+            "A household is no longer available; reload before trying again."
+        )
+    return rows
+
+
+def _require_admission(resident: Resident, household: Household) -> None:
+    if resident.is_archived:
+        raise HouseholdWorkflowError("Archived residents cannot receive a new membership.")
+    if not household.is_active:
+        raise HouseholdWorkflowError("Choose an active destination household.")
+
+
+def _family_for_update(family: Family | None, household_id: UUID) -> Family | None:
+    if family is None:
+        return None
+    current = Family.objects.select_for_update().filter(pk=family.pk).first()
+    if current is None or current.household_id != household_id or not current.is_active:
+        raise HouseholdWorkflowError("Choose an active family in this household.")
+    return current
+
+
+def _require_clear_period(
+    history: list[HouseholdMembership], start: date, *, exclude: UUID | None = None
+) -> None:
+    # Every newly admitted segment is open, so it must start after all other ends.
+    if any(
+        item.pk != exclude and (item.valid_to is None or item.valid_to >= start) for item in history
+    ):
+        raise HouseholdWorkflowError(
+            "The new membership would overlap existing historical periods."
+        )
+
+
 @transaction.atomic
 def reassign_family(
-    *, actor, membership: HouseholdMembership, family: Family | None, effective_date: date
+    *, actor: User, membership: HouseholdMembership, family: Family | None, effective_date: date
 ) -> tuple[HouseholdMembership, HouseholdMembership]:
-    Resident.objects.select_for_update().get(pk=membership.resident_id)
-    locked = HouseholdMembership.objects.select_for_update().get(pk=membership.pk)
+    _, history, locked = _locked_member(membership)
     if locked.valid_to is not None:
         raise HouseholdWorkflowError("Only an open membership can change family.")
     if effective_date <= locked.valid_from or effective_date > timezone.localdate():
         raise HouseholdWorkflowError("Choose a date after membership start and on or before today.")
-    if family is not None:
-        family = Family.objects.select_for_update().get(pk=family.pk)
-        if family.household_id != locked.household_id or not family.is_active:
-            raise HouseholdWorkflowError("Choose an active family in this household.")
+    # This changes family within the same household, not household admission.
+    # Preserve existing eligibility: the chosen family must be active, but do
+    # not invent resident/household archive rules for an existing membership.
+    _households_for_update(locked.household_id)
+    family = _family_for_update(family, locked.household_id)
     if locked.family_id == (family.pk if family else None):
         raise HouseholdWorkflowError("This member already has that family assignment.")
+    _require_clear_period(history, effective_date, exclude=locked.pk)
     locked.valid_to = _previous_day(effective_date)
     locked.save(update_fields=("valid_to", "updated_at"))
     created = HouseholdMembership.objects.create(
@@ -41,10 +152,6 @@ def reassign_family(
     return locked, created
 
 
-class HouseholdWorkflowError(ValueError):
-    pass
-
-
 def _previous_day(effective_date: date) -> date:
     return effective_date - timedelta(days=1)
 
@@ -52,29 +159,24 @@ def _previous_day(effective_date: date) -> date:
 @transaction.atomic
 def assign_resident(
     *,
-    actor,
+    actor: User,
     resident: Resident,
     household: Household,
-    relationship: str,
+    relationship: str = "",
     occupancy_type: str,
     effective_date: date,
     is_head: bool = False,
     family: Family | None = None,
 ) -> HouseholdMembership:
-    if family and (family.household_id != household.pk or not family.is_active):
-        raise HouseholdWorkflowError("Choose an active family in this household.")
-    # Lock the stable parent row so two first-time assignments cannot both pass
-    # an empty membership query concurrently.
-    Resident.objects.select_for_update().get(pk=resident.pk)
-    current = list(
-        HouseholdMembership.objects.select_for_update()
-        .filter(resident=resident, valid_from__lte=effective_date)
-        .filter(valid_to__isnull=True)
-    )
-    if current:
+    resident, history = _locked_history(resident.pk)
+    if any(item.valid_to is None for item in history):
         raise HouseholdWorkflowError(
             "Resident already has a current household membership. Transfer it instead."
         )
+    household = _households_for_update(household.pk)[household.pk]
+    _require_admission(resident, household)
+    family = _family_for_update(family, household.pk)
+    _require_clear_period(history, effective_date)
     return HouseholdMembership.objects.create(
         resident=resident,
         household=household,
@@ -89,9 +191,9 @@ def assign_resident(
 
 @transaction.atomic
 def end_membership(
-    *, actor, membership: HouseholdMembership, effective_date: date
+    *, actor: User, membership: HouseholdMembership, effective_date: date
 ) -> HouseholdMembership:
-    locked = HouseholdMembership.objects.select_for_update().get(pk=membership.pk)
+    _, _, locked = _locked_member(membership)
     if locked.valid_to is not None:
         raise HouseholdWorkflowError("This membership is already closed.")
     if effective_date < locked.valid_from:
@@ -104,15 +206,15 @@ def end_membership(
 @transaction.atomic
 def transfer_resident(
     *,
-    actor,
+    actor: User,
     membership: HouseholdMembership,
     destination_household: Household,
-    relationship: str,
+    relationship: str = "",
     occupancy_type: str,
     effective_date: date,
     is_head: bool = False,
 ) -> tuple[HouseholdMembership, HouseholdMembership]:
-    locked = HouseholdMembership.objects.select_for_update().get(pk=membership.pk)
+    resident, history, locked = _locked_member(membership)
     if locked.valid_to is not None:
         raise HouseholdWorkflowError("Only a current membership can be transferred.")
     if destination_household.pk == locked.household_id:
@@ -121,6 +223,10 @@ def transfer_resident(
         raise HouseholdWorkflowError(
             "Transfer date must be later than the current membership start date."
         )
+    households = _households_for_update(locked.household_id, destination_household.pk)
+    destination_household = households[destination_household.pk]
+    _require_admission(resident, destination_household)
+    _require_clear_period(history, effective_date, exclude=locked.pk)
     locked.valid_to = _previous_day(effective_date)
     locked.save(update_fields=("valid_to", "updated_at"))
     created = HouseholdMembership.objects.create(

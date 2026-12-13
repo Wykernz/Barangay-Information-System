@@ -3,9 +3,12 @@
 import os
 from pathlib import Path
 
+from common.rate_limit_settings import load_rate_limits
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
+RATE_LIMITS = load_rate_limits(os.environ, debug=DEBUG)
 GIS_ENABLED = os.environ.get("DJANGO_ENABLE_GIS", "false").lower() == "true"
 TRUST_PROXY_SSL_HEADER = os.environ.get("DJANGO_TRUST_PROXY_SSL_HEADER", "false").lower()
 if TRUST_PROXY_SSL_HEADER not in {"true", "false"}:
@@ -43,6 +46,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "common.rate_limit_middleware.ApiRateLimitMiddleware",
     "accounts.access.HealthWorkerIsolationMiddleware",
     "audit.middleware.AuditContextMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -75,6 +79,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_CLASSES": ["common.rate_limit_throttles.PhotographThrottle"],
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -87,7 +92,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 50,
 }
-SPECTACULAR_SETTINGS = {"TITLE": "BIMS staff API", "VERSION": "1.0.0"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "BIMS staff API", "VERSION": "1.0.0",
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "common.rate_limit_schema.add_rate_limit_responses",
+    ],
+}
 TIME_ZONE = "Asia/Manila"
 USE_TZ = True
 STATIC_URL = "static/"

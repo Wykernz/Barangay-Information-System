@@ -1,3 +1,20 @@
+## BASE-04 recovered development baseline (2026-12-13)
+
+BASE-04.1: lifecycle/status contention now waits up to 30 seconds per lock, prints
+one waiting notice and returns exit 2 on timeout. Optional
+`-LockTimeoutSeconds 10` changes the wait (0–300; zero checks immediately).
+Status stays serialized; never delete the lock file to force access. See
+[lifecycle acceptance](BASE04_LIFECYCLE_RELIABILITY.md).
+
+Use [BASE04_RECOVERY.md](BASE04_RECOVERY.md) for current verified service state,
+HTTPS access, guarded startup/shutdown and remaining operator acceptance. From
+repository root: `.\scripts\bims-dev.ps1 -Action start`, `-Action status`,
+`-Action restart-backend` or `-Action stop`. Existing native PostgreSQL and Redis
+are prerequisites; stop preserves both and all offline browser storage. Current
+staff HTTPS origin is `https://192.168.254.107:8444/`, with static built PWA and API
+forwarding to 8001. Later dated evidence supersedes conflicting historical port,
+gateway and completion statements below. No production/mobile acceptance is implied.
+
 ## Consolidated development workflow (2026-12-10)
 
 Use the Windows checkout as the single editable repository; use Debian's existing
