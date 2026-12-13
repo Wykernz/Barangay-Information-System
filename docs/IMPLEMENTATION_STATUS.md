@@ -1709,3 +1709,15 @@ Caddy smoke/config, shell syntax, Railway deploy checks, Ruff/format and LF/hash
 normalization passed; intentional HSTS subdomain/preload warnings remain. Docker
 build/final-image GIS, live ingress/volume/cloud/device acceptance remain open.
 Detailed changes, exact commands and test iterations: [DEP05_RAILWAY.md](DEP05_RAILWAY.md).
+
+## 2026-12-14 — approved repository synchronization
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
+existing offline/GIS tracker. The isolated `integration/approved-sync-20261214`
+branch merges presentation and personal-fork Adrian history from official Main.
+No application implementation or OPS02 work. Preserve unfinished B06-REG-02A.5.4.
+Full backend 910 and frontend 496 tests passed; schema/OpenAPI, five concurrency
+scenarios, native script and Windows lifecycle checks passed. Two browser modes
+and backend lint remain unresolved; prepare a draft PR, not release acceptance.
+Commands, intermediate failures, preserved refs and limits are recorded in
+[REPOSITORY_SYNC_2026-12-14.md](REPOSITORY_SYNC_2026-12-14.md).
