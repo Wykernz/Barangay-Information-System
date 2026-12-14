@@ -11,6 +11,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PropertyExplorer from "./PropertyExplorer";
+import { loadBoundaryStatus } from "./boundaryStatus";
+import { loadRegistryBreakdown } from "./dashboard";
 import {
   loadCurrentPropertyLocation,
   loadPropertyData,
@@ -26,6 +28,11 @@ vi.mock("./properties", async (original) => ({
   loadServerPropertySummary: vi.fn(),
   savePropertyLocation: vi.fn(),
   verifyPropertyLocation: vi.fn(),
+}));
+vi.mock("./dashboard", () => ({ loadRegistryBreakdown: vi.fn() }));
+vi.mock("./boundaryStatus", async (original) => ({
+  ...(await original<typeof import("./boundaryStatus")>()),
+  loadBoundaryStatus: vi.fn(),
 }));
 vi.mock("./GeographicMap", () => ({
   default: ({
@@ -82,6 +89,23 @@ const fixture = (): PropertyData => ({
   locationError: false,
 });
 beforeEach(() => {
+  vi.mocked(loadBoundaryStatus).mockResolvedValue({
+    available: false,
+    reason: "SCOPE_NOT_CONFIGURED",
+    selection_revision: null,
+    boundary_version_id: null,
+    version: null,
+    geometry_digest: null,
+  });
+  vi.mocked(loadRegistryBreakdown).mockResolvedValue({
+    generated_at: "2026-12-10T00:00:00Z",
+    snapshot_consistent: true,
+    property_types: {},
+    property_puroks: {},
+    household_puroks: {},
+    family_puroks: {},
+    resident_puroks: {},
+  });
   vi.mocked(loadPropertyData).mockResolvedValue(fixture());
   vi.mocked(loadServerPropertySummary).mockResolvedValue({
     total: 2,
@@ -99,6 +123,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 function page() {
@@ -108,17 +133,96 @@ function page() {
     </MemoryRouter>,
   );
 }
+test("GIS shows the configured authoritative boundary state separately from the map outline", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  page();
+  expect(
+    await screen.findByText(/authoritative barangay scope is not configured/i),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/displayed map outline remains indicative/i),
+  ).toBeTruthy();
+});
+
+test("GIS labels an approved active version without promoting the indicative outline", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadBoundaryStatus).mockResolvedValue({
+    available: true,
+    reason: null,
+    selection_revision: "synthetic-selection",
+    boundary_version_id: "synthetic-boundary",
+    version: "Synthetic reviewed version",
+    geometry_digest: "synthetic-digest",
+  });
+  page();
+  expect(
+    await screen.findByText(
+      /Authoritative boundary active: version Synthetic reviewed version/,
+    ),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/displayed map outline remains indicative/i),
+  ).toBeTruthy();
+});
+test("GIS does not infer boundary absence when status access fails", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadBoundaryStatus).mockRejectedValue(new Error("denied"));
+  page();
+  expect(
+    await screen.findByText(
+      /Authoritative boundary status unavailable for this account/,
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/No approved boundary is active/)).toBeNull();
+});
+test("recorded breakdown explains its snapshot scope", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  page();
+  expect(
+    await screen.findByText(
+      /These breakdown counts share one database snapshot/,
+    ),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/Other dashboard sections are loaded separately/),
+  ).toBeTruthy();
+});
+
+test("recorded breakdown labels a caller-owned transaction as separate reads", async () => {
+  const data = fixture();
+  data.configuration.gis_enabled = true;
+  vi.mocked(loadPropertyData).mockResolvedValue(data);
+  vi.mocked(loadRegistryBreakdown).mockResolvedValue({
+    generated_at: "2026-12-10T00:00:00Z",
+    snapshot_consistent: false,
+    property_types: {},
+    property_puroks: {},
+    household_puroks: {},
+    family_puroks: {},
+    resident_puroks: {},
+  });
+  page();
+  expect(
+    await screen.findByText(/These breakdown counts were read separately/),
+  ).toBeTruthy();
+});
 test("unlinked physical properties remain selectable and disabled GIS is unknown", async () => {
   page();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Synthetic property 2 · HU-SYNTHETIC-2",
+      name: "HU-SYNTHETIC-2 Synthetic property 2",
     }),
   );
   expect(
-    screen
-      .getByRole("link", { name: "Open housing unit record" })
-      .getAttribute("href"),
+    screen.getByRole("link", { name: "View full record" }).getAttribute("href"),
   ).toBe("/housing/p2");
   expect(screen.getByText("Location: unknown")).toBeTruthy();
   expect(screen.getByText(/GIS storage is disabled/)).toBeTruthy();
@@ -127,7 +231,7 @@ test("unlinked physical properties remain selectable and disabled GIS is unknown
 test("filters affect the property directory, not the all-record summary denominator", async () => {
   page();
   await screen.findByRole("button", {
-    name: "Synthetic property 2 · HU-SYNTHETIC-2",
+    name: "HU-SYNTHETIC-2 Synthetic property 2",
   });
   fireEvent.change(screen.getByLabelText("Search properties"), {
     target: { value: "HU-SYNTHETIC-1" },
@@ -175,18 +279,14 @@ test("imagery failure offers a boundary-only view without hiding property record
   fireEvent.click(
     await screen.findByRole("button", { name: "Simulate imagery failure" }),
   );
+  expect(screen.getByText(/OpenStreetMap tiles are unavailable/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Online street map"));
   expect(
-    screen.getByText(/selected imagery provider is unavailable/),
-  ).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Map layer"), {
-    target: { value: "none" },
-  });
-  expect(
-    screen.getByRole("option", { name: "Boundary only · no imagery" }),
-  ).toBeTruthy();
+    (screen.getByLabelText("Online street map") as HTMLInputElement).checked,
+  ).toBe(false);
   expect(
     screen.getByRole("button", {
-      name: "Synthetic property 1 · HU-SYNTHETIC-1",
+      name: "HU-SYNTHETIC-1 Synthetic property 1",
     }),
   ).toBeTruthy();
 });
@@ -227,12 +327,10 @@ test("authorized unlinked property can save a manual unverified point", async ()
   page();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Synthetic property 2 · HU-SYNTHETIC-2",
+      name: "HU-SYNTHETIC-2 Synthetic property 2",
     }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
   );
@@ -288,9 +386,7 @@ test("a stale house revision shows server comparison and requires explicit refre
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
   );
@@ -341,9 +437,7 @@ test("a denied conflict read never substitutes a database point", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Choose synthetic point" }),
   );
@@ -383,12 +477,8 @@ test("device position proposes a reviewable unverified draft", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Propose device position" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
   expect(screen.getByText(/1.250000, 2.500000/)).toBeTruthy();
   expect(
     (screen.getByLabelText("Location source") as HTMLInputElement).value,
@@ -447,12 +537,8 @@ test.each([
     fireEvent.click(
       await screen.findByRole("button", { name: /Synthetic property 2/ }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Map property location" }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Propose device position" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
     expect(screen.getByText(message)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Preview typed coordinates" }),
@@ -471,6 +557,7 @@ test.each([
 );
 
 test("invalid or stale device positions never replace the house draft", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   vi.mocked(loadPropertyData).mockResolvedValue({
     ...fixture(),
     configuration: {
@@ -492,12 +579,8 @@ test("invalid or stale device positions never replace the house draft", async ()
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Propose device position" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
   act(() =>
     success({
       coords: { latitude: Number.NaN, longitude: 2.5, accuracy: 10 },
@@ -510,9 +593,7 @@ test("invalid or stale device positions never replace the house draft", async ()
       coords: { latitude: 1.25, longitude: 2.5, accuracy: 10 },
     } as GeolocationPosition),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   expect(
     (screen.getByLabelText("Location source") as HTMLInputElement).value,
   ).toBe("");
@@ -540,12 +621,8 @@ test("a synchronous browser location failure leaves the editor usable", async ()
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Propose device position" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use device GPS" }));
   expect(screen.getByText(/could not be requested/)).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "Preview typed coordinates" }),
@@ -566,9 +643,7 @@ test("known house coordinates must be previewed before an unverified save", asyn
   fireEvent.click(
     await screen.findByRole("button", { name: /Synthetic property 2/ }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Map property location" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Record Location" }));
   fireEvent.change(screen.getByLabelText("House latitude"), {
     target: { value: "91" },
   });
@@ -633,7 +708,7 @@ test("authorized staff can verify the selected current revision", async () => {
   page();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Synthetic property 1 · HU-SYNTHETIC-1",
+      name: "HU-SYNTHETIC-1 Synthetic property 1",
     }),
   );
   fireEvent.click(

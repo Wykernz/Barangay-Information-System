@@ -2,7 +2,9 @@
   background: #eaf4f0;
   border-bottom: 1px solid #cbded6;
   color: #173f38;
-  padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(20px, env(safe-area-inset-left));
+  padding: calc(10px + env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) 10px
+    max(20px, env(safe-area-inset-left));
   font-size: 13px;
 }
 .pwa-status-line {
@@ -35,13 +37,469 @@
 .pwa-update {
   font-weight: 600;
 }
+.field-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+.field-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #b9cec6;
+  border-radius: 4px;
+  color: #173f38;
+  background: #f5faf7;
+}
+.field-geotagging {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 16px;
+}
+.field-geotagging form {
+  display: grid;
+  gap: 12px;
+}
+.field-geotagging label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field-geotagging input,
+.field-geotagging select,
+.field-geotagging button {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.field-geotagging :focus-visible,
+.field-navigation a:focus-visible {
+  outline: 3px solid #245dba;
+  outline-offset: 3px;
+}
+.field-property-summary {
+  border-left: 3px solid #0d6b5f;
+  background: #f5faf7;
+  padding: 12px;
+}
 @media (max-width: 600px) {
   .pwa-status {
-    padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+    padding: calc(10px + env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right)) 10px
+      max(12px, env(safe-area-inset-left));
   }
 }
 @media print {
   .pwa-status {
     display: none;
+  }
+}
+.field-geotagging {
+  border: 1px solid #b9cec6;
+  border-radius: 12px;
+  background: #f8fbf9;
+  padding: 20px;
+  margin-block: 18px;
+}
+.field-geotagging > h2 {
+  font-size: 24px;
+  margin: 4px 0 12px;
+  color: #173f38;
+}
+.field-geotagging > p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.field-geotagging form {
+  background: white;
+  padding: 18px;
+  border: 1px solid #d4e2dc;
+  border-radius: 8px;
+}
+.field-step {
+  margin: 12px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #d4e2dc;
+  color: #0d6b5f;
+  font-size: 15px;
+}
+.field-step:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.field-geotagging input,
+.field-geotagging select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.field-geotagging button {
+  min-height: 48px;
+  white-space: normal;
+}
+.field-geotagging label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.field-save-note {
+  font-size: 12px;
+  margin: 0;
+  color: #49635b;
+}
+.field-property-summary {
+  border-radius: 6px;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .field-geotagging {
+    padding: 12px;
+  }
+  .field-geotagging form {
+    padding: 12px;
+  }
+}
+.field-instructions {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.field-instructions summary,
+.field-geotagging [aria-label="Offline location review"] > details > summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #49635b;
+  font-size: 12px;
+}
+.field-geotagging [aria-label="Offline geographic map"] {
+  padding: 12px;
+}
+.field-geotagging [aria-label="Offline location review"] h3 {
+  font-size: 16px;
+}
+.mobile-field-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #106d5c;
+  color: white;
+  margin-bottom: 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.field-pwa-status {
+  position: fixed;
+  right: 0;
+  top: 64px;
+  z-index: 1400;
+  font-size: 10px;
+}
+.field-pwa-status > summary {
+  min-height: 44px;
+  padding: 14px 10px;
+  background: #103c40;
+  color: white;
+  border-radius: 0 0 0 8px;
+  cursor: pointer;
+}
+.field-pwa-status[open] {
+  width: min(360px, 100%);
+  max-height: 70dvh;
+  overflow-y: auto;
+  background: white;
+  box-shadow: 0 4px 20px #103c4030;
+}
+.field-property-summary-line {
+  font-size: 10px;
+  margin: 4px 0 8px;
+  color: #627a71;
+  line-height: 1.4;
+}
+.field-pwa-status {
+  top: 132px;
+  right: 66px;
+}
+
+/* GIS UI-02: staff field navigation contrast */
+
+.staff-shell .field-workspace .field-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-shell .field-workspace .field-navigation a {
+  color: #202124;
+  background: #ffffff;
+  border: 1px solid #73777f;
+  text-decoration: none;
+  width: auto;
+  flex: 0 1 auto;
+}
+
+.staff-shell .field-workspace .field-navigation a:hover {
+  background: #f5f5f3;
+}
+
+.staff-shell .field-workspace .field-navigation a:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 3px;
+}
+
+/* GIS UI-05: task-oriented fieldwork */
+
+.field-workspace {
+  --work-pencil: #202124;
+  --work-graphite: #41454b;
+  --work-silver: #e4e5e7;
+  --work-paper: #f5f5f3;
+  --work-white: #ffffff;
+  color: var(--work-pencil);
+}
+
+.field-workspace .page-heading h1 {
+  color: var(--work-pencil);
+  letter-spacing: -0.025em;
+}
+
+.field-workspace .eyebrow {
+  color: var(--work-graphite);
+}
+
+.field-workspace .panel {
+  background: var(--work-white);
+  border: 1px solid var(--work-silver);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.field-task-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.field-task {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 6px;
+}
+
+.field-task-number {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #55585e;
+}
+
+.field-task h2 {
+  margin: 0;
+  color: #202124;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.field-task p {
+  flex: 1;
+  margin: 0;
+  color: #41454b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.field-task-primary,
+.field-task-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #202124;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.field-task .field-task-primary {
+  background: #202124;
+  color: #ffffff;
+}
+
+.field-task .field-task-secondary {
+  background: #ffffff;
+  color: #202124;
+}
+
+.field-task a:not(.field-task-primary):not(.field-task-secondary) {
+  color: #41454b;
+  font-size: 13px;
+}
+
+.field-task-primary:hover {
+  background: #41454b;
+}
+
+.field-task-secondary:hover {
+  background: #f5f5f3;
+}
+
+.field-preparation-section {
+  scroll-margin-top: 24px;
+  margin: 18px 0;
+}
+
+.field-offline-preparation {
+  max-width: 100%;
+}
+
+.field-offline-preparation h2,
+.field-offline-preparation h3 {
+  color: #202124;
+}
+
+.field-offline-preparation p {
+  color: #41454b;
+  line-height: 1.6;
+}
+
+.field-offline-preparation label:has(input[type="checkbox"]) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.field-offline-preparation input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  accent-color: #202124;
+}
+
+.field-offline-preparation input[type="password"],
+.field-upload-panel input[type="password"] {
+  width: 100%;
+  max-width: 340px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.field-offline-preparation button[type="submit"]:not(:disabled),
+.field-workspace .page-heading button:not(:disabled) {
+  background: #202124;
+  border-color: #202124;
+  color: #ffffff;
+}
+
+.field-upload-details {
+  margin: 16px 0;
+}
+
+.field-upload-details > summary {
+  cursor: pointer;
+  color: #202124;
+  font-weight: 600;
+}
+
+.field-upload-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.field-upload-panel h2 {
+  margin: 0;
+  color: #202124;
+}
+
+.field-upload-panel p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.field-upload-panel > label {
+  display: grid;
+  gap: 6px;
+}
+
+.field-upload-panel button {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.field-upload-item {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: #f5f5f3;
+  border: 1px solid #e4e5e7;
+  border-radius: 5px;
+}
+
+.field-upload-item [role="alert"] {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-left: 3px solid #94621b;
+  background: #ffffff;
+}
+
+.field-upload-intro {
+  color: #41454b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.field-workspace .field-summary-card,
+.field-workspace .field-shortcuts a {
+  background: #ffffff;
+  border: 1px solid #e4e5e7;
+  border-radius: 5px;
+  color: #202124;
+  box-shadow: none;
+}
+
+.field-workspace .field-summary-card strong,
+.field-workspace .field-shortcuts strong {
+  color: #202124;
+}
+
+.field-workspace :focus-visible,
+.field-upload-panel :focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+  .field-task-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .field-task-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field-task {
+    padding: 16px;
+  }
+
+  .field-upload-panel input[type="password"],
+  .field-offline-preparation input[type="password"] {
+    max-width: 100%;
   }
 }

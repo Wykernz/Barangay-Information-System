@@ -1,4 +1,234 @@
+## Offline remediation integration preparation (2026-12-11)
+
+The owner authorizes checkpointing the remaining eleven-file remediation under
+`C:\Users\ASUS\BIMS-Backups`, fresh frontend and disposable native regression,
+reviewed commits, isolated integration/rehearsal, a normal fork push and a new
+pull request targeting official uppercase `Main`. Stop before merging the PR.
+This supersedes the earlier no-commit/no-publication restriction for this
+increment only. Preserve both recovery stashes, all historical branches and the
+Debian reference mirror. Keep `renz` separate; do not apply recovery stashes.
+No operational migrations, database/service changes, force push or redesign.
+
+## Offline diagnosis maintenance (2026-12-10)
+
+User authorizes unattended diagnosis and reversible corrections within existing
+offline/GIS scope, with no commits, pushes, publication, service restarts,
+operational migrations or operator browser-storage removal. Preserve existing
+cryptography, owner reconciliation, authorization, history and explicit sync.
+Separate metadata checking, confirmed absence and storage errors; retry metadata
+without creating or decrypting a copy. Superseded responses cannot replace newer
+metadata. Field App status uses the existing workspace readiness probe and lives
+inside its menu, retaining direct-entry production shell registration.
+
+Unresolved: the historical zero-record inspection and 3–37 second readiness
+durations have no captured causal trace. Do not assume network loss deleted
+storage or that browser duration equals backend processing time. Origin/build
+differences and physical-device behavior need operator-environment evidence;
+official boundary, tolerance and production decisions remain unchanged. Evidence:
+[OFFLINE_DIAGNOSIS_2026-12-10.md](OFFLINE_DIAGNOSIS_2026-12-10.md).
+
+## Accelerated frontend continuation (2026-12-09)
+
+2026-12-10 consolidation: use the Windows checkout and Windows Git as primary;
+WSL provides its existing native Python/GIS environment against the same files.
+The Linux committed HEAD is already ancestral, so preserve/fast-forward instead
+of replaying old features. Back up local-only helpers; replace obsolete absolute
+checkout/database lifecycle behavior with explicit reviewed configuration.
+Publish only the reviewed feature branch to the user's named fork and prepare
+a draft PR to official uppercase Main; no Main merge or force push. Recalculate
+the existing tracker rows as 31/40 (77.5%), correcting the historical 31.5/40
+headline without awarding new acceptance. Source report/workflow documents
+supersede stale runtime assumptions; physical/operational approvals remain open.
+
+2026-12-10 audit frontend: clear cached rows on failed feed refresh and cancel
+obsolete reads. Link only valid UUID targets for existing resident, household,
+family and housing routes; health, cases and unknown targets remain identifiers.
+Links neither grant access nor request private metadata. Preserve the protected
+read-only audit projection, permissions, filters and reporting/export contracts.
+
+2026-12-10 housing detail editing: expose the existing protected PATCH fields
+label, house_number, address_text and property_type. Preserve unknown property
+values unless staff explicitly selects an existing supported choice. Submit only
+changed fields; keep identity, status, occupants and location revisions separate.
+No schema, endpoint or permission change. Existing metadata PATCH has no revision
+token: same-field concurrent updates remain last-write-wins, not conflict-proof.
+
+Deadline frontend refinement: reuse existing registry APIs, property-type choices,
+family ownership/effective dates and explicit offline synchronization. Add refresh,
+retry and cancellation guards; do not replace server records with samples or
+report failed reads as empty results. Staff settings describe the approved PIN,
+device-lock and seven-day-copy policy. No new domain assumptions, endpoint,
+backend migration, production deployment or official geographic approval.
+
+User authorizes related security, registry/GIS and mobile integration batches
+on the existing system under the deadline. `Main` at `bfa263b` is the official
+baseline; local review work stays on `feature/offline-security-finalization`.
+No push, merge, deployment or production migrations are authorized.
+
+Session identity changes evict private query data and remount the workspace.
+Shared API cancellation also stops direct in-flight requests on session signals
+or confirmed identity changes; screen abort signals continue to work. This
+prevents a late CSRF response from initiating a write in an obsolete workspace.
+Opaque local/cross-tab signals trigger revalidation and offline locking, never
+grant access. Restricted storage can prevent cross-tab signals, so visibility
+and periodic vault/session checks remain. Server authorization remains decisive.
+Manual sign-out/removal warns before encrypted queue loss. Existing mandatory
+expiry, owner reconciliation and failed-PIN erasure policies are preserved.
+Cancelled preparation/session reads may not commit copies or reconcile stale
+owners. Expired views use conditional vault expiry, never unconditional deletion
+of a potentially newer copy.
+
+Reuse existing server housing search/status filters, protected occupancy and
+map reads, and the mobile property query parameter. Mobile 409 review compares
+points without writes; explicit discard/reload clears the draft before a new
+capture. It does not rebase or overwrite a queued operation. The overview's
+`mapped_units` counts recorded current-location rows for active units and can
+include rejected/unverified records; label it recorded coverage, not usable
+mapped/verified coverage. Missing household links do not prove physical vacancy.
+
+No unresolved business rule, GIS geometry, tolerance, domain field or offline
+projection was invented. Completion credit stays unchanged pending remaining
+acceptance gates. Evidence: IMPLEMENTATION_STATUS.md current handoff.
+
+## GIS interface finalization (2026-12-08)
+
+User authorizes frontend-only GIS and mobile PWA improvements on
+feature/gis-interface-finalization, based on clean commit 48f998d which includes
+the offline geographic map. No backend/schema/native runtime changes, merge or
+push are authorized. OpenStreetMap is the only online basemap; legacy provider
+configuration remains a backend wire contract but alternative rendering is removed.
+Public tiles are never prepared or cached offline. Indicative boundary provenance,
+encrypted queue, PIN/expiry/lock policy, operation UUIDs and expected revisions remain.
+Authoritative validation and recorded-by metadata are unavailable in the current
+location API: display unavailable, never infer a geographic decision. Household-head
+search and offline property-to-household links remain unavailable without authorized
+source fields; do not enrich the encrypted snapshot with inferred relationships.
+Physical Android/iOS and authoritative native GIS acceptance remain separate gates.
+
 # Requirements and Architecture Decision Register
+
+## GIS recorded breakdown snapshot (2026-12-10)
+
+The protected registry breakdown uses a PostgreSQL repeatable-read, read-only
+transaction when it owns the request transaction. Its recorded property,
+household, family and resident labels then come from one database snapshot and
+the response reports `snapshot_consistent: true`. If called inside an existing
+transaction, it preserves the caller's isolation and reports `false` because
+this service cannot strengthen an already started transaction. This is a
+recorded-label consistency guarantee, not an official boundary, geofence or
+atomic snapshot of separately requested dashboard endpoints.
+
+
+## Portable isolated recovery acceptance (2026-12-10)
+
+The synthetic database recovery utility now locates PostgreSQL executables
+for Windows or Unix and stores its disposable artifacts under the host's
+temporary directory. The isolated test helper shares this executable lookup.
+PostgreSQL listens on loopback with Unix socket creation disabled for the
+test cluster. This permits the existing PostGIS backup/restore check to run
+unaltered on the approved Debian test environment. It does not configure a
+production backup destination, encryption, retention, custodian or recovery
+objective, and it does not authorize restoration of operational data.
+
+
+## Synthetic media restore hardening (2026-12-09)
+
+The existing synthetic private-media recovery check now requires an absent
+destination and an existing parent directory. It validates archive names,
+duplicates, file/directory collisions, special entries and CRC before
+extracting to a sibling temporary directory, then publishes the completed
+directory with a rename. This is a local acceptance utility, not a production
+backup policy or authorization to restore operational media. Backup encryption,
+retention, custody and coordinated database/media recovery remain open.
+
+
+## Family overview count (2026-12-09)
+
+The existing overview may report the count of active Family records whose
+Household is active. A staff account without `households.view_family` receives
+`null` for this field, while existing registry overview permissions remain
+required. The count is a live database query and is not a count of distinct
+households or a statement about family relationships. Older backend responses
+remain supported by the frontend. No 4Ps or other program count is inferred.
+
+
+2026-12-07 infrastructure inspection only: user requires explicit approval before
+native archive extraction/execution, installation, machine changes or new runtime
+startup. Static inspection identifies an incomplete core dependency closure and
+conflicting DLLs in the downloaded Windows bundle; do not execute it standalone.
+Prepare metadata tools and a no-execution staged plan; retain Smart App Control
+and download markings. Recommend a separately approved Debian 13 development
+VM/host with authenticated package resolution; no host/provisioning authorization
+is inferred. Migration SQL hardening, actor binding, runtime privileges and native
+acceptance remain gates. See GIS_NATIVE_ENVIRONMENT.md for source review findings.
+
+2026-12-07 approved GIS schema source checkpoint: implement the four reviewed
+models and additive migration/trigger source, without applying them to any
+existing database. Preserve HousingLocation and offline contracts. Use finite
+numeric bounds plus explicit nullable branches; cross-row/history/audit checks
+belong in PostgreSQL triggers. Native generation/state comparison and execution
+require the unavailable GDAL/GEOS/PostGIS runtime; report blocked checks plainly.
+No permission assignments, real geometry, tolerance defaults or runtime grants.
+
+2026-12-07 boundary persistence preparation authorized: prepare concrete schema,
+constraints, permission and migration/rollback design for review; no model or
+migration changes yet. Implement pure approval eligibility, evidence consistency
+and staleness contracts only. Reuse the accepted classifier. Eligibility metadata
+is not authorization or proof of geometry validity. Include selection revision,
+scope, algorithm, metric and tolerance policies in validation context; UNKNOWN
+does not become authoritative merely because its context is current. Preserve
+existing location/offline contracts. Database enforcement, audit/concurrency and
+native acceptance remain pending explicit schema approval.
+
+2026-12-07 approved P7.3 application-only checkpoint: implement a pure decision
+policy, separate from spatial measurement. Require an explicit nonnegative metric
+tolerance argument (no production default); expand the uncertain band only.
+Missing/unapproved inputs and invalid legacy measurements cannot yield geographic
+claims. No API/model/offline contract changes, native installation or migrations.
+Production metric/tolerance policy and authoritative spatial adapter remain pending.
+
+2026-12-07 P7.3/P7.4 proposal remains pending: see GIS_VALIDATION_PROPOSAL.md
+for additive boundary/evidence models, API contracts, metric semantics and isolated
+runtime operations. No authoritative boundary or metric policy is inferred.
+No schema, system library, security setting or existing database change authorized
+by this audit. Review the concrete proposal before those implementation steps.
+
+2026-12-07 offline geographic map milestone:
+reuse the existing public, indicative Payahan boundary
+and Leaflet geographic renderer for the unlocked
+offline house-location form.
+
+The geographic module loads on explicit request.
+The coordinate-grid preview remains available during
+loading and geographic resource failures.
+
+Use the existing build-time public-shell allowlist.
+Do not cache external map-provider tiles, private
+API responses, resident records or protected
+housing-location responses in the service worker.
+
+Manual map selection is an unverified staff draft.
+Clear previous device accuracy and source, invalidate
+pending GPS callbacks and require explicit staff
+review and PIN-protected queueing.
+
+Do not infer official barangay membership, survey
+accuracy, legal jurisdiction or physical house
+verification from the indicative boundary.
+
+Preserve the approved seven-day encrypted offline
+policy, session locking, expected revision, operation
+UUID and explicit synchronization rules.
+
+This records implementation within the existing
+offline-first GIS scope. It does not approve new
+datasets, accuracy thresholds, background uploads,
+production deployment or stakeholder acceptance.
+
+OPN-008, OPN-009 and OPN-021 remain unresolved.
+Physical-device, managed screen-lock and native
+PostGIS acceptance remain outstanding.
+
 
 2026-12-06 offline PIN concurrency decision: reserve each unlock attempt in
 the encrypted copy's IndexedDB read/write transaction before PBKDF2 work.
@@ -730,3 +960,414 @@ Dates must advance; same-day history rewriting is rejected. Family household lin
 are immutable; archive instead of delete. Existing households/memberships are not
 backfilled or automatically classified. New households receive an empty Family 1.
 Production real-data, privacy and unresolved head/co-head decisions remain pending.
+
+
+## 2026-12-08 GIS workspace redesign
+User authorizes frontend-only map-first desktop and touch field redesign. Preserve API, permission, revision, encrypted offline and explicit sync contracts. Loaded coverage stays distinct from server usable-location coverage. OSM only; indicative boundary remains unapproved. No backend changes, merge or push. No new domain assumptions.
+
+
+## 2026-12-08 Dedicated mobile field authorization
+User approves /field/map as a dedicated frontend field application. Reuse protected property APIs, encrypted copy unlock/expiry/visibility guards, command UUID/revision and existing manual sync. Offline prepared properties contain identifiers only; labels, house numbers, household links and saved coordinates remain unavailable offline. No new offline projection, backend, HTTPS or tile caching. Tabs unmount sensitive sessions; online backgrounding clears property/draft state. Keep user Vite proxy edits unstaged. No merge/push.
+
+## Native GIS startup checkpoint (2026-12-08)
+
+Preserve the local Django application label `gis` because
+existing migrations, model references and permission checks
+depend on it.
+
+Register only the local GIS application when GIS is enabled.
+Continue using GeoDjango spatial libraries and the PostGIS
+database backend without registering `django.contrib.gis`
+as a separate installed application.
+
+Both startup modes passed automated regression tests.
+
+The isolated Debian WSL environment is used for native
+GIS acceptance. Existing Windows development data is preserved.
+
+This decision does not authorize production deployment or
+application migration execution.
+
+See `GIS_NATIVE_STARTUP.md`.
+
+## Native GIS regression acceptance (2026-12-08)
+
+Preserve the existing location API and permission contracts.
+Correct HTTP method tuple declarations without changing
+endpoint behavior or authorization requirements.
+
+Use schema-qualified SQL relations and fixed function
+search paths for geographic persistence guards.
+
+The tested native dependency versions are accepted for
+isolated development only. Production compatibility and
+previously applied migration compatibility remain open.
+
+### Preserve published GIS migration compatibility — 2026-12-08
+
+Preserve migration 0002 without modification. Introduce
+state-only migration 0003 and corrective migration 0004.
+
+Migration 0004 is intentionally irreversible because restoring
+the previous SQL functions would weaken security protections.
+
+Fresh-install and empty-schema upgrade acceptance passed.
+Production rollback requires a reviewed backup and recovery
+procedure. Populated-schema upgrade testing remains pending.
+
+### Native geographic measurement adapter — 2026-12-08
+
+Use PostGIS strict geometry containment and spheroidal
+geography distance to the complete polygon boundary.
+
+Restrict the current adapter to local geographic extents.
+Reject unsupported geometry rather than silently returning
+unreliable measurements.
+
+The one-degree extent limit is an implementation restriction,
+not an official barangay boundary requirement.
+
+Synthetic fixtures do not establish official Payahan geometry.
+Further numerical acceptance and approved tolerance policy
+remain necessary before authoritative production classification.
+
+### Transactional boundary lifecycle services — 2026-12-08
+
+Boundary lifecycle operations use explicit database-backed
+GIS capabilities rather than implicit superuser permissions.
+
+Boundary decisions preserve immutable geometry and provenance.
+Activation uses revision tokens, operation UUIDs, request
+digests, transactional audit events, and append-only history.
+
+No official Payahan geometry was introduced.
+Scope-specific authorization, trusted policy configuration,
+and concurrent operation acceptance remain outstanding.
+
+### Geographic validation persistence — 2026-12-08
+
+Geographic classification is separate from staff verification
+and residency classification.
+
+Validation evidence is append-only and tied to the exact
+location revision, boundary selection revision, boundary
+version, algorithm, and measurement policies.
+
+Boundary changes invalidate evidence freshness without
+deleting historical records.
+
+Diagnostic evidence follows the existing database guard
+contract. Missing inputs use the missing diagnostic, while
+unusable measurement evidence uses the type diagnostic.
+
+No production tolerance or official boundary was invented.
+Missing active boundaries return an UNKNOWN validation
+response without creating unsupported authoritative evidence.
+
+## 2026-12-09 - Independent property synchronization
+
+User authorizes independent property synchronization
+within the existing staff-only offline workflow.
+
+HTTP 409 revision conflicts retain the affected encrypted
+operation and block subsequent operations for that property
+within the current batch. Unrelated selected properties
+may continue synchronizing.
+
+Preserve stored operation ordering, operation UUIDs,
+expected revisions, explicit staff upload authorization,
+PIN protection, expiry and foreground-only execution.
+
+Network failures, permission failures, session changes
+and screen locking stop synchronization. Unconfirmed
+operations remain queued.
+
+No automatic overwrite, rebase, background upload,
+production migration or deployment is authorized.
+
+This supersedes the earlier stop-on-first-revision-conflict
+policy for independent properties only.
+
+Validation: TypeScript passed. All eight new synchronization
+tests passed. Field and PWA regression passed with 138 tests
+across 20 files in 15.66 seconds.
+
+Physical-device and native multi-device acceptance remain
+outstanding.
+
+## 2026-12-09 - Manual synchronization workspace lock
+
+Continue approved frontend offline access safeguards (NFR-SEC-001).
+Staff can explicitly lock Location sync during review, unlock or upload.
+Lock aborts foreground requests and clears decrypted queue, PIN, conflict
+comparison and result state. Late responses cannot reopen that workspace.
+Encrypted commands remain stored; an unconfirmed upload may have reached the
+server and retains its existing operation UUID for safe replay.
+No backend, offline projection, automatic upload or new phase is introduced.
+
+## 2026-12-09 — Separate production-build demonstration
+
+The current 8443 gateway remains unchanged. Prepare a separate private 8444
+static-build gateway for demonstration using infra/Caddyfile.demo.example.
+No new public exposure, domain data, privacy policy or production acceptance.
+Client certificate trust, authenticated live workflows and physical-device
+acceptance remain unresolved; desktop browser simulation does not resolve them.
+
+## 2026-12-09 — Synthetic demonstration generator authorization
+
+User authorizes seed_demo source and disposable isolated testing only. Dataset:
+60 persons (50 residents, 10 non-residents), 15 households, 20 families,
+12 unmapped housing units, 50 current memberships and 15 current occupancies.
+No real contacts, photos, health, 4Ps, official verification or invented boundary.
+Use existing profile revision and assignment/movement services. Direct command
+household creation explicitly includes one initial family, mirroring the API;
+five additional families give 20 total without double-counting automatic families.
+All household-head flags remain false because head eligibility is unresolved.
+
+Safety implementation: explicit existing authorized actor; default rollback;
+--apply for persistence; PostgreSQL advisory transaction lock; fixed synthetic
+namespace rejects any duplicate/partial conflict. Require operator opt-in and a
+reviewed local identity JSON pinning database, role, host, port, database OID,
+cluster system identifier and absolute data directory. Only the named isolated
+demo database on 55432 and the disposable runner test database are eligible.
+The identity file is an operator attestation of isolation, not automatic proof
+that arbitrary database contents are synthetic. It must never authorize production.
+No invocation against the running demonstration database is authorized yet,
+including dry-run. No migrations or reporting-contract changes are needed.
+
+## 2026-12-11 - GIS functional acceptance
+
+Adopt Ash & Pencil for the GIS and fieldwork interface refinement.
+Prioritize readable property identification, map interaction,
+explicit review and task-oriented synchronization.
+
+Distinguish successful local persistence from confirmed server
+upload. Pending synchronization is not an upload failure.
+Geographic authorization restrictions are informational and
+must not imply failed location capture.
+
+Preserve explicit geographic read permissions and database-backed
+validation capabilities, including for superusers.
+
+The inspected administrator lacks all five explicit geographic
+read permissions. The demonstration environment has no configured
+validation scope or registered authoritative boundary.
+
+Do not weaken authorization, invent official approval or activate
+indicative geography to remove an availability restriction.
+
+Protected boundary import remains draft-only. Approval and
+activation remain separate authorized operations.
+
+No additional weighted completion credit is assigned without
+reconciliation of tracker acceptance criteria.
+
+See [GIS final acceptance](GIS_FINAL_ACCEPTANCE_2026-12-11.md).
+
+## 2026-12-12 — REG-02A.3 resident profile presentation
+
+User authorizes resident details only using Ash & Pencil. Keep all existing
+fields, protected reads, household/GIS links, relationship history and separate
+health authorization. Use a compact identity/action header and named section
+buttons with selected state and a labeled content region. Archive state is
+independent of demographic record status. Restore reuses the existing archive
+update; it does not reopen ended relationships. Forms, GIS, sidebar, schemas,
+permissions and offline policy remain unchanged. No staging, commit or push.
+Design acceptance is pending; no further milestone is authorized.
+
+## 2026-12-13 — SEC-01B native local Redis
+
+User explicitly approves Debian Redis installation, pinned redis-py in the existing
+native virtualenv, loopback-only authenticated service with minimal counter ACLs,
+noeviction, private native environment backup/update and one coordinated Django
+restart. Use a 128 MiB local memory allocation and AOF everysec; these are local
+development choices, not production capacity or crash-durability acceptance.
+Preserve DEBUG=false, existing rate policies, database identity and domain history.
+No operational writes or Caddy changes. Proxy networks stay untrusted pending
+reachable HTTPS and sanitization acceptance; current gateway address differs from
+the current Windows IPv4 address. See `backend/SEC01B.md` for evidence, limitations,
+private file locations, rollback and startup commands. No next phase or Git mutation.
+
+## 2026-12-13 - BASE-04 local environment recovery
+
+User authorizes inspection, controlled existing-service recovery and development
+startup reliability only. Preserve the native database, restricted Redis,
+private secure environment, current frontend designs and all existing worktree
+changes. No migration, operational write, Git mutation, production advance,
+certificate trust or firewall change. No live credentials are supplied; complete
+synthetic acceptance and provide operator steps for authenticated/device checks.
+
+Use an explicit backend restart to load saved host changes. Lifecycle scripts
+verify exact process ownership, serialize launches, check pinned database/migration
+state and fail on unknown listeners. PostgreSQL/Redis stay up during app shutdown.
+Wi-Fi origin changes require backed-up reviewed configuration; the workflow
+detects mismatches rather than silently rewriting private files or clearing
+origin-bound offline storage. Existing valid saved hosts remain untouched.
+
+Caddy forwarding sanitization is observed, while Vite preserves supplied forwarding
+headers. Vite stays loopback-only and rate-limit proxy trust remains empty. No
+trusted proxy proposal is activated. See [BASE-04 report](BASE04_RECOVERY.md) for
+actual endpoints, services, tests, rejected live FLUSHDB-denial audit and safer
+read-only replacement, remaining acceptance and unchanged completion baseline.
+
+## 2026-12-13 - BASE-04.1 lifecycle lock reliability
+
+User authorizes bounded lock retries and isolated concurrency acceptance for the
+development lifecycle scripts only. Keep exclusive locks for start/stop/restart
+and status: reading several services without the workflow lock could show a
+partially completed coordinated operation. Status waits rather than bypassing
+the lock; its output remains a point-in-time observation, not an atomic snapshot
+against independent service changes or direct native-helper invocations.
+
+Use a 30-second default acquisition timeout, configurable from 0 to 300 seconds,
+with short bounded polling and one waiting notice. A busy timeout exits 2 without
+executing that lock's protected operation; unexpected failures exit nonzero.
+Release handles in finally/context-manager cleanup; never unlink lock files or
+infer lock ownership from file existence. The operating system releases handles
+when an owner exits. Preserve all process, identity, migration, Redis and network
+guards. No operational restart is required for this script-only increment.
+Completion remains 77.5%, delta zero; live/mobile/production gates stay open.
+
+## 2026-12-13 - BASE-06 audit and completion planning
+
+User authorizes a comprehensive source/document audit and dependency-aware
+completion roadmap only. No business implementation, application edits,
+migrations, operational writes, restarts, security/private-config changes or Git
+mutations. Preserve all existing uncommitted and untracked work.
+
+Retain the original ten-phase upgrade weights: 31/40 = 77.5%; historical 31.5/40
+headlines were an arithmetic discrepancy. This is not a whole-BIMS or production
+readiness score. No new credit is awarded. Every SRS ID is mapped in
+REQUIREMENTS_COMPLETION_MATRIX.csv, while EXT-/SCOPE- identifiers are audit-local
+keys, not newly approved requirements. The current offline-first and explicit
+manual synchronization decisions supersede older optional-offline descriptions.
+
+No unresolved domain policy is decided by this audit. In particular, existing
+housing lifecycle guards are acknowledged; unused-row hard deletion and queued
+commands across archive/restore require explicit policy review. Head/co-head
+rules remain open while the already-approved one-open-membership invariant is
+retained. Health group membership in the specifically approved barangay bundle
+is explicit, not implicit generic administrator access. Public portals, payments,
+relief operations, automatic certificate issuance and background uploads remain
+outside approved implementation scope.
+
+Recommended next separately authorized increment: B06-REG-01, reproduce and
+close the future-open/backdated membership admission gap without inventing head
+rules or repairing existing histories. Frontend 429/Retry-After, schema-runner
+repair and external acceptance may proceed in independent authorized lanes.
+See BASE06_SYSTEM_AUDIT.md and DEVELOPMENT_COMPLETION_ROADMAP.md.
+
+## 2026-12-13 - B06-REG-01 membership integrity implementation
+
+User authorizes backend membership admission/history/active-participant and
+concurrency safeguards only. Preserve the approved one-open-membership rule and
+inclusive dated intervals; transfers close the previous segment on the preceding
+day. Valid future assignments/transfers remain supported; existing family-change
+date restrictions remain. Overlapping or multiply-open legacy history requires
+review, never automatic cleanup. No new head/co-head, family or archive policy.
+
+Plan one stable resident lock before ordered membership-history locks, then
+ordered relevant household/family locks. Route membership period PATCH through
+the same resident-first contract, with validation against locked state. New
+admissions re-read the unarchived resident, active destination household and any
+selected active same-household family. Ending an existing segment remains
+available for inactive participants; a transfer may leave an inactive source
+household for an active destination. No interpretation of legacy Resident.is_active
+is introduced. Archive transitions themselves remain B06-REG-02: no claim that
+this work prevents a participant being archived after an admission commits.
+
+Existing-path clarification from the family regression: same-household family
+reassignment is not a new household admission. Preserve its existing participant
+eligibility even if the resident/household is archived/inactive, while re-reading
+and enforcing the selected family's active/same-household rule under lock. Do
+not introduce an extra family eligibility policy to make the locking uniform.
+
+Evaluate a conditional unique-open database index as separate defense in depth.
+No operational migration or automatic legacy cleanup is authorized. Any proposed
+schema hardening must have read-only preflight, isolated verification and a
+separate migration/execution approval gate. Preserve all current permissions,
+rate limits, frontend work and working services. Completion baseline remains
+77.5%, delta zero unless original checkpoint acceptance independently qualifies.
+
+## 2026-12-13 - DEP05 cloud demonstration packaging
+
+User authorizes deployment source and isolated local validation only; no commit,
+push, cloud changes or operational migrations. Separate Railway settings leave
+local installation unchanged. Caddy overwrites forwarded scheme to HTTPS only
+under Railway edge TLS; client IP headers are discarded and proxy trust stays
+empty pending ingress verification (shared anonymous/IP budgets are a demo limit).
+Health uses a separate loopback probe with generic responses, database SELECT 1
+and restricted Redis GET; existing authenticated readiness is unchanged.
+Startup checks applied migrations before listening; migrations are an explicit
+operator action. Existing cloud-ineligible seed safety remains intact. Cloud
+seed support requires a separate reviewed isolation design. HSTS starts at 3600
+seconds without subdomains/preload; no retention or domain policy is inferred.
+
+## DEP05 independent-review corrections (2026-12-13)
+
+User authorizes targeted deployment hardening and isolated regression only.
+Keep the existing architecture and 77.5% tracker. Validate shell LF bytes/Git
+normalization, actual bounded Django-worker HTTP health, owned process-group
+cleanup including exited leaders, explicit valid hosts, strong deployment secret
+and nonempty restricted Redis credentials. Worker health is a dedicated private
+loopback middleware path denied by Caddy; ordinary APIs retain all admission
+controls. Review required build resources without opening the context allowlist.
+No Docker installation, commit/push, branch/cloud/operational database changes,
+seed invocation or purchases. Railway TLS-only ingress remains a live verification
+gate; no client-IP proxy trust is enabled. User independently verified GitHub fork
+connectivity; no matching release/presentation branch is published there yet.
+
+## 2026-12-14 - Consolidated recovery validation
+
+The user adopts the consolidated audit as the authoritative checkpoint and
+approves recovery fixes and complete sequential synthetic validation in
+C:\Users\ASUS\bims-https\approved-sync-20261214 on
+integration/approved-sync-20261214, HEAD c7159c935bbb72df4a7757181366c08376a92c50.
+Official Main e92cf00e0c5556342f50dcd9db22ba1059b02c85 has the same committed
+tree. PRs #29/#30 are merged; neither is an active publication target.
+
+Two controlled regressions demonstrate that a directory response begun before
+a confirmed resident create/edit replaces that newer browser state. Preserve
+writes made after a request starts; a subsequent explicit refresh remains
+authoritative. Existing failed-read clearing, abort and permission behavior
+remain intact. This introduces no server business rule or persistent cache.
+Route assertions supplement both historical registration tests; those historical
+intermittent failures are not assigned a common cause without reproduction.
+
+Property browser measurements confirm the approved CSS layout: details below
+the map at 1280px, beside it from 1440px. Reconcile the harness to both layouts
+and retain measured bounds; do not redesign CSS or remove geometry checks.
+
+No commit, publication, PR creation, branch synchronization, operational writes,
+original pending-merge edits, stash application, renz integration or Railway
+access. No OPS02 implementation. B06-REG-02A.5.4 remains unfinished and the original
+offline/GIS tracker remains 77.5% (31/40), delta zero. Complete results belong in
+REPOSITORY_SYNC_2026-12-14.md and IMPLEMENTATION_STATUS.md.
+
+## 2026-12-14 - Final recovery acceptance
+
+Accept the reviewed recovery corrections within the
+approved recovery scope:
+
+- Preserved backend corrections and mechanical formatting.
+- Explicit GIS test fixture registration.
+- Resident directory stale-response protection.
+- Resident create/edit regression coverage.
+- Property and mobile browser assertion reconciliation.
+- Housing responsive layout correction.
+
+Preserve historical interrupted validation entries.
+Subsequent successful validation supersedes their
+pending and failed recovery status.
+
+The housing correction preserves table scrolling and
+does not hide document overflow.
+
+Correct one inherited Windows-1252 em dash in
+IMPLEMENTATION_STATUS.md to valid UTF-8 without
+re-encoding the remaining document.
+
+No database schema, dependency or security policy
+changes are introduced.
+
+Publication requires separate user approval.

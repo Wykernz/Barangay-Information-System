@@ -1,7 +1,9 @@
+import { checkMobileField } from "./mobile_field_browser_checks.mjs";
 /** Real Edge/Chromium shell checks with synthetic API responses and isolated storage.
  * Run --icons-only to rasterize the existing SVG branding before the first build.
  */
 import assert from "node:assert/strict";
+import { checkOfflineGeographicMap } from "./offline_geographic_browser_checks.mjs";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -18,7 +20,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsOnly = process.argv.includes("--icons-only");
 const responsive = process.argv.includes("--responsive");
 const offlineRecords = process.argv.includes("--offline-records");
-const propertyMode = process.argv.includes("--properties");
+const fieldMode = process.argv.includes("--mobile-field");
+const propertyMode = process.argv.includes("--properties") || fieldMode;
 let propertyWrites = 0;
 let sessionRevoked = false;
 let offlineUploadConflicts = 0;
@@ -104,7 +107,7 @@ const server = createServer(async (request, response) => {
           const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
           offlineUploadOperations.push([payload.operation_id, payload.expected_location]);
           offlineUploadConflicts++;
-          const code = offlineUploadConflicts === 1 || offlineUploadConflicts === 4 ? 409 : offlineUploadConflicts === 2 ? 503 : 201;
+          const code = offlineUploadConflicts === 1 ? 409 : offlineUploadConflicts === 2 ? 503 : 201;
           response.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "private, no-store" });
           response.end(JSON.stringify(code === 409 ? { detail: "Synthetic revision conflict" } : code === 503 ? { detail: "Synthetic transient database failure" } : { id: "00000000-0000-4000-8000-000000000005" }));
           return;
@@ -120,7 +123,9 @@ const server = createServer(async (request, response) => {
           return;
         }
         const results =
-          path === "/api/v1/households/"
+          path === "/api/v1/audit/events/"
+            ? [{ id: "00000000-0000-4000-8000-000000000005", occurred_at: "2026-12-10T00:00:00Z", actor: 1, actor_username: "synthetic-staff", action: "households.household.update", target_type: "households.household", target_id: syntheticHousehold }]
+            : path === "/api/v1/households/"
             ? [
                 {
                   id: syntheticHousehold,
@@ -159,6 +164,8 @@ const server = createServer(async (request, response) => {
               }
             : path === "/api/v1/overview/"
               ? syntheticOverview
+              : path === "/api/v1/housing-units/00000000-0000-4000-8000-000000000004/"
+                ? { id: "00000000-0000-4000-8000-000000000004", reference: "HU-SYNTHETIC", label: "Synthetic house", house_number: "S-4", address_text: "Synthetic test address", purok_sitio: "", property_type: "RENTAL_PROPERTY", is_active: true }
               : path === "/api/v1/gis/config/"
                 ? {
                     center: [0, 0],
@@ -345,6 +352,8 @@ try {
     console.log(
       "PASS: 192/512 PNG icons rendered from the existing BIMS SVG; no new emblem.",
     );
+  } else if (fieldMode) {
+    await checkMobileField({command,evaluate,eventually,origin,root,propertyWrites:() => propertyWrites});
   } else if (propertyMode) {
     await command("Page.addScriptToEvaluateOnNewDocument", {
       source: `Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
@@ -352,7 +361,7 @@ try {
         if (window.__positionDenied) fail({ code: 1 }); else ok({ coords: { latitude: 0, longitude: 0, accuracy: 25 } }); }
     } });`,
     });
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
       await command("Emulation.setDeviceMetricsOverride", {
         width,
         height: 950,
@@ -395,6 +404,58 @@ try {
         await evaluate(`document.documentElement.scrollWidth <= ${width} + 1`),
         `property explorer fits ${width}px`,
       );
+      if (width === 1280) {
+        await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
+        await evaluate("new Promise(done => setTimeout(done, 400))");
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
+      if (width >= 1280) {
+        const selectedLayout = await evaluate(`(() => {
+          const bounds = selector => {
+            const element = document.querySelector(selector);
+            const rect = element.getBoundingClientRect();
+            return { left: rect.left, right: rect.right, top: rect.top,
+              bottom: rect.bottom, width: rect.width, height: rect.height,
+              display: getComputedStyle(element).display };
+          };
+          return { viewport: innerWidth,
+            columns: getComputedStyle(document.querySelector('.gis-working-grid')).gridTemplateColumns,
+            map: bounds('.property-map-workspace'),
+            directory: bounds('.property-directory'),
+            details: bounds('[aria-label="Selected physical property"]') };
+        })()`);
+        console.log('PROPERTY_UNSELECTED_LAYOUT', JSON.stringify(selectedLayout));
+        await writeFile(resolve(root, `.local/property-unselected-layout-${width}.json`),
+          JSON.stringify(selectedLayout, null, 2));
+        assert.ok(
+          await evaluate(`(() => {
+            const map = document.querySelector(
+              '.property-map-workspace'
+            ).getBoundingClientRect();
+
+            const directory = document.querySelector(
+              '.property-directory'
+            ).getBoundingClientRect();
+
+            const detail = document.querySelector(
+              '[aria-label="Selected physical property"]'
+            );
+
+            const grid = document.querySelector(
+              '.gis-working-grid'
+            ).getBoundingClientRect();
+
+            return (
+              getComputedStyle(detail).display === 'none' &&
+              directory.right <= map.left + 2 &&
+              map.width > directory.width &&
+              Math.abs(grid.right - map.right) <= 3
+            );
+          })()`),
+          "unselected desktop property map expands beside directory",
+        );
+      }
       const paths = await evaluate(
         "document.querySelectorAll('.property-map-workspace svg path').length",
       );
@@ -425,6 +486,55 @@ try {
           ),
         "protected property revision history",
       );
+      if (width >= 1280) {
+        const measured = await evaluate(`(() => {
+          const bounds = selector => {
+            const el = document.querySelector(selector), r = el.getBoundingClientRect();
+            return { left:r.left, right:r.right, top:r.top, bottom:r.bottom,
+              width:r.width, height:r.height, display:getComputedStyle(el).display };
+          };
+          return { viewport:innerWidth, map:bounds('.property-map-workspace'),
+            directory:bounds('.property-directory'),
+            details:bounds('[aria-label="Selected physical property"]') };
+        })()`);
+        console.log('PROPERTY_SELECTED_LAYOUT', JSON.stringify(measured));
+        await writeFile(resolve(root, `.local/property-selected-layout-${width}.json`), JSON.stringify(measured, null, 2));
+        assert.ok(
+          await evaluate(`(() => {
+            const map = document.querySelector(
+              '.property-map-workspace'
+            ).getBoundingClientRect();
+
+            const directory = document.querySelector(
+              '.property-directory'
+            ).getBoundingClientRect();
+
+            const detailElement = document.querySelector(
+              '[aria-label="Selected physical property"]'
+            );
+
+            const detail = detailElement.getBoundingClientRect();
+
+            return (
+              getComputedStyle(detailElement).display !== 'none' &&
+              directory.right <= map.left + 2 &&
+              (${width} >= 1440
+                ? detail.left >= map.right - 2
+                : detail.top >= map.bottom - 2 &&
+                  detail.left <= directory.left && detail.right >= map.right - 2) &&
+              detail.width > 0 &&
+              map.width > directory.width
+            );
+          })()`),
+          `selected property details use the approved ${width >= 1440 ? 'side column' : 'row below the map'} at ${width}px: ${JSON.stringify(measured)}`,
+        );
+      }
+      if (width === 1280) {
+        await evaluate("document.querySelector('.gis-command-header').scrollIntoView()");
+        await delay(350);
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
+      }
       assert.ok(
         await evaluate(
           "document.body.textContent.includes('2 active family groups')",
@@ -436,6 +546,19 @@ try {
         ),
         "map family links to its registry record",
       );
+      // These fixture points remain within the 48px grouping radius at zoom 18.
+      // Selection highlights the group; it does not disable grouping.
+      assert.ok(await evaluate("!!document.querySelector('.property-cluster.is-selected')"),
+        "selected property remains highlighted in its nearby group");
+      await evaluate("document.querySelector('.property-cluster').click()");
+      await eventually(() => evaluate(
+        "document.querySelector('[aria-label=\"Nearby properties\"]')?.querySelectorAll('button').length === 2"
+      ), "nearby group exposes both properties");
+      await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Nearby properties\"] button')).find(el => el.textContent.includes('Synthetic property 2')).click()");
+      await eventually(() => evaluate(
+        `!!document.querySelector('a[href="/housing/${propertyIds[1]}"]')`
+      ), "cluster member selects its physical property");
+      await evaluate("document.querySelector('.map-display-options summary').click(); Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Group nearby markers')).querySelector('input').click()");
       await eventually(
         () =>
           evaluate(
@@ -474,7 +597,7 @@ try {
         "filters do not change all-property denominator",
       );
       await evaluate(
-        "Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Show my position')).click()",
+        "Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('My position (view only)')).click()",
       );
       await eventually(
         () =>
@@ -484,7 +607,7 @@ try {
         "view-only device position",
       );
       await evaluate(
-        "window.__positionDenied = true; Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Show my position')).click()",
+        "window.__positionDenied = true; Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('My position (view only)')).click()",
       );
       await eventually(
         () =>
@@ -500,7 +623,7 @@ try {
       );
       if (width === 390) {
         await evaluate(
-          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Correct property location').click()",
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Update Location').click()",
         );
         await evaluate(
           "const input = Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Location source')).querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Synthetic browser capture'); input.dispatchEvent(new Event('input', { bubbles: true }))",
@@ -557,7 +680,7 @@ try {
           "restored shared-property details",
         );
         await evaluate(
-          "Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Fit boundary').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
+          "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Fit to barangay').click(); document.querySelector('.property-map-workspace').scrollIntoView({ block: 'center' })",
         );
         await eventually(
           () =>
@@ -576,7 +699,7 @@ try {
           Buffer.from(mapScreenshot.data, "base64"),
         );
         await evaluate(
-          "document.querySelector('.property-map-workspace').requestFullscreen = undefined; Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Toggle fullscreen').click()",
+          "document.querySelector('.property-map-workspace').requestFullscreen = undefined; Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Fullscreen').click()",
         );
         await eventually(
           () =>
@@ -588,7 +711,7 @@ try {
       }
     }
     console.log(
-      "PASS: property explorer at four widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
+      "PASS: property explorer at seven widths, distinct/shared/unlinked counts, clustering, shading, marker selection, authorized details, classification filters and view-only/denied device positioning; one explicit synthetic correction write, no automatic record writes.",
     );
   } else if (offlineRecords) {
     await command("Network.enable");
@@ -647,6 +770,23 @@ try {
       Array.from(document.querySelectorAll('[aria-label="Offline house location"] button')).find(el => el.textContent.includes('Propose one device position')).click();
     })()`);
     await eventually(() => evaluate("document.body.textContent.includes('Device estimate proposed') && Array.from(document.querySelectorAll('[aria-label=\"Offline house location\"] input')).some(el => el.value === '8.50')"), "offline GPS draft with reported accuracy");
+
+    await checkOfflineGeographicMap({
+      command,
+      evaluate,
+      eventually,
+      origin,
+      capture: async (width) => {
+        if (width !== 390) return;
+        await evaluate("document.querySelector('[aria-label=\"Offline geographic map\"]').scrollIntoView()");
+        const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeFile(resolve(root, ".local/gis-mobile-geotagging-390.png"), Buffer.from(shot.data, "base64"));
+        const clip = await evaluate("(() => { const r = document.querySelector('[aria-label=\"Offline house location\"]').getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height, scale: 1 }; })()");
+        const fieldShot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip });
+        await writeFile(resolve(root, ".local/gis-mobile-field-workspace-390.png"), Buffer.from(fieldShot.data, "base64"));
+      },
+    });
+
     await evaluate(`(() => {
       const form = document.querySelector('[aria-label="Offline house location"] form');
       const set = (selector, value) => { const el = form.querySelector(selector); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -711,17 +851,30 @@ try {
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Check database')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Database connection: reachable')"), "database reachability restored");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload all queued locations')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
-    assert.equal(offlineUploadConflicts, 1, "batch stops at first conflict without uploading the second command");
+    await eventually(() => evaluate("document.body.textContent.includes('1 conflict(s)') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
+    assert.equal(offlineUploadConflicts, 1, "conflict blocks the second command for the same property");
     assert.equal(offlineUploadOperations[0][1], "00000000-0000-4000-8000-000000000006", "prepared current revision is retained for offline correction");
-    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Retry up to 3 times while open')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded after 2 attempt(s).') && Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).length === 1"), "transient 503 retries the same operation before removing it");
-    assert.deepEqual(offlineUploadOperations.slice(0, 3), [offlineUploadOperations[0], offlineUploadOperations[0], offlineUploadOperations[0]], "retry keeps the original operation ID and expected revision");
-    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload location')).click()");
-    await eventually(() => offlineUploadConflicts === 4 && evaluate("document.body.textContent.includes('Revision conflict after') && document.body.textContent.includes('Discard queued location')"), "second conflict offers explicit discard");
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Retry up to 3 times')).every(el => el.disabled)"), "unresolved property conflicts cannot be retried");
+    await command("Page.navigate", { url: `${origin}/field/sync` });
+    await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"] input[type=password]')"), "reopened sync requires PIN");
+    await evaluate(`(() => {
+      const panel = document.querySelector('[aria-label="Location sync"]');
+      const pin = panel.querySelector('input[type=password]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(pin, '12345678');
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+      Array.from(panel.querySelectorAll('button')).find(el => el.textContent.includes('Review queued locations')).click();
+    })()`);
+    await eventually(() => evaluate("document.body.textContent.includes('Revision conflict') && document.body.textContent.includes('Blocked by unresolved property conflict')"), "encrypted property conflict survives reopening");
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).filter(el => el.textContent.includes('Upload location')).every(el => el.disabled)"), "restored conflict blocks the property without another write");
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Discard queued location')).click()");
-    await eventually(() => evaluate("document.body.textContent.includes('Queued location discarded.') && document.body.textContent.includes('No queued locations.')"), "staff discard removes only queued point");
-    assert.equal(offlineUploadConflicts, 4, "two conflicts, one transient failure and one successful foreground retry");
+    await eventually(() => evaluate("document.body.textContent.includes('Queued location discarded.') && document.body.textContent.includes('Pending synchronization: 1')"), "staff discard removes only the conflicting point");
+    await eventually(() => evaluate("document.body.textContent.includes('Database connection: reachable')"), "reopened retry readiness");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Retry up to 3 times while open')).click()");
+    await eventually(() => evaluate("document.body.textContent.includes('Location uploaded after 2 attempt(s).') && document.body.textContent.includes('No queued locations.')"), "transient 503 retries the remaining operation before removing it");
+    assert.deepEqual(offlineUploadOperations[1], offlineUploadOperations[2], "retry keeps the remaining operation ID and expected revision");
+    assert.notEqual(offlineUploadOperations[0][0], offlineUploadOperations[1][0], "the discarded conflict is never uploaded again");
+    assert.equal(offlineUploadOperations[1][1], "00000000-0000-4000-8000-000000000006", "discard does not rebase the remaining expected revision");
+    assert.equal(offlineUploadConflicts, 3, "one conflict, one transient failure and one successful foreground retry");
     await command("Page.navigate", { url: `${origin}/field/sync` });
     await eventually(() => evaluate("!!document.querySelector('[aria-label=\"Location sync\"]') && document.body.textContent.includes('Location sync')"), "dedicated sync center route");
     sessionRevoked = true;
@@ -761,7 +914,7 @@ try {
       if (attempt < 5)
         await eventually(() => evaluate("document.body.textContent.includes('PIN is incorrect') && !!document.querySelector('form input[type=password]') && document.querySelector('form input[type=password]').value === ''"), `wrong PIN attempt ${attempt} completed`);
     }
-    await eventually(() => evaluate("document.body.textContent.includes('Offline copy removed after five failed unlock attempts.') && document.body.textContent.includes('No current offline copy is available.')"), "five failed PIN attempts erase the copy immediately");
+    await eventually(() => evaluate("document.body.textContent.includes('No current offline copy is available.') && !document.querySelector('form input[type=password]')"), "five failed PIN attempts erase the copy and remove the unlock form immediately");
     assert.equal(await evaluate(`new Promise((done) => {
       const request = indexedDB.open('bims-offline-vault');
       request.onsuccess = () => {
@@ -797,17 +950,17 @@ try {
       Date.now = () => realNow() + 8 * 24 * 60 * 60 * 1000;
       document.dispatchEvent(new Event('visibilitychange'));
     })()`);
-    await eventually(() => evaluate("document.body.textContent.includes('Offline copy expired and was removed.') && !document.body.textContent.includes('Synthetic Resident')"), "foreground expiry purge");
-    assert.equal(await evaluate(`new Promise((done) => {
+    await eventually(() => evaluate("document.body.textContent.includes('No current offline copy is available.') && !document.body.textContent.includes('Synthetic Resident') && !document.querySelector('form input[type=password]')"), "foreground expiry locks records and removes the unlock form");
+    await eventually(() => evaluate(`new Promise((done) => {
       const request = indexedDB.open('bims-offline-vault');
       request.onsuccess = () => {
         const get = request.result.transaction('snapshots').objectStore('snapshots').get('staff-registry');
         get.onsuccess = () => done(get.result === undefined);
       };
-    })`), true, "foreground expiry must erase the local copy");
+    })`), "foreground expiry must finish erasing the local copy");
     console.log("PASS: encrypted offline queue and correction revision, bounded retry/conflict review, five-attempt PIN erasure, revocation and expiry purge.");
   } else if (responsive) {
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440]) {
       await command("Emulation.setDeviceMetricsOverride", {
         width,
         height: 900,
@@ -821,6 +974,12 @@ try {
         "/households",
         "/families",
         "/housing",
+        "/housing/00000000-0000-4000-8000-000000000004",
+        "/reports",
+        "/audit",
+        "/settings",
+        "/forms",
+        "/forms/kp-24",
         "/gis",
         `/residents?household=${syntheticHousehold}`,
       ]) {
@@ -828,13 +987,28 @@ try {
         await eventually(
           () =>
             evaluate(
-              `location.pathname === ${JSON.stringify(new URL(path, origin).pathname)} && !!document.querySelector('.content h1, .content form, .person-profile-page form')`,
+              `location.pathname === ${JSON.stringify(new URL(path, origin).pathname)} && !!document.querySelector('.content h1, .content form, .resident-form-page[open] form')`,
             ),
           `responsive route ${path}`,
         );
         await evaluate(
           "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))",
         );
+        if (path.startsWith("/housing/")) {
+          await eventually(() => evaluate("[...document.querySelectorAll('button')].some(button => button.textContent === 'Edit housing details')"), "saved housing editor available");
+          await evaluate("[...document.querySelectorAll('button')].find(button => button.textContent === 'Edit housing details').click()");
+          await eventually(() => evaluate("!!document.querySelector('.housing-details-editor textarea')"), "saved housing editor open");
+          assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.housing-details-editor input, .housing-details-editor select, .housing-details-editor textarea')).filter(el => { const bounds = el.getBoundingClientRect(); return bounds.left < -1 || bounds.right > ${width} + 1; }).map(el => el.tagName)`), [], "housing editor controls fit viewport");
+          if (width === 390) {
+            const shot = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+            await writeFile(resolve(root, ".local/housing-editor-390.png"), Buffer.from(shot.data, "base64"));
+          }
+        }
+        if (path === "/audit") {
+          await eventually(() => evaluate("document.body.textContent.includes('households.household.update')"), "audit event table available");
+          assert.equal(await evaluate("document.querySelector('.audit-record-link')?.getAttribute('href')"), `/households/${syntheticHousehold}`, "audit links use the existing household route");
+          if (width < 900) assert.ok(await evaluate("document.querySelector('.audit-record-link').getBoundingClientRect().height >= 44"), "audit record link has a touch-sized target");
+        }
         if (path === "/families")
           await eventually(
             () =>
@@ -843,6 +1017,9 @@ try {
               ),
             "loaded family table",
           );
+        if (path === "/forms" && width < 760) {
+          assert.ok(await evaluate(`document.querySelector('.printable-form-directory h1').getBoundingClientRect().width >= ${width} - 100`), "form heading retains readable full-width layout");
+        }
         if (path === "/households")
           await eventually(
             () =>
@@ -893,12 +1070,18 @@ try {
             ),
           );
           await evaluate("document.querySelector('.mobile-menu').click()");
-          assert.equal(
-            await evaluate(
-              "getComputedStyle(document.querySelector('#staff-navigation')).display",
-            ),
-            "grid",
-          );
+          assert.ok(await evaluate(`(() => {
+            const nav = document.querySelector('#staff-navigation');
+            const menu = document.querySelector('.mobile-menu');
+            const rect = nav.getBoundingClientRect();
+            const controls = [...nav.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
+            return getComputedStyle(nav).display !== 'none' && rect.width > 0 &&
+              menu.getAttribute('aria-expanded') === 'true' &&
+              menu.getAttribute('aria-controls') === nav.id &&
+              rect.left >= 0 && rect.right <= ${width} + 1 && controls.length > 0 &&
+              controls.every(el => el.getBoundingClientRect().height >= 44) &&
+              document.documentElement.scrollWidth <= ${width} + 1;
+          })()`), "opened navigation exposes labeled touch targets within viewport");
           await command("Input.dispatchKeyEvent", {
             type: "keyDown",
             key: "Escape",
@@ -911,11 +1094,13 @@ try {
             ),
             true,
           );
+          assert.ok(await evaluate("document.querySelector('.mobile-menu').getAttribute('aria-expanded') === 'false' && getComputedStyle(document.querySelector('#staff-navigation')).display === 'none'"),
+            "Escape closes navigation and updates its accessible state");
         }
         if (path.includes("?")) {
           assert.ok(
             await evaluate(`(() => {
-            const page = document.querySelector('.person-profile-page');
+            const page = document.querySelector('.resident-form-page[open]');
             page.scrollTop = page.scrollHeight;
             return page.getBoundingClientRect().width <= ${width} + 1;
           })()`),
@@ -923,7 +1108,7 @@ try {
           );
           await evaluate("new Promise(done => requestAnimationFrame(done))");
           const invalidControls =
-            await evaluate(`Array.from(document.querySelectorAll('.person-profile-page input, .person-profile-page select, .person-profile-page button')).filter(el => {
+            await evaluate(`Array.from(document.querySelectorAll('.resident-form-page input, .resident-form-page select, .resident-form-page button')).filter(el => {
             const r = el.getBoundingClientRect(); return r.width > 1 && (r.left < -1 || r.right > ${width} + 1);
           }).map(el => ({ tag: el.tagName, label: el.getAttribute('aria-label') || el.textContent?.slice(0, 60), right: el.getBoundingClientRect().right }))`);
           assert.deepEqual(
@@ -932,7 +1117,7 @@ try {
             `person form controls fit ${width}px`,
           );
         }
-        if (width === 390 && ["/field", "/families"].includes(path)) {
+        if (width === 390 && ["/field", "/families", "/forms", "/settings", "/audit"].includes(path)) {
           const screenshot = await command("Page.captureScreenshot", {
             format: "png",
             captureBeyondViewport: false,
@@ -945,7 +1130,7 @@ try {
       }
     }
     console.log(
-      "PASS: synthetic authenticated routes at 320/390/768/1280px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
+      "PASS: synthetic authenticated routes at 320/375/390/768/1024/1280/1440px, no document overflow, mobile navigation visibility/Escape/focus, touch target and field aggregate checks. Physical mobile-device acceptance remains pending.",
     );
   } else {
     await command("Page.navigate", { url: origin });

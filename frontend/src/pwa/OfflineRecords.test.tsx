@@ -2,12 +2,14 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
 import { OfflineRecords } from "./OfflineRecords";
+import { announceLifecycleChange } from "./lifecycle";
 import {
   clearOfflineSnapshot,
   offlineSnapshotInfo,
@@ -30,6 +32,47 @@ afterEach(() => {
   vi.unstubAllGlobals();
   Reflect.deleteProperty(window, "isSecureContext");
   Reflect.deleteProperty(navigator, "geolocation");
+});
+
+test("metadata loading does not claim that storage is empty", () => {
+  vi.mocked(offlineSnapshotInfo).mockReturnValue(new Promise(() => {}));
+  render(<OfflineRecords field />);
+  expect(
+    screen.queryByText("No current offline copy is available."),
+  ).toBeNull();
+  expect(screen.getByText("Checking prepared offline copy...")).toBeTruthy();
+});
+
+test("an older metadata read cannot hide a newly prepared copy", async () => {
+  let finish!: (value: null) => void;
+  vi.mocked(offlineSnapshotInfo)
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    )
+    .mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 100000,
+    });
+  render(<OfflineRecords field />);
+  act(() => announceLifecycleChange("offline-copy"));
+  await screen.findByLabelText("Offline app PIN");
+  await act(async () => finish(null));
+  expect(screen.getByLabelText("Offline app PIN")).toBeTruthy();
+});
+
+test("foreground return retries metadata after a temporary storage failure", async () => {
+  vi.mocked(offlineSnapshotInfo)
+    .mockRejectedValueOnce(new Error("temporary"))
+    .mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 100000,
+    });
+  render(<OfflineRecords field />);
+  await screen.findByText("Offline storage is unavailable.");
+  fireEvent(document, new Event("visibilitychange"));
+  expect(await screen.findByLabelText("Offline app PIN")).toBeTruthy();
 });
 
 test("one offline device reading is only an unsaved draft until staff queues it", async () => {
@@ -230,11 +273,31 @@ test("returning to an expired copy removes it immediately", async () => {
   render(<OfflineRecords />);
   await screen.findByText(/Copy for synthetic-staff/);
   vi.spyOn(Date, "now").mockReturnValue(expiresAt);
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue(null);
   fireEvent(document, new Event("visibilitychange"));
-  await waitFor(() => expect(clearOfflineSnapshot).toHaveBeenCalledOnce());
+  await screen.findByText("No current offline copy is available.");
+  expect(clearOfflineSnapshot).not.toHaveBeenCalled();
   expect(
     screen.getByText("No current offline copy is available."),
   ).toBeTruthy();
+});
+
+test("an expired view cannot delete a newer copy prepared in another tab", async () => {
+  const expiresAt = Date.now() + 100000;
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt,
+  });
+  render(<OfflineRecords />);
+  await screen.findByText(/Copy for synthetic-staff/);
+  vi.spyOn(Date, "now").mockReturnValue(expiresAt);
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "new-synthetic-staff",
+    expiresAt: expiresAt + 60000,
+  });
+  fireEvent(document, new Event("visibilitychange"));
+  await screen.findByText(/Copy for new-synthetic-staff/);
+  expect(clearOfflineSnapshot).not.toHaveBeenCalled();
 });
 
 test("a removed copy disappears from the PIN screen immediately", async () => {
@@ -297,7 +360,48 @@ test("backgrounding during PIN work prevents a later reveal", async () => {
     households: [],
   });
   await waitFor(() =>
-    expect(screen.getByRole("alert").textContent).toMatch(/backgrounded/),
+    expect(
+      screen
+        .getByRole("button", { name: "Unlock read-only copy" })
+        .hasAttribute("disabled"),
+    ).toBe(false),
   );
+  expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByText("Synthetic Resident")).toBeNull();
 });
+
+test.each(["local removal", "another tab removal", "session change"])(
+  "%s locks an already decrypted view",
+  async (source) => {
+    vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+      owner: "synthetic-staff",
+      expiresAt: Date.now() + 60000,
+    });
+    vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+      residents: [{ id: "r", name: "Synthetic Private Resident" }],
+      households: [],
+    });
+    render(<OfflineRecords />);
+    await screen.findByText(/Copy for synthetic-staff/);
+    fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+      target: { value: "12345678" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Unlock read-only copy" }),
+    );
+    await screen.findByText("Synthetic Private Resident");
+    vi.mocked(offlineSnapshotInfo).mockResolvedValue(null);
+    act(() => {
+      if (source === "another tab removal")
+        window.dispatchEvent(
+          new StorageEvent("storage", { key: "bims-lifecycle-offline-copy" }),
+        );
+      else
+        announceLifecycleChange(
+          source === "session change" ? "session" : "offline-copy",
+        );
+    });
+    expect(screen.queryByText("Synthetic Private Resident")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock copy" })).toBeNull();
+  },
+);

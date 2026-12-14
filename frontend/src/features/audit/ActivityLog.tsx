@@ -2,6 +2,9 @@ import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, Search } from "lucide-react";
 import { loadAuditEvents, type AuditFilters } from "./api";
+import { Link } from "react-router-dom";
+import { auditRecordLink } from "./recordLink";
+import "./audit.css";
 
 const localTime = (value: string) =>
   new Date(value).toLocaleString("en-PH", {
@@ -16,10 +19,15 @@ export default function ActivityLog() {
   const [filterError, setFilterError] = useState("");
   const query = useQuery({
     queryKey: ["audit-events", filters],
-    queryFn: () => loadAuditEvents(filters),
+    queryFn: ({ signal }) => loadAuditEvents(filters, signal),
     retry: false,
   });
-  const data = query.data;
+  const data = query.isError ? undefined : query.data;
+  const canClear =
+    Object.values(draft).some(Boolean) ||
+    Object.entries(filters).some(([key, value]) =>
+      key === "page" ? Number(value) > 1 : !!value,
+    );
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (draft.date_from && draft.date_to && draft.date_from > draft.date_to) {
@@ -106,7 +114,21 @@ export default function ActivityLog() {
             }
           />
         </label>
-        <button type="submit">Apply filters</button>
+        <div className="audit-filter-actions">
+          <button type="submit">Apply filters</button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={!canClear}
+            onClick={() => {
+              setDraft({});
+              setFilters({ page: 1 });
+              setFilterError("");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
       </form>
       {filterError && (
         <p role="alert" className="notice">
@@ -152,17 +174,25 @@ export default function ActivityLog() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.results.map((event) => (
-                    <tr key={event.id}>
-                      <td>{localTime(event.occurred_at)}</td>
-                      <td>{event.action}</td>
-                      <td>{event.actor_username ?? "System"}</td>
-                      <td>
-                        <span>{event.target_type}</span>
-                        <small>{event.target_id}</small>
-                      </td>
-                    </tr>
-                  ))}
+                  {data.results.map((event) => {
+                    const record = auditRecordLink(event);
+                    return (
+                      <tr key={event.id}>
+                        <td>{localTime(event.occurred_at)}</td>
+                        <td>{event.action}</td>
+                        <td>{event.actor_username ?? "System"}</td>
+                        <td>
+                          <span>{event.target_type}</span>
+                          <small>{event.target_id}</small>
+                          {record && (
+                            <Link className="audit-record-link" to={record.to}>
+                              {record.label}
+                            </Link>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

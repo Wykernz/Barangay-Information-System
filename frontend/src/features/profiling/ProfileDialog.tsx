@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+﻿import { useEffect, useId, useRef, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, House, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
@@ -8,19 +8,50 @@ export function ProfileDialog({
   close,
   children,
   personProfile = false,
+  busy = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   personProfile?: boolean;
+  busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+
   useEffect(() => {
-    if (personProfile) return;
     const dialog = ref.current!;
+    const previousOverflow = document.body.style.overflow;
+
     dialog.showModal();
-    return () => dialog.close();
+
+    if (personProfile) {
+      document.body.style.overflow = "hidden";
+      titleRef.current?.focus();
+    }
+
+    return () => {
+      dialog.close();
+
+      if (personProfile) {
+        document.body.style.overflow = previousOverflow;
+
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLElement>(
+              ".profiling .resident-profile-actions button, .profiling .profile-page-header button",
+            )
+            ?.focus();
+        });
+      }
+    };
   }, [personProfile]);
+
+  function requestClose() {
+    if (!busy) close();
+  }
+
   const content = (
     <>
       {personProfile && (
@@ -47,55 +78,56 @@ export function ProfileDialog({
             <button
               type="button"
               className="secondary person-back-button"
-              onClick={close}
+              onClick={requestClose}
               aria-label="Close form"
+              disabled={busy}
             >
               <ArrowLeft size={18} aria-hidden="true" />
               Back
             </button>
+
             <div>
-              <h2>Person Profile</h2>
-              <p>Add or edit a resident/non-resident profile.</p>
+              <h2 id={titleId} ref={titleRef} tabIndex={-1}>
+                {title}
+              </h2>
+
+              <p>Complete known information. Fields marked * are required.</p>
             </div>
           </>
         ) : (
           <>
             <h2>{title}</h2>
+
             <button
               type="button"
               className="secondary"
-              onClick={close}
+              onClick={requestClose}
               aria-label="Close form"
+              disabled={busy}
             >
               <X size={19} aria-hidden="true" />
             </button>
           </>
         )}
       </div>
+
       <div className="profile-dialog-body">{children}</div>
     </>
   );
-  if (personProfile)
-    return createPortal(
-      <main
-        className="profile-dialog person-profile-dialog person-profile-page"
-        aria-label={title}
-      >
-        {content}
-      </main>,
-      document.body,
-    );
-  return (
+
+  const dialog = (
     <dialog
       ref={ref}
-      className={`profile-dialog${personProfile ? " person-profile-dialog" : ""}`}
+      className={`profile-dialog${personProfile ? " person-profile-dialog resident-form-page" : ""}`}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
-        close();
+        requestClose();
       }}
     >
       {content}
     </dialog>
   );
+
+  return personProfile ? createPortal(dialog, document.body) : dialog;
 }

@@ -46,6 +46,28 @@ export const revisions: LocationRevision[] = [1, 2].map((id) => ({
   verified_at: null,
 }));
 afterEach(() => vi.restoreAllMocks());
+
+test("recorded coverage includes rejected revisions without treating them as mapped", () => {
+  const rows = buildProperties({
+    units,
+    households,
+    locations: [{ ...revisions[0], verification_status: "rejected" }],
+  });
+  expect(propertySummary(rows)).toMatchObject({
+    recorded: 1,
+    recordedPercent: 33,
+    mapped: 0,
+    rejected: 1,
+    unmapped: 2,
+  });
+  expect(
+    propertySummary(
+      buildProperties({ units, households, locations: null }),
+      false,
+    ),
+  ).toMatchObject({ recorded: null, recordedPercent: null });
+  expect(propertySummary([]).recordedPercent).toBeNull();
+});
 test("current property conflict reads are filtered and never choose among duplicates", async () => {
   const get = vi
     .spyOn(api, "get")

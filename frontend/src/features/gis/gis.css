@@ -504,3 +504,50 @@
     gap: 12px;
   }
 }
+/* Household deep links retain assignment tools in a compact map workspace. */
+.gis-workspace-panel {
+  padding: 12px;
+}
+.gis-workspace-panel .gis-coverage {
+  margin-bottom: 10px;
+}
+.gis-workspace-panel .gis-layout {
+  gap: 0;
+  border: 1px solid #d4e2dc;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.gis-workspace-panel .geographic-map {
+  border-radius: 0;
+  height: 65dvh;
+}
+.gis-workspace-panel .gis-sidebar {
+  background: #fbfdfc;
+  padding: 16px;
+  border-left: 1px solid #d4e2dc;
+}
+.gis-workspace-panel .gis-sidebar h2 {
+  font-size: 18px;
+}
+.gis-workspace-panel .gis-sidebar p {
+  font-size: 12px;
+}
+.gis-workspace-panel .assignment-guide {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+@media (max-width: 760px) {
+  .gis-workspace-panel {
+    padding: 8px;
+  }
+  .gis-workspace-panel .gis-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gis-workspace-panel .geographic-map {
+    height: 48dvh;
+  }
+  .gis-workspace-panel .gis-sidebar {
+    max-height: none;
+    border-left: 0;
+  }
+}

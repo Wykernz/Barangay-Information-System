@@ -1,5 +1,6 @@
 """Permission-gated GIS dashboard breakdowns from recorded registry labels."""
 
+from django.db import connection, transaction
 from django.db.models import Count
 from django.utils import timezone
 from rest_framework import serializers
@@ -26,8 +27,8 @@ def _counted(queryset, field: str) -> dict[str, int]:
     )
 
 
-def registry_breakdown() -> dict:
-    """Each count uses its own live query; labels are staff-entered, not mapped polygons."""
+def _registry_breakdown(snapshot_consistent: bool) -> dict:
+    """Count recorded labels; these are staff-entered, not mapped polygons."""
     units = HousingUnit.objects.all()
     type_labels = dict(HousingUnit._meta.get_field("property_type").choices)
     property_types = recorded_distribution(
@@ -38,7 +39,7 @@ def registry_breakdown() -> dict:
     )
     return {
         "generated_at": timezone.now(),
-        "snapshot_consistent": False,
+        "snapshot_consistent": snapshot_consistent,
         "property_types": property_types,
         "property_puroks": _counted(units, "purok_sitio"),
         "household_puroks": _counted(Household.objects.filter(is_active=True), "purok_sitio"),
@@ -48,3 +49,13 @@ def registry_breakdown() -> dict:
         ),
         "resident_puroks": _counted(Resident.objects.filter(is_archived=False), "purok"),
     }
+
+
+def registry_breakdown() -> dict:
+    """Use one PostgreSQL snapshot unless the caller owns a transaction already."""
+    if connection.in_atomic_block:
+        return _registry_breakdown(snapshot_consistent=False)
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        return _registry_breakdown(snapshot_consistent=True)

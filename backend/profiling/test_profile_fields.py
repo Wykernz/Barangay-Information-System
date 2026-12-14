@@ -71,7 +71,12 @@ def test_api_rejects_invalid_profile_values(field, value):
 
 def test_custom_values_require_an_explicit_contract():
     serializer = ResidentSerializer(
-        data={"given_name": "Synthetic", "family_name": "Test", "values": {"unapproved": "value"}}
+        data={
+            "given_name": "Synthetic",
+            "family_name": "Test",
+            "birth_date": "2000-06-15",
+            "values": {"unapproved": "value"},
+        }
     )
     assert not serializer.is_valid()
     assert "values" in serializer.errors

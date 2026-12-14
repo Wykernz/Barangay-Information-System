@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -31,6 +32,10 @@ type Store = {
   residentLoadError: string;
   saveHousehold?: typeof persistHousehold;
   householdLoadError: string;
+  residentLoading: boolean;
+  householdLoading: boolean;
+  refreshResidents: () => void;
+  refreshHouseholds: () => void;
 };
 const Context = createContext<Store | null>(null);
 const initial = () =>
@@ -75,33 +80,63 @@ export function DemoProvider({
   const [history, setHistory] = useState<Change[]>([]);
   const [residentLoadError, setResidentLoadError] = useState("");
   const [householdLoadError, setHouseholdLoadError] = useState("");
+  const [residentLoading, setResidentLoading] = useState(persistResidents);
+  const [householdLoading, setHouseholdLoading] = useState(persistHouseholds);
+  const [residentRefresh, setResidentRefresh] = useState(0);
+  const [householdRefresh, setHouseholdRefresh] = useState(0);
+  const residentWriteVersion = useRef(0);
+  const residentWrites = useRef(new Map<string, number>());
   useEffect(() => {
     if (!persistResidents) return;
     const controller = new AbortController();
+    const startedAt = residentWriteVersion.current;
+    setResidentLoading(true);
+    setResidentLoadError("");
     loadResidents(controller.signal)
       .then((rows) => {
         if (!controller.signal.aborted)
-          setRecords((current) => ({
-            ...current,
-            residents: [
-              ...current.residents,
-              ...rows.filter(
-                (row) => !current.residents.some((item) => item.id === row.id),
-              ),
-            ],
-          }));
+          setRecords((current) => {
+            // Keep server-confirmed writes made after this directory request began.
+            // A subsequent explicit refresh still replaces older cached records.
+            const newer = current.residents.filter(
+              (row) => (residentWrites.current.get(row.id) ?? 0) > startedAt,
+            );
+            const newerIds = new Set(newer.map((row) => row.id));
+            return {
+              ...current,
+              residents: [
+                ...current.residents.filter(
+                  (row) => row._storage !== "database" && !newerIds.has(row.id),
+                ),
+                ...rows.filter((row) => !newerIds.has(row.id)),
+                ...newer,
+              ],
+            };
+          });
       })
       .catch(() => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          setRecords((current) => ({
+            ...current,
+            residents: current.residents.filter(
+              (row) => row._storage !== "database",
+            ),
+          }));
           setResidentLoadError(
-            "Database residents could not be loaded. Reload to retry. Session-only samples are excluded from this directory.",
+            "Database residents could not be loaded. Check your connection and staff permissions, then refresh records to retry.",
           );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setResidentLoading(false);
       });
     return () => controller.abort();
-  }, [persistResidents]);
+  }, [persistResidents, residentRefresh]);
   useEffect(() => {
     if (!persistHouseholds) return;
     const controller = new AbortController();
+    setHouseholdLoading(true);
+    setHouseholdLoadError("");
     Promise.all([
       loadHouseholds(controller.signal),
       loadHousingUnits(controller.signal).catch(() => [] as RecordRow[]),
@@ -111,28 +146,38 @@ export function DemoProvider({
           setRecords((current) => ({
             ...current,
             households: [
-              ...current.households,
-              ...householdRows.filter(
-                (row) => !current.households.some((item) => item.id === row.id),
+              ...current.households.filter(
+                (row) => row._storage !== "database",
               ),
+              ...householdRows,
             ],
             housing: [
-              ...current.housing,
-              ...housingRows.filter(
-                (row) => !current.housing.some((item) => item.id === row.id),
-              ),
+              ...current.housing.filter((row) => row._storage !== "database"),
+              ...housingRows,
             ],
           }));
       })
       .catch(() => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          setRecords((current) => ({
+            ...current,
+            households: current.households.filter(
+              (row) => row._storage !== "database",
+            ),
+          }));
           setHouseholdLoadError(
-            "Database households could not be loaded. Reload to retry.",
+            "Database households could not be loaded. Check your connection and staff permissions, then refresh records to retry.",
           );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHouseholdLoading(false);
       });
     return () => controller.abort();
-  }, [persistHouseholds]);
+  }, [persistHouseholds, householdRefresh]);
   function save(module: string, row: RecordRow) {
+    if (module === "residents")
+      residentWrites.current.set(row.id, ++residentWriteVersion.current);
     setRecords((current) => ({
       ...current,
       [module]: current[module].some((item) => item.id === row.id)
@@ -158,6 +203,10 @@ export function DemoProvider({
         residentLoadError,
         saveHousehold: persistHouseholds ? persistHousehold : undefined,
         householdLoadError,
+        residentLoading,
+        householdLoading,
+        refreshResidents: () => setResidentRefresh((value) => value + 1),
+        refreshHouseholds: () => setHouseholdRefresh((value) => value + 1),
         reset: () => {
           setRecords((current) => ({
             ...seeded(),

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { GeoJsonObject } from "geojson";
 import "leaflet/dist/leaflet.css";
@@ -34,6 +34,16 @@ const icon = (selected = false) =>
   });
 
 export default function GeographicMap(props: Props) {
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const latest = useRef(props);
@@ -68,40 +78,14 @@ export default function GeographicMap(props: Props) {
   }, [props.renderOverlay]);
   useEffect(() => {
     const instance = map.current;
-    if (!instance || !props.provider) return;
-    if (props.provider.engine === "esri") {
-      if (!props.provider.available || !props.provider.access_token) return;
-      let active = true;
-      let hybrid: L.Layer | undefined;
-      const controller = new AbortController();
-      const token = props.provider.access_token;
-      import("./EsriHybrid")
-        .then(async ({ createHybridLayer }) => {
-          if (!active) return;
-          const layer = await createHybridLayer(
-            instance,
-            token,
-            () => {
-              if (active) latest.current.onTileError();
-            },
-            controller.signal,
-          );
-          if (!active) return;
-          hybrid = layer.addTo(instance);
-          hybrid.on("error", () => {
-            if (active) latest.current.onTileError();
-          });
-        })
-        .catch(() => {
-          if (active) latest.current.onTileError();
-        });
-      return () => {
-        active = false;
-        controller.abort();
-        hybrid?.remove();
-      };
-    }
-    if (!props.provider.url) return;
+    if (!instance || !props.provider || !online) return;
+    // Legacy configuration cannot enable alternative online basemaps.
+    if (
+      props.provider.url !== "https://tile.openstreetmap.org/{z}/{x}/{y}.png" ||
+      props.provider.engine ||
+      props.provider.available === false
+    )
+      return;
     // Attribution strings are plain text; Leaflet's HTML surface receives escaped text.
     const credit = document.createElement("span");
     const link = document.createElement("a");
@@ -122,7 +106,7 @@ export default function GeographicMap(props: Props) {
     return () => {
       layer.remove();
     };
-  }, [props.provider]);
+  }, [props.provider, online]);
   useEffect(() => {
     if (!map.current || !props.boundary) return;
     const verified =

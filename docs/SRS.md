@@ -1,5 +1,12 @@
 # Software Requirements Specification (Phase 1 Draft)
 
+2026-12-13 audit: [BASE06_SYSTEM_AUDIT.md](BASE06_SYSTEM_AUDIT.md) and the
+[completion matrix](REQUIREMENTS_COMPLETION_MATRIX.md) map every requirement to
+current source, acceptance gaps and the [execution roadmap](DEVELOPMENT_COMPLETION_ROADMAP.md).
+This audit does not approve pending policies or later-phase implementation.
+Use dated DECISIONS entries for superseding offline-first and scope approvals;
+older optional-offline wording below is historical where it conflicts.
+
 Status: **Draft for stakeholder review**  
 System: Barangay Information Management System (BIMS)  
 Scope: One barangay in the Philippines
@@ -207,3 +214,9 @@ documentation exists.
 3. Technical owner approves architecture, deployment, backup, and GIS provenance plan.
 4. Only then begin the major Project Foundation implementation.
 
+
+2026-12-08 dedicated field UI: user approves `/field/map` within the existing PWA.
+Compact map-first capture, property selection and fixed tabs reuse authorized
+property, encrypted offline and manual sync contracts. Desktop GIS remains intact.
+See MOBILE_FIELD_WORKSPACE.md. No new projection, API, official boundary or
+production acceptance is implied.

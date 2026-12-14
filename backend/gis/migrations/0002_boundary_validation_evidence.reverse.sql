@@ -1,0 +1,25 @@
+-- Executed only after the atomic reverse guard proves all four tables empty.
+DROP TRIGGER boundary_no_truncate ON gis_boundaryversion;
+DROP TRIGGER selection_no_truncate ON gis_boundaryselection;
+DROP TRIGGER activation_no_truncate ON gis_boundaryactivation;
+DROP TRIGGER validation_no_truncate ON gis_locationgeographicvalidation;
+DROP FUNCTION bims_gis_no_truncate();
+DROP TRIGGER gis_audit_guard ON audit_auditevent;
+DROP TRIGGER validation_audit ON gis_locationgeographicvalidation;
+DROP TRIGGER activation_audit ON gis_boundaryactivation;
+DROP TRIGGER boundary_audit ON gis_boundaryversion;
+DROP TRIGGER validation_guard ON gis_locationgeographicvalidation;
+DROP TRIGGER activation_guard ON gis_boundaryactivation;
+DROP TRIGGER selection_history ON gis_boundaryselection;
+DROP TRIGGER selection_guard ON gis_boundaryselection;
+DROP TRIGGER boundary_guard ON gis_boundaryversion;
+DROP FUNCTION bims_gis_audit_guard();
+DROP FUNCTION bims_gis_require_audit();
+DROP FUNCTION bims_gis_validation_guard();
+DROP FUNCTION bims_gis_activation_guard();
+DROP FUNCTION bims_gis_selection_history();
+DROP FUNCTION bims_gis_selection_guard();
+DROP FUNCTION bims_gis_boundary_guard();
+DROP FUNCTION bims_gis_actor_can(bigint, text);
+DROP FUNCTION bims_gis_require_strings(jsonb, text[]);
+ALTER TABLE gis_boundaryversion DROP CONSTRAINT boundary_geometry_valid;

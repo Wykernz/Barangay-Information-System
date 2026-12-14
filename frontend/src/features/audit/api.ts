@@ -24,6 +24,11 @@ export type AuditFilters = {
   page?: number;
 };
 
-export async function loadAuditEvents(filters: AuditFilters = {}) {
-  return (await api.get<AuditPage>("audit/events/", { params: filters })).data;
+export async function loadAuditEvents(
+  filters: AuditFilters = {},
+  signal?: AbortSignal,
+) {
+  return (
+    await api.get<AuditPage>("audit/events/", { params: filters, signal })
+  ).data;
 }

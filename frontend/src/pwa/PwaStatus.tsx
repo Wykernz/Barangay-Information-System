@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { checkServer, type Connection } from "./connection";
 import { watchShell, type ShellState } from "./register";
@@ -21,6 +22,23 @@ const shellLabels: Record<ShellState, string> = {
 };
 
 export default function PwaStatus() {
+  const field = useLocation().pathname === "/field/map";
+  useEffect(() => {
+    if (!field) return;
+    // Direct entry still prepares the shell even while the field menu is closed.
+    const watcher = watchShell(() => {});
+    return () => watcher.dispose();
+  }, [field]);
+  return field ? null : <ApplicationStatus />;
+}
+
+export function ApplicationStatus({
+  fieldConnection,
+  onCheck,
+}: {
+  fieldConnection?: Connection;
+  onCheck?: () => void;
+} = {}) {
   const phoneAccess = mobileAccess(
     window.location.protocol,
     window.location.hostname,
@@ -42,6 +60,7 @@ export default function PwaStatus() {
     };
   }, []);
   useEffect(() => {
+    if (fieldConnection !== undefined) return;
     let current: AbortController | null = null;
     let disposed = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -78,7 +97,7 @@ export default function PwaStatus() {
       document.removeEventListener("visibilitychange", visible);
       probe.current = null;
     };
-  }, []);
+  }, [fieldConnection]);
   useEffect(() => {
     const prompt = (event: Event) => {
       event.preventDefault();
@@ -112,6 +131,7 @@ export default function PwaStatus() {
       setInstall(null);
     }
   }
+  const displayedConnection = fieldConnection ?? connection;
   return (
     <aside
       className="pwa-status"
@@ -120,15 +140,18 @@ export default function PwaStatus() {
       <div className="pwa-status-line">
         <span
           role="status"
-          className={`pwa-connection pwa-connection-${connection}`}
+          className={`pwa-connection pwa-connection-${displayedConnection}`}
         >
-          {connection === "reachable"
+          {displayedConnection === "reachable"
             ? "Server reachable"
-            : connection === "checking"
+            : displayedConnection === "checking"
               ? "Checking server…"
               : "Server unavailable"}
         </span>
-        <button type="button" onClick={() => probe.current?.()}>
+        <button
+          type="button"
+          onClick={() => (onCheck ? onCheck() : probe.current?.())}
+        >
           Check connection
         </button>
         {install && !installed && (

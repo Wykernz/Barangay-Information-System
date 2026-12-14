@@ -242,7 +242,17 @@ export function propertySummary(
   const mapped = properties.filter(
     (row) => row.locationState === "mapped",
   ).length;
+  // A recorded revision may still be rejected, invalid or conflicting.
+  // Count properties once; this does not make their coordinates usable on a map.
+  const recorded = properties.filter(
+    (row) => !["unknown", "unmapped"].includes(row.locationState),
+  ).length;
   return {
+    recorded: complete ? recorded : null,
+    recordedPercent:
+      complete && properties.length
+        ? Math.round((100 * recorded) / properties.length)
+        : null,
     types: properties.reduce(
       (counts, row) => {
         const label = PROPERTY_TYPES[row.property_type] ?? "Not recorded";

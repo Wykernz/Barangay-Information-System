@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
@@ -122,13 +123,17 @@ test("shows persisted assignments and posts member and housing workflow actions"
   });
   fireEvent.click(screen.getByRole("button", { name: "Assign resident" }));
   await waitFor(() =>
-    expect(api.post).toHaveBeenCalledWith("households/household-1/members/", {
-      resident: "resident-2",
-      relationship: "Sibling",
-      occupancy_type: "FAMILY_MEMBER",
-      is_head: false,
-      effective_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    }),
+    expect(api.post).toHaveBeenCalledWith(
+      "households/household-1/members/",
+      {
+        resident: "resident-2",
+        relationship: "Sibling",
+        occupancy_type: "FAMILY_MEMBER",
+        is_head: false,
+        effective_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      },
+      { signal: expect.any(AbortSignal) },
+    ),
   );
 
   await screen.findByText(/Member assignment saved/);
@@ -139,10 +144,14 @@ test("shows persisted assignments and posts member and housing workflow actions"
   });
   fireEvent.click(screen.getByRole("button", { name: "Move household" }));
   await waitFor(() =>
-    expect(api.post).toHaveBeenCalledWith("households/household-1/move/", {
-      housing_unit: "unit-2",
-      effective_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-    }),
+    expect(api.post).toHaveBeenCalledWith(
+      "households/household-1/move/",
+      {
+        housing_unit: "unit-2",
+        effective_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      },
+      { signal: expect.any(AbortSignal) },
+    ),
   );
 });
 
@@ -169,6 +178,85 @@ test("uses the transactional transfer endpoint for a current member", async () =
         occupancy_type: "FAMILY_MEMBER",
         is_head: false,
       }),
+      { signal: expect.any(AbortSignal) },
     ),
   );
+});
+
+test("a failed assignment load offers retry without claiming the household is empty", async () => {
+  const get = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.get).mockRejectedValue(new Error("synthetic denial"));
+  render(
+    <MemoryRouter>
+      <HouseholdAssignments householdId="household-1" />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("alert");
+  expect(screen.queryByText("No current housing unit is assigned.")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Assign resident" })).toBeNull();
+  vi.mocked(api.get).mockImplementation(get);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry household assignments" }),
+  );
+  await screen.findAllByText("Synthetic, Ana");
+});
+
+test("switching households aborts a pending load and discards its late data", async () => {
+  const get = vi.mocked(api.get).getMockImplementation()!;
+  let resolve!: (value: ReturnType<typeof page>) => void;
+  const pending = new Promise<ReturnType<typeof page>>((done) => {
+    resolve = done;
+  });
+  vi.mocked(api.get).mockImplementation(async (url, config) =>
+    url === "household-memberships/" &&
+    (config?.params as Record<string, string> | undefined)?.household ===
+      "household-1"
+      ? pending
+      : get(url, config),
+  );
+  const view = render(
+    <MemoryRouter>
+      <HouseholdAssignments householdId="household-1" />
+    </MemoryRouter>,
+  );
+  const old = vi
+    .mocked(api.get)
+    .mock.calls.find(([url]) => url === "household-memberships/")!;
+  view.rerender(
+    <MemoryRouter>
+      <HouseholdAssignments householdId="household-2" />
+    </MemoryRouter>,
+  );
+  expect(old[1]?.signal?.aborted).toBe(true);
+  await screen.findAllByText("Synthetic, Ana");
+  await act(async () => resolve(page([])));
+  expect(screen.getAllByText("Synthetic, Ana").length).toBeGreaterThan(0);
+});
+
+test("leaving during CSRF preparation prevents a late household mutation", async () => {
+  const get = vi.mocked(api.get).getMockImplementation()!;
+  let resolve!: (value: { data: object }) => void;
+  const pending = new Promise<{ data: object }>((done) => {
+    resolve = done;
+  });
+  vi.mocked(api.get).mockImplementation(async (url, config) =>
+    url === "auth/csrf/" ? pending : get(url, config),
+  );
+  const view = render(
+    <MemoryRouter>
+      <HouseholdAssignments householdId="household-1" />
+    </MemoryRouter>,
+  );
+  await screen.findAllByText("Synthetic, Ana");
+  fireEvent.change(screen.getByLabelText("Resident"), {
+    target: { value: "resident-2" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Assign resident" }));
+  const csrf = vi
+    .mocked(api.get)
+    .mock.calls.find(([url]) => url === "auth/csrf/")!;
+  view.unmount();
+  expect(csrf[1]?.signal?.aborted).toBe(true);
+  await act(async () => resolve({ data: {} }));
+  expect(api.post).not.toHaveBeenCalled();
 });

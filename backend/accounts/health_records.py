@@ -11,9 +11,17 @@ from .models import HealthAssessment
 class HealthAssessmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = HealthAssessment
-        fields = ("id", "person", "assessment_date", "pregnancy_notes",
-                  "family_planning_notes", "tb_screening_notes", "other_health_notes",
-                  "created_at", "created_by")
+        fields = (
+            "id",
+            "person",
+            "assessment_date",
+            "pregnancy_notes",
+            "family_planning_notes",
+            "tb_screening_notes",
+            "other_health_notes",
+            "created_at",
+            "created_by",
+        )
         read_only_fields = ("id", "created_at", "created_by")
 
     def validate_assessment_date(self, value):
@@ -22,8 +30,12 @@ class HealthAssessmentSerializer(serializers.ModelSerializer):
         return value
 
 
-class HealthAssessmentViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
-                              mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class HealthAssessmentViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
     permission_classes = (HealthAccessPermission,)
     serializer_class = HealthAssessmentSerializer
     queryset = HealthAssessment.objects.all()
@@ -33,5 +45,4 @@ class HealthAssessmentViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     @transaction.atomic
     def perform_create(self, serializer):
         assessment = serializer.save(created_by=self.request.user)
-        record_event(action="health.assessment.create", target=assessment,
-                     actor=self.request.user)
+        record_event(action="health.assessment.create", target=assessment, actor=self.request.user)

@@ -1,0 +1,55 @@
+.housing-details-editor {
+  margin-block: 18px;
+  min-width: 0;
+}
+.staff-shell .housing-detail-title > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+.housing-detail-title :is(h1, p, a) {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.housing-detail-grid,
+.housing-detail-card {
+  min-width: 0;
+}
+.housing-detail-card > form,
+.housing-detail-card > form label {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.housing-detail-card > form {
+  gap: 12px;
+}
+.housing-detail-card > form input {
+  min-width: 0;
+  max-width: 100%;
+}
+.housing-details-editor fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ui-line, #d4e4de);
+  border-radius: 10px;
+}
+.housing-details-editor label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.housing-details-editor :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.housing-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

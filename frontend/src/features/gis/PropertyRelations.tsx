@@ -92,7 +92,7 @@ export default function PropertyRelations({
           {households.map((h) => (
             <li key={h.id}>
               <Link to={`/households/${h.id}`}>
-                {h.label} · {h.reference}
+                View Household / {h.label} / {h.reference}
               </Link>
               {!h.is_active && " · Inactive"}
             </li>
