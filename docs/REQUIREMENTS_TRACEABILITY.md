@@ -1,5 +1,12 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-14 NFR-ACC/NFR-MNT soft-surface refinement: `frontend/src/styles/theme.css`
+adds softer light/dark canvas and surface tokens, shared rounded panels, subdued
+shadows, brief transform/color feedback, and reduced-motion handling. Pointer
+hover feedback uses transforms so it does not reflow adjacent content. Existing
+Payahan palette, routes, workflows, APIs, permissions and theme toggle are
+preserved. This presentation-only increment does not change phase acceptance.
+
 2026-12-07 NFR-ACC/NFR-MNT Payahan visual redesign: restyled the existing React
 shell and shared UI with navy/teal design tokens, a light-first theme toggle,
 responsive collapsible navigation, and themed forms, tables, dashboard cards,

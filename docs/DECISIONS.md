@@ -1,5 +1,14 @@
 # Requirements and Architecture Decision Register
 
+2026-12-14 visual refinement decision: the staff UI may use a softer surface
+system within the approved navy/teal Payahan palette. Keep the existing light
+and dark themes, routes, information hierarchy and control dimensions. Use
+subtle layered surfaces, restrained shadows, rounded cards and brief
+transform/color feedback; do not add decorative motion that delays routine
+navigation or changes layout. Honor reduced-motion preferences. This is a
+presentation-only refinement under NFR-ACC/NFR-MNT and does not authorize
+workflow or data changes.
+
 2026-12-06 offline PIN concurrency decision: reserve each unlock attempt in
 the encrypted copy's IndexedDB read/write transaction before PBKDF2 work.
 The fifth failed attempt erases the copy; a sixth simultaneous reservation

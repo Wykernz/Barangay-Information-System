@@ -1,5 +1,34 @@
 # Staff interface refresh — 2026-11-19
 
+## Soft surface refinement — 2026-12-14
+
+User-authorized presentation refinement under NFR-ACC/NFR-MNT. The existing
+Payahan navy/teal palette and light/dark themes now use a softer canvas, gentler
+surface contrast, rounded shared panels, and lighter ambient shadows. The
+staff header keeps its translucent surface. Buttons, fields, navigation and
+tables use short property-specific transitions; pointer hover lifts selected
+summary cards by two pixels using transforms, so surrounding content does not
+reflow. Card hover animates only the transform. Reduced-motion preferences
+disable those transitions and transforms.
+
+Implementation: `frontend/src/styles/theme.css`. No route, API, permission,
+workflow, data, dependency, or source-of-truth changes. Figma was not needed for
+this focused CSS refinement.
+
+Review notes:
+
+| Before | After | Why |
+| --- | --- | --- |
+| Flat white panels against a cool gray canvas | Soft sage-gray canvas, layered raised surfaces, quiet border and shadow tokens | Adds visual grouping while retaining readable contrast and the existing palette |
+| Cards had no shared hover feedback | Summary cards lift 2px on pointer hover using transform | Gives a small affordance without changing layout dimensions or animating paint-heavy properties |
+| Buttons pressed with a vertical translation | Buttons press with a subtle scale transform | Keeps press feedback within the control's box and avoids layout shift |
+| Controls used generic timing | Short, property-specific easing and reduced-motion overrides | Keeps feedback restrained and honors user motion preferences |
+
+Validation: `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check`
+passed. The build reported existing dynamic-import chunk warnings for
+`FamilyRegistry.tsx` and `Profiling.tsx`. Frontend tests were not run. Browser,
+keyboard, screen-reader and physical-device visual acceptance remain outstanding.
+
 User-authorized visual refinement of the existing synthetic staff workspace.
 Requirement references: NFR-ACC, NFR-MNT, ANA-002 presentation.
 

@@ -1317,3 +1317,136 @@ textarea::placeholder {
     width: auto;
   }
 }
+
+/* Soft surfaces: gentle contrast and depth without moving content on hover. */
+:root[data-theme="light"] {
+  --canvas: #f2f6f5;
+  --surface-raised: #f7faf9;
+  --surface-hover: #edf5f2;
+  --border: #dfe9e5;
+  --shadow: 0 2px 8px rgb(24 54 48 / 4%);
+  --shadow-sm: 0 1px 2px rgb(24 54 48 / 4%), 0 5px 16px rgb(24 54 48 / 4%);
+  --shadow-md: 0 8px 24px rgb(24 54 48 / 7%), 0 2px 8px rgb(24 54 48 / 3%);
+  --shadow-lg: 0 18px 42px rgb(24 54 48 / 10%), 0 5px 14px rgb(24 54 48 / 4%);
+  --radius-md: 13px;
+  --radius-lg: 18px;
+}
+
+:root[data-theme="dark"] {
+  --canvas: #111b2b;
+  --surface: #1c293a;
+  --surface-raised: #223247;
+  --surface-hover: #293b50;
+  --border: #34465b;
+  --shadow: 0 2px 10px rgb(2 6 23 / 20%);
+  --shadow-sm: 0 1px 3px rgb(2 6 23 / 22%), 0 5px 16px rgb(2 6 23 / 16%);
+  --shadow-md: 0 8px 24px rgb(2 6 23 / 34%), 0 2px 8px rgb(2 6 23 / 20%);
+  --shadow-lg: 0 18px 42px rgb(2 6 23 / 46%), 0 5px 14px rgb(2 6 23 / 24%);
+  --radius-md: 13px;
+  --radius-lg: 18px;
+}
+
+:root[data-theme] .staff-shell .main-column > header {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--border) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+:root[data-theme]
+  .staff-shell
+  :is(
+    .panel,
+    .overview-header,
+    .overview-stat,
+    .overview-panel,
+    .overview-state,
+    .empty,
+    .empty-state,
+    .profile-details,
+    .person-profile-layout,
+    .field-workspace,
+    .field-summary-card,
+    .field-shortcuts a,
+    .map-message,
+    .module-card,
+    .record-card,
+    .editor,
+    .status-card,
+    .form-card,
+    [role="dialog"],
+    dialog
+  ) {
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+:root[data-theme] .staff-shell :is(button, .button-link) {
+  border-radius: 11px;
+  transition:
+    background-color 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+:root[data-theme] .staff-shell button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+:root[data-theme] .staff-shell :is(input, select, textarea) {
+  border-radius: 11px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+:root[data-theme] .staff-shell nav a {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+:root[data-theme] .staff-shell tbody tr {
+  transition: background-color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme]
+    .staff-shell
+    :is(.overview-stat, .stat-card, .field-summary-card):hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme]
+    .staff-shell
+    :is(
+      button,
+      .button-link,
+      input,
+      select,
+      textarea,
+      nav a,
+      tbody tr,
+      .overview-stat,
+      .stat-card,
+      .field-summary-card
+    ) {
+    transition: none !important;
+  }
+
+  :root[data-theme]
+    .staff-shell
+    :is(button, .overview-stat, .stat-card, .field-summary-card):active,
+  :root[data-theme]
+    .staff-shell
+    :is(.overview-stat, .stat-card, .field-summary-card):hover {
+    transform: none !important;
+  }
+}

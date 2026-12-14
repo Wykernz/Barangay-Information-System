@@ -1,6 +1,19 @@
 # Implementation completion tracker
 
-Updated: 2026-12-07 (Asia/Manila).
+Updated: 2026-12-14 (Asia/Makassar).
+
+2026-12-14 Payahan soft-surface refinement: refreshed shared theme surfaces
+with a gentle sage-gray canvas, layered cards, quieter borders, and ambient
+shadows while retaining the approved navy/teal palette and both themes.
+Added brief property-specific interaction feedback and reduced-motion handling;
+pointer card lift uses transforms and does not reflow neighboring content.
+No workflows, routes, APIs, permissions, data, or dependencies changed.
+**75% (30/40), change 0 points** from the previous value because this
+presentation-only refinement does not advance phase acceptance. Validation
+passed: `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check`.
+The build retains dynamic-import chunk warnings for `FamilyRegistry.tsx` and
+`Profiling.tsx`; frontend tests were not run. Browser, assistive-technology and
+physical-device visual acceptance remain outstanding.
 
 2026-12-07 Payahan frontend visual redesign: updated the React presentation
 with Payahan branding, a navy/teal light-first theme and dark toggle, accessible
