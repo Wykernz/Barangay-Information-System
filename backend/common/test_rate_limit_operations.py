@@ -69,7 +69,10 @@ def test_photo_throttle_before_file_persistence(settings, staff_client, tmp_path
 
 @pytest.mark.django_db
 def test_upload_counter_failure_has_no_file_or_database_side_effects(
-    settings, staff_client, tmp_path, monkeypatch,
+    settings,
+    staff_client,
+    tmp_path,
+    monkeypatch,
 ):
     from unittest.mock import Mock
 
@@ -82,12 +85,19 @@ def test_upload_counter_failure_has_no_file_or_database_side_effects(
     client.force_login(user)
     settings.PRIVATE_MEDIA_ROOT = tmp_path
     monkeypatch.setattr(
-        "common.rate_limit_throttles.consume", Mock(side_effect=LimiterUnavailable),
+        "common.rate_limit_throttles.consume",
+        Mock(side_effect=LimiterUnavailable),
     )
-    response = client.post("/api/v1/residents/", {
-        "given_name": "Synthetic", "family_name": "Photo", "birth_date": "2000-01-01",
-        "photo": upload(),
-    }, format="multipart")
+    response = client.post(
+        "/api/v1/residents/",
+        {
+            "given_name": "Synthetic",
+            "family_name": "Photo",
+            "birth_date": "2000-01-01",
+            "photo": upload(),
+        },
+        format="multipart",
+    )
     assert response.status_code == 503
     assert not Resident.objects.exists()
     assert not list(tmp_path.rglob("*.jpg"))
@@ -103,17 +113,23 @@ def test_gis_rejected_command_can_replay_without_duplicate_or_revision_loss(sett
     unit = HousingUnit.objects.create(label="Synthetic SEC-01 property", created_by=user)
     operation = str(uuid4())
     command = {
-        "housing_unit": str(unit.pk), "operation_id": operation,
-        "expected_location": None, "coordinates": [2.5, 1.25],
-        "source": "Synthetic SEC-01 capture", "collection_method": "Manual test",
-        "source_crs": "EPSG:4326", "accuracy_m": None,
+        "housing_unit": str(unit.pk),
+        "operation_id": operation,
+        "expected_location": None,
+        "coordinates": [2.5, 1.25],
+        "source": "Synthetic SEC-01 capture",
+        "collection_method": "Manual test",
+        "source_crs": "EPSG:4326",
+        "accuracy_m": None,
     }
     first = client.post("/api/v1/housing-locations/", command, content_type="application/json")
     assert first.status_code == 201
     assert first.json()["id"] == operation
     queued = {**command, "operation_id": str(uuid4()), "expected_location": operation}
     response = client.post(
-        "/api/v1/housing-locations/", queued, content_type="application/json",
+        "/api/v1/housing-locations/",
+        queued,
+        content_type="application/json",
         HTTP_X_OFFLINE_SYNC="true",
     )
     assert response.status_code == 429
@@ -148,12 +164,21 @@ def test_gis_cache_failure_cannot_append_revision(staff_client, monkeypatch):
     client, user = staff_client
     unit = HousingUnit.objects.create(label="Synthetic unavailable property", created_by=user)
     monkeypatch.setattr(
-        "common.rate_limit_middleware.consume", Mock(side_effect=LimiterUnavailable),
+        "common.rate_limit_middleware.consume",
+        Mock(side_effect=LimiterUnavailable),
     )
-    response = client.post("/api/v1/housing-locations/", {
-        "housing_unit": str(unit.pk), "operation_id": str(uuid4()),
-        "expected_location": None, "coordinates": [2.5, 1.25],
-        "source": "Synthetic", "collection_method": "Manual", "source_crs": "EPSG:4326",
-    }, content_type="application/json")
+    response = client.post(
+        "/api/v1/housing-locations/",
+        {
+            "housing_unit": str(unit.pk),
+            "operation_id": str(uuid4()),
+            "expected_location": None,
+            "coordinates": [2.5, 1.25],
+            "source": "Synthetic",
+            "collection_method": "Manual",
+            "source_crs": "EPSG:4326",
+        },
+        content_type="application/json",
+    )
     assert response.status_code == 503
     assert not HousingLocation.objects.exists()

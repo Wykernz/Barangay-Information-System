@@ -1301,3 +1301,58 @@ No Docker installation, commit/push, branch/cloud/operational database changes,
 seed invocation or purchases. Railway TLS-only ingress remains a live verification
 gate; no client-IP proxy trust is enabled. User independently verified GitHub fork
 connectivity; no matching release/presentation branch is published there yet.
+
+## 2026-12-14 - Consolidated recovery validation
+
+The user adopts the consolidated audit as the authoritative checkpoint and
+approves recovery fixes and complete sequential synthetic validation in
+C:\Users\ASUS\bims-https\approved-sync-20261214 on
+integration/approved-sync-20261214, HEAD c7159c935bbb72df4a7757181366c08376a92c50.
+Official Main e92cf00e0c5556342f50dcd9db22ba1059b02c85 has the same committed
+tree. PRs #29/#30 are merged; neither is an active publication target.
+
+Two controlled regressions demonstrate that a directory response begun before
+a confirmed resident create/edit replaces that newer browser state. Preserve
+writes made after a request starts; a subsequent explicit refresh remains
+authoritative. Existing failed-read clearing, abort and permission behavior
+remain intact. This introduces no server business rule or persistent cache.
+Route assertions supplement both historical registration tests; those historical
+intermittent failures are not assigned a common cause without reproduction.
+
+Property browser measurements confirm the approved CSS layout: details below
+the map at 1280px, beside it from 1440px. Reconcile the harness to both layouts
+and retain measured bounds; do not redesign CSS or remove geometry checks.
+
+No commit, publication, PR creation, branch synchronization, operational writes,
+original pending-merge edits, stash application, renz integration or Railway
+access. No OPS02 implementation. B06-REG-02A.5.4 remains unfinished and the original
+offline/GIS tracker remains 77.5% (31/40), delta zero. Complete results belong in
+REPOSITORY_SYNC_2026-12-14.md and IMPLEMENTATION_STATUS.md.
+
+## 2026-12-14 - Final recovery acceptance
+
+Accept the reviewed recovery corrections within the
+approved recovery scope:
+
+- Preserved backend corrections and mechanical formatting.
+- Explicit GIS test fixture registration.
+- Resident directory stale-response protection.
+- Resident create/edit regression coverage.
+- Property and mobile browser assertion reconciliation.
+- Housing responsive layout correction.
+
+Preserve historical interrupted validation entries.
+Subsequent successful validation supersedes their
+pending and failed recovery status.
+
+The housing correction preserves table scrolling and
+does not hide document overflow.
+
+Correct one inherited Windows-1252 em dash in
+IMPLEMENTATION_STATUS.md to valid UTF-8 without
+re-encoding the remaining document.
+
+No database schema, dependency or security policy
+changes are introduced.
+
+Publication requires separate user approval.

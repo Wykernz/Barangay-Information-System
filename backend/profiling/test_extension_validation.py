@@ -1,4 +1,3 @@
-
 import pytest
 
 from .models import FormField
@@ -39,9 +38,7 @@ def test_optional_multi_choice_accepts_empty_list():
         options=["A", "B"],
     )
 
-    assert validate_profile_values(
-        [field], {"sample": []}
-    ) == {"sample": []}
+    assert validate_profile_values([field], {"sample": []}) == {"sample": []}
 
 
 def test_required_multi_choice_rejects_empty_list():
@@ -69,9 +66,7 @@ def test_unsupported_field_type_is_rejected(value):
     with pytest.raises(ProfileValidationError) as error:
         validate_profile_values([field], {"sample": value})
 
-    assert error.value.errors["sample"] == (
-        "This field has an unsupported data type."
-    )
+    assert error.value.errors["sample"] == ("This field has an unsupported data type.")
 
 
 @pytest.mark.parametrize(
@@ -97,9 +92,7 @@ def test_valid_extension_values_remain_accepted(data_type, value):
         options=["A", "B"],
     )
 
-    assert validate_profile_values(
-        [field], {"sample": value}
-    ) == {"sample": value}
+    assert validate_profile_values([field], {"sample": value}) == {"sample": value}
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
@@ -110,9 +103,7 @@ def test_optional_fields_preserve_existing_missing_value_behavior(value):
         required=False,
     )
 
-    assert validate_profile_values(
-        [field], {"sample": value}
-    ) == {"sample": value}
+    assert validate_profile_values([field], {"sample": value}) == {"sample": value}
 
 
 def test_optional_field_can_be_omitted():

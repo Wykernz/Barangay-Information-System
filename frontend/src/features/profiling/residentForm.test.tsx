@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../../api";
 import { DemoProvider } from "../../demo/store";
 import { ProfilingPage, ProfilingProvider } from "./Profiling";
@@ -57,11 +57,19 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+function RouteProbe() {
+  return (
+    <output aria-label="Current resident route">
+      {useLocation().pathname}
+    </output>
+  );
+}
 function page(path = "/residents") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <DemoProvider profilingFixtures persistResidents>
         <ProfilingProvider>
+          <RouteProbe />
           <Routes>
             <Route
               path="/residents"
@@ -252,6 +260,9 @@ test("pending save disables all mutations and navigation, then waits for server 
   expect(
     await screen.findByRole("button", { name: "Edit details" }),
   ).toBeTruthy();
+  expect(screen.getByLabelText("Current resident route").textContent).toBe(
+    "/residents/synthetic-new",
+  );
 });
 
 test("failed save announces and focuses the error while preserving fields, household, family and photo", async () => {

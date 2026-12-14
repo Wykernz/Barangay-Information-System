@@ -1,4 +1,3 @@
-
 from datetime import date, timedelta
 
 import pytest
@@ -7,7 +6,6 @@ from rest_framework.test import APIClient
 
 from .models import FormDefinition, Resident
 from .serializers import ResidentSerializer
-
 
 RESIDENTS_URL = "/api/v1/residents/"
 

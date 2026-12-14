@@ -71,8 +71,11 @@ def redis_client(url: str):
     from redis.retry import Retry
 
     return Redis.from_url(
-        url, socket_connect_timeout=1, socket_timeout=1,
-        retry=Retry(NoBackoff(), 0), max_connections=32,
+        url,
+        socket_connect_timeout=1,
+        socket_timeout=1,
+        retry=Retry(NoBackoff(), 0),
+        max_connections=32,
     )
 
 
@@ -112,12 +115,19 @@ def consume(budgets: list[Budget]) -> int:
     try:
         if config["BACKEND"] == "local":
             return local_consume(
-                keys, limits, config["WINDOW_SECONDS"], config["LOCAL_MAX_KEYS"],
+                keys,
+                limits,
+                config["WINDOW_SECONDS"],
+                config["LOCAL_MAX_KEYS"],
             )
         if not config["REDIS_URL"]:
             raise LimiterUnavailable
         milliseconds = redis_client(config["REDIS_URL"]).eval(
-            LUA, len(keys), *keys, config["WINDOW_SECONDS"] * 1000, *limits,
+            LUA,
+            len(keys),
+            *keys,
+            config["WINDOW_SECONDS"] * 1000,
+            *limits,
         )
         return math.ceil(int(milliseconds) / 1000)
     except LimiterUnavailable:

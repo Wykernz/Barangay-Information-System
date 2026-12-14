@@ -113,7 +113,8 @@ def test_counter_failure_stops_view_before_side_effects(monkeypatch):
     request.user = SimpleNamespace(is_authenticated=True, pk=123)
     view = Mock()
     monkeypatch.setattr(
-        "common.rate_limit_middleware.consume", Mock(side_effect=LimiterUnavailable),
+        "common.rate_limit_middleware.consume",
+        Mock(side_effect=LimiterUnavailable),
     )
     response = middleware.process_view(request, view, (), {})
     assert response.status_code == 503
@@ -123,7 +124,9 @@ def test_counter_failure_stops_view_before_side_effects(monkeypatch):
 
 def test_redis_failure_is_generic_and_never_falls_back(settings, monkeypatch, caplog):
     settings.RATE_LIMITS = {
-        **settings.RATE_LIMITS, "BACKEND": "redis", "REDIS_URL": "redis://synthetic.invalid/0",
+        **settings.RATE_LIMITS,
+        "BACKEND": "redis",
+        "REDIS_URL": "redis://synthetic.invalid/0",
     }
     monkeypatch.setattr("common.rate_limits.redis_client", Mock(side_effect=OSError("secret")))
     with pytest.raises(LimiterUnavailable):
@@ -143,16 +146,19 @@ def test_redis_adapter_uses_one_atomic_script_and_ceil_ttl(settings, monkeypatch
     assert args[-3:] == (60000, 5, 60)
 
 
-@pytest.mark.parametrize("environment", [
-    {"BIMS_RATE_LIMIT_WRITE": "0"},
-    {"BIMS_RATE_LIMIT_GIS": "-1"},
-    {"BIMS_RATE_LIMIT_PHOTO": "bad"},
-    {"BIMS_RATE_LIMIT_LOGIN_ACCOUNT": "100001"},
-    {"BIMS_RATE_LIMIT_BACKEND": "dummy"},
-    {"BIMS_RATE_LIMIT_REDIS_URL": "http://example.test"},
-    {"BIMS_RATE_LIMIT_REDIS_URL": "redis://host/0?socket_timeout=99"},
-    {"BIMS_RATE_LIMIT_TRUSTED_PROXIES": "bad"},
-])
+@pytest.mark.parametrize(
+    "environment",
+    [
+        {"BIMS_RATE_LIMIT_WRITE": "0"},
+        {"BIMS_RATE_LIMIT_GIS": "-1"},
+        {"BIMS_RATE_LIMIT_PHOTO": "bad"},
+        {"BIMS_RATE_LIMIT_LOGIN_ACCOUNT": "100001"},
+        {"BIMS_RATE_LIMIT_BACKEND": "dummy"},
+        {"BIMS_RATE_LIMIT_REDIS_URL": "http://example.test"},
+        {"BIMS_RATE_LIMIT_REDIS_URL": "redis://host/0?socket_timeout=99"},
+        {"BIMS_RATE_LIMIT_TRUSTED_PROXIES": "bad"},
+    ],
+)
 def test_invalid_configuration_rejected(environment):
     with pytest.raises(ValueError):
         load_rate_limits(environment, debug=True)
@@ -209,9 +215,15 @@ def test_concurrent_http_login_attempts_stop_at_account_limit():
         # No transaction-test flush: protected GIS history forbids TRUNCATE.
         close_old_connections()
         try:
-            response = Client().post("/api/v1/auth/login/", {
-                "username": "synthetic-concurrent-login", "password": "synthetic-wrong",
-            }, content_type="application/json", REMOTE_ADDR=f"192.0.2.{index + 1}")
+            response = Client().post(
+                "/api/v1/auth/login/",
+                {
+                    "username": "synthetic-concurrent-login",
+                    "password": "synthetic-wrong",
+                },
+                content_type="application/json",
+                REMOTE_ADDR=f"192.0.2.{index + 1}",
+            )
             return response.status_code
         finally:
             close_old_connections()
@@ -222,15 +234,18 @@ def test_concurrent_http_login_attempts_stop_at_account_limit():
     assert statuses.count(429) == 15
 
 
-@pytest.mark.parametrize(("path", "method", "scopes"), [
-    ("/api/v1/residents/", "GET", []),
-    ("/api/v1/residents/123/photo/", "GET", []),
-    ("/api/v1/residents/123/", "PATCH", ["write"]),
-    ("/api/v1/overview/", "GET", ["report"]),
-    ("/api/v1/housing-locations/", "POST", ["write", "gis"]),
-    ("/api/v1/gis/households/123/location/", "PUT", ["write", "gis"]),
-    ("/api/v1/auth/logout/", "POST", []),
-])
+@pytest.mark.parametrize(
+    ("path", "method", "scopes"),
+    [
+        ("/api/v1/residents/", "GET", []),
+        ("/api/v1/residents/123/photo/", "GET", []),
+        ("/api/v1/residents/123/", "PATCH", ["write"]),
+        ("/api/v1/overview/", "GET", ["report"]),
+        ("/api/v1/housing-locations/", "POST", ["write", "gis"]),
+        ("/api/v1/gis/households/123/location/", "PUT", ["write", "gis"]),
+        ("/api/v1/auth/logout/", "POST", []),
+    ],
+)
 def test_operation_scope_mapping(path, method, scopes):
     assert operation_scopes(path, method) == scopes
 
@@ -243,8 +258,10 @@ def test_login_account_identity_independent_of_ip_and_case(settings):
     first = client.post("/api/v1/auth/login/", payload, content_type="application/json")
     assert first.status_code == 401
     response = client.post(
-        "/api/v1/auth/login/", {**payload, "username": "SYNTHETIC-MISSING"},
-        content_type="application/json", REMOTE_ADDR="192.0.2.3",
+        "/api/v1/auth/login/",
+        {**payload, "username": "SYNTHETIC-MISSING"},
+        content_type="application/json",
+        REMOTE_ADDR="192.0.2.3",
     )
     assert response.status_code == 429
     assert 1 <= int(response["Retry-After"]) <= 60
@@ -255,13 +272,23 @@ def test_shared_office_logins_and_independent_ip_protection(settings):
     configure(settings, login_ip=3)
     client = Client()
     for index in range(3):
-        response = client.post("/api/v1/auth/login/", {
-            "username": f"synthetic-{index}", "password": "synthetic-wrong",
-        }, content_type="application/json")
+        response = client.post(
+            "/api/v1/auth/login/",
+            {
+                "username": f"synthetic-{index}",
+                "password": "synthetic-wrong",
+            },
+            content_type="application/json",
+        )
         assert response.status_code == 401
-    response = client.post("/api/v1/auth/login/", {
-        "username": "synthetic-fourth", "password": "synthetic-wrong",
-    }, content_type="application/json")
+    response = client.post(
+        "/api/v1/auth/login/",
+        {
+            "username": "synthetic-fourth",
+            "password": "synthetic-wrong",
+        },
+        content_type="application/json",
+    )
     assert response.status_code == 429
 
 
@@ -290,17 +317,27 @@ def test_report_limit_does_not_apply_to_retrieval(settings, django_user_model):
 @pytest.mark.django_db
 def test_login_cache_failure_does_not_authenticate(settings, monkeypatch):
     monkeypatch.setattr("accounts.views.consume", Mock(side_effect=LimiterUnavailable))
-    response = Client().post("/api/v1/auth/login/", {
-        "username": "synthetic", "password": "synthetic",
-    }, content_type="application/json")
+    response = Client().post(
+        "/api/v1/auth/login/",
+        {
+            "username": "synthetic",
+            "password": "synthetic",
+        },
+        content_type="application/json",
+    )
     assert response.status_code == 503
 
 
 @pytest.mark.parametrize("username", ["synthetic\x00staff", "\ud800"])
 def test_malformed_unicode_login_rejected_without_authentication(username):
-    response = Client().post("/api/v1/auth/login/", {
-        "username": username, "password": "synthetic",
-    }, content_type="application/json")
+    response = Client().post(
+        "/api/v1/auth/login/",
+        {
+            "username": username,
+            "password": "synthetic",
+        },
+        content_type="application/json",
+    )
     assert response.status_code == 400
 
 
@@ -308,12 +345,24 @@ def test_malformed_unicode_login_rejected_without_authentication(username):
 def test_unknown_wrong_password_and_inactive_login_failures_match(django_user_model):
     django_user_model.objects.create_user(username="synthetic-active", password="correct")
     django_user_model.objects.create_user(
-        username="synthetic-inactive", password="correct", is_active=False,
+        username="synthetic-inactive",
+        password="correct",
+        is_active=False,
     )
-    responses = [Client().post("/api/v1/auth/login/", {
-        "username": username, "password": "wrong",
-    }, content_type="application/json") for username in (
-        "synthetic-active", "synthetic-inactive", "synthetic-unknown",
-    )]
+    responses = [
+        Client().post(
+            "/api/v1/auth/login/",
+            {
+                "username": username,
+                "password": "wrong",
+            },
+            content_type="application/json",
+        )
+        for username in (
+            "synthetic-active",
+            "synthetic-inactive",
+            "synthetic-unknown",
+        )
+    ]
     assert all(response.status_code == 401 for response in responses)
     assert all(response.json() == {"detail": "Invalid credentials."} for response in responses)
