@@ -411,6 +411,23 @@ try {
         await writeFile(resolve(root, ".local/gis-desktop-1280.png"), Buffer.from(shot.data, "base64"));
       }
       if (width >= 1280) {
+        const selectedLayout = await evaluate(`(() => {
+          const bounds = selector => {
+            const element = document.querySelector(selector);
+            const rect = element.getBoundingClientRect();
+            return { left: rect.left, right: rect.right, top: rect.top,
+              bottom: rect.bottom, width: rect.width, height: rect.height,
+              display: getComputedStyle(element).display };
+          };
+          return { viewport: innerWidth,
+            columns: getComputedStyle(document.querySelector('.gis-working-grid')).gridTemplateColumns,
+            map: bounds('.property-map-workspace'),
+            directory: bounds('.property-directory'),
+            details: bounds('[aria-label="Selected physical property"]') };
+        })()`);
+        console.log('PROPERTY_UNSELECTED_LAYOUT', JSON.stringify(selectedLayout));
+        await writeFile(resolve(root, `.local/property-unselected-layout-${width}.json`),
+          JSON.stringify(selectedLayout, null, 2));
         assert.ok(
           await evaluate(`(() => {
             const map = document.querySelector(
@@ -470,6 +487,18 @@ try {
         "protected property revision history",
       );
       if (width >= 1280) {
+        const measured = await evaluate(`(() => {
+          const bounds = selector => {
+            const el = document.querySelector(selector), r = el.getBoundingClientRect();
+            return { left:r.left, right:r.right, top:r.top, bottom:r.bottom,
+              width:r.width, height:r.height, display:getComputedStyle(el).display };
+          };
+          return { viewport:innerWidth, map:bounds('.property-map-workspace'),
+            directory:bounds('.property-directory'),
+            details:bounds('[aria-label="Selected physical property"]') };
+        })()`);
+        console.log('PROPERTY_SELECTED_LAYOUT', JSON.stringify(measured));
+        await writeFile(resolve(root, `.local/property-selected-layout-${width}.json`), JSON.stringify(measured, null, 2));
         assert.ok(
           await evaluate(`(() => {
             const map = document.querySelector(
@@ -489,12 +518,15 @@ try {
             return (
               getComputedStyle(detailElement).display !== 'none' &&
               directory.right <= map.left + 2 &&
-              detail.left >= map.right - 2 &&
+              (${width} >= 1440
+                ? detail.left >= map.right - 2
+                : detail.top >= map.bottom - 2 &&
+                  detail.left <= directory.left && detail.right >= map.right - 2) &&
               detail.width > 0 &&
               map.width > directory.width
             );
           })()`),
-          "selected desktop property map sits between directory and details",
+          `selected property details use the approved ${width >= 1440 ? 'side column' : 'row below the map'} at ${width}px: ${JSON.stringify(measured)}`,
         );
       }
       if (width === 1280) {
@@ -514,6 +546,19 @@ try {
         ),
         "map family links to its registry record",
       );
+      // These fixture points remain within the 48px grouping radius at zoom 18.
+      // Selection highlights the group; it does not disable grouping.
+      assert.ok(await evaluate("!!document.querySelector('.property-cluster.is-selected')"),
+        "selected property remains highlighted in its nearby group");
+      await evaluate("document.querySelector('.property-cluster').click()");
+      await eventually(() => evaluate(
+        "document.querySelector('[aria-label=\"Nearby properties\"]')?.querySelectorAll('button').length === 2"
+      ), "nearby group exposes both properties");
+      await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Nearby properties\"] button')).find(el => el.textContent.includes('Synthetic property 2')).click()");
+      await eventually(() => evaluate(
+        `!!document.querySelector('a[href="/housing/${propertyIds[1]}"]')`
+      ), "cluster member selects its physical property");
+      await evaluate("document.querySelector('.map-display-options summary').click(); Array.from(document.querySelectorAll('label')).find(el => el.textContent.includes('Group nearby markers')).querySelector('input').click()");
       await eventually(
         () =>
           evaluate(
@@ -552,7 +597,7 @@ try {
         "filters do not change all-property denominator",
       );
       await evaluate(
-        "Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Show my position')).click()",
+        "Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('My position (view only)')).click()",
       );
       await eventually(
         () =>
@@ -562,7 +607,7 @@ try {
         "view-only device position",
       );
       await evaluate(
-        "window.__positionDenied = true; Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Show my position')).click()",
+        "window.__positionDenied = true; Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('My position (view only)')).click()",
       );
       await eventually(
         () =>
@@ -654,7 +699,7 @@ try {
           Buffer.from(mapScreenshot.data, "base64"),
         );
         await evaluate(
-          "document.querySelector('.property-map-workspace').requestFullscreen = undefined; Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Toggle fullscreen').click()",
+          "document.querySelector('.property-map-workspace').requestFullscreen = undefined; Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Fullscreen').click()",
         );
         await eventually(
           () =>
@@ -942,7 +987,7 @@ try {
         await eventually(
           () =>
             evaluate(
-              `location.pathname === ${JSON.stringify(new URL(path, origin).pathname)} && !!document.querySelector('.content h1, .content form, .person-profile-page form')`,
+              `location.pathname === ${JSON.stringify(new URL(path, origin).pathname)} && !!document.querySelector('.content h1, .content form, .resident-form-page[open] form')`,
             ),
           `responsive route ${path}`,
         );
@@ -1025,12 +1070,18 @@ try {
             ),
           );
           await evaluate("document.querySelector('.mobile-menu').click()");
-          assert.equal(
-            await evaluate(
-              "getComputedStyle(document.querySelector('#staff-navigation')).display",
-            ),
-            "grid",
-          );
+          assert.ok(await evaluate(`(() => {
+            const nav = document.querySelector('#staff-navigation');
+            const menu = document.querySelector('.mobile-menu');
+            const rect = nav.getBoundingClientRect();
+            const controls = [...nav.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
+            return getComputedStyle(nav).display !== 'none' && rect.width > 0 &&
+              menu.getAttribute('aria-expanded') === 'true' &&
+              menu.getAttribute('aria-controls') === nav.id &&
+              rect.left >= 0 && rect.right <= ${width} + 1 && controls.length > 0 &&
+              controls.every(el => el.getBoundingClientRect().height >= 44) &&
+              document.documentElement.scrollWidth <= ${width} + 1;
+          })()`), "opened navigation exposes labeled touch targets within viewport");
           await command("Input.dispatchKeyEvent", {
             type: "keyDown",
             key: "Escape",
@@ -1043,11 +1094,13 @@ try {
             ),
             true,
           );
+          assert.ok(await evaluate("document.querySelector('.mobile-menu').getAttribute('aria-expanded') === 'false' && getComputedStyle(document.querySelector('#staff-navigation')).display === 'none'"),
+            "Escape closes navigation and updates its accessible state");
         }
         if (path.includes("?")) {
           assert.ok(
             await evaluate(`(() => {
-            const page = document.querySelector('.person-profile-page');
+            const page = document.querySelector('.resident-form-page[open]');
             page.scrollTop = page.scrollHeight;
             return page.getBoundingClientRect().width <= ${width} + 1;
           })()`),
@@ -1055,7 +1108,7 @@ try {
           );
           await evaluate("new Promise(done => requestAnimationFrame(done))");
           const invalidControls =
-            await evaluate(`Array.from(document.querySelectorAll('.person-profile-page input, .person-profile-page select, .person-profile-page button')).filter(el => {
+            await evaluate(`Array.from(document.querySelectorAll('.resident-form-page input, .resident-form-page select, .resident-form-page button')).filter(el => {
             const r = el.getBoundingClientRect(); return r.width > 1 && (r.left < -1 || r.right > ${width} + 1);
           }).map(el => ({ tag: el.tagName, label: el.getAttribute('aria-label') || el.textContent?.slice(0, 60), right: el.getBoundingClientRect().right }))`);
           assert.deepEqual(

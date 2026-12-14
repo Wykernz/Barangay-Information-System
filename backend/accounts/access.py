@@ -3,24 +3,41 @@
 from django.http import JsonResponse
 from rest_framework.permissions import BasePermission
 
-HEALTH_ONLY_GROUPS = ("Healthcare Administrators", "Health Workers")
-HEALTH_ACCESS_GROUPS = ("Health Administrators", "Health Workers", "Healthcare Administrators")
+HEALTH_ONLY_GROUPS = (
+    "Healthcare Administrators",
+    "Health Workers",
+)
+
+HEALTH_ACCESS_GROUPS = (
+    "Health Administrators",
+    "Health Workers",
+    "Healthcare Administrators",
+)
 
 
 class HealthAccessPermission(BasePermission):
-    """Health access is explicitly assigned, including for administrators."""
+    """Require an active account with explicitly assigned health access."""
 
     def has_permission(self, request, view):
+        user = request.user
+
         return bool(
-            request.user.is_authenticated
-            and request.user.groups.filter(
+            user.is_authenticated
+            and user.is_active
+            and user.groups.filter(
                 name__in=HEALTH_ACCESS_GROUPS,
             ).exists()
         )
 
 
 def health_only(user) -> bool:
-    return bool(user.is_authenticated and user.groups.filter(name__in=HEALTH_ONLY_GROUPS).exists())
+    """Identify accounts restricted to the health section."""
+    return bool(
+        user.is_authenticated
+        and user.groups.filter(
+            name__in=HEALTH_ONLY_GROUPS,
+        ).exists()
+    )
 
 
 class HealthWorkerIsolationMiddleware:
@@ -35,6 +52,7 @@ class HealthWorkerIsolationMiddleware:
             "/api/v1/auth/login/",
             "/api/v1/auth/logout/",
         }
+
         if (
             health_only(request.user)
             and request.path not in allowed
@@ -44,4 +62,5 @@ class HealthWorkerIsolationMiddleware:
                 {"detail": "This account is restricted to the health section."},
                 status=403,
             )
+
         return self.get_response(request)

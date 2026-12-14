@@ -16,6 +16,7 @@ export function ProfilePageHeader({
   detail,
   disabled,
   edit,
+  hideAction = false,
 }: {
   module: string;
   title: string;
@@ -23,6 +24,7 @@ export function ProfilePageHeader({
   detail: boolean;
   disabled: boolean;
   edit: () => void;
+  hideAction?: boolean;
 }) {
   const Icon =
     {
@@ -67,14 +69,16 @@ export function ProfilePageHeader({
             </p>
           </div>
         </div>
-        <button onClick={edit} disabled={disabled}>
-          {detail ? (
-            <Pencil size={16} aria-hidden="true" />
-          ) : (
-            <Plus size={17} aria-hidden="true" />
-          )}
-          {detail ? "Edit details" : `Add ${singular}`}
-        </button>
+        {!hideAction && (
+          <button onClick={edit} disabled={disabled}>
+            {detail ? (
+              <Pencil size={16} aria-hidden="true" />
+            ) : (
+              <Plus size={17} aria-hidden="true" />
+            )}
+            {detail ? "Edit details" : `Add ${singular}`}
+          </button>
+        )}
       </div>
     </>
   );

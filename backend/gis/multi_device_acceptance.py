@@ -16,7 +16,6 @@ from rest_framework.test import APIClient
 
 from households.models import HousingUnit
 
-
 URL = "/api/v1/housing-locations/"
 
 
@@ -38,33 +37,21 @@ def verify_database():
         "loopback_host": config["HOST"] == "127.0.0.1",
         "matching_port": port == os.environ.get("POSTGRES_PORT"),
         "isolated_port": (
-            port.isdigit()
-            and 1024 < int(port) <= 65535
-            and port not in ("5432", "55432")
+            port.isdigit() and 1024 < int(port) <= 65535 and port not in ("5432", "55432")
         ),
         "autocommit": connection.get_autocommit(),
     }
 
-    failures = [
-        name for name, passed in checks.items() if not passed
-    ]
+    failures = [name for name, passed in checks.items() if not passed]
 
     if failures:
-        raise RuntimeError(
-            "Database safety checks failed: " + ", ".join(failures)
-        )
+        raise RuntimeError("Database safety checks failed: " + ", ".join(failures))
 
     with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT current_database(), current_user, inet_server_port()"
-        )
+        cursor.execute("SELECT current_database(), current_user, inet_server_port()")
         database, user, server_port = cursor.fetchone()
 
-    if (
-        database != "bims_test_base"
-        or user != "bims_test"
-        or str(server_port) != port
-    ):
+    if database != "bims_test_base" or user != "bims_test" or str(server_port) != port:
         raise RuntimeError("Connected database identity mismatch.")
 
     print("PASS: Isolated database identity verified.")
@@ -75,12 +62,8 @@ def create_actors():
     suffix = uuid4().hex
 
     return (
-        users.create_superuser(
-            username=f"synthetic-device-a-{suffix}"
-        ),
-        users.create_superuser(
-            username=f"synthetic-device-b-{suffix}"
-        ),
+        users.create_superuser(username=f"synthetic-device-a-{suffix}"),
+        users.create_superuser(username=f"synthetic-device-b-{suffix}"),
     )
 
 
@@ -127,13 +110,9 @@ def concurrent_uploads(actor_a, command_a, actor_b, command_b):
     barrier = Barrier(2)
 
     with ThreadPoolExecutor(max_workers=2) as executor:
-        first = executor.submit(
-            submit, actor_a.pk, command_a, barrier
-        )
+        first = executor.submit(submit, actor_a.pk, command_a, barrier)
 
-        second = executor.submit(
-            submit, actor_b.pk, command_b, barrier
-        )
+        second = executor.submit(submit, actor_b.pk, command_b, barrier)
 
         return (
             first.result(timeout=30),
@@ -144,13 +123,9 @@ def concurrent_uploads(actor_a, command_a, actor_b, command_b):
 def test_independent_properties_synchronize(actors):
     from gis.models import HousingLocation
 
-    first = HousingUnit.objects.create(
-        label="Synthetic property A"
-    )
+    first = HousingUnit.objects.create(label="Synthetic property A")
 
-    second = HousingUnit.objects.create(
-        label="Synthetic property B"
-    )
+    second = HousingUnit.objects.create(label="Synthetic property B")
 
     results = concurrent_uploads(
         actors[0],
@@ -162,18 +137,19 @@ def test_independent_properties_synchronize(actors):
     assert [result[0] for result in results] == [201, 201]
 
     for unit in (first, second):
-        assert HousingLocation.objects.filter(
-            housing_unit=unit,
-            superseded_by__isnull=True,
-        ).count() == 1
+        assert (
+            HousingLocation.objects.filter(
+                housing_unit=unit,
+                superseded_by__isnull=True,
+            ).count()
+            == 1
+        )
 
 
 def test_concurrent_first_capture_has_one_winner(actors):
     from gis.models import HousingLocation
 
-    unit = HousingUnit.objects.create(
-        label="Synthetic shared property"
-    )
+    unit = HousingUnit.objects.create(label="Synthetic shared property")
 
     results = concurrent_uploads(
         actors[0],
@@ -184,22 +160,21 @@ def test_concurrent_first_capture_has_one_winner(actors):
 
     assert sorted(result[0] for result in results) == [201, 409]
 
-    assert HousingLocation.objects.filter(
-        housing_unit=unit
-    ).count() == 1
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1
 
-    assert HousingLocation.objects.filter(
-        housing_unit=unit,
-        superseded_by__isnull=True,
-    ).count() == 1
+    assert (
+        HousingLocation.objects.filter(
+            housing_unit=unit,
+            superseded_by__isnull=True,
+        ).count()
+        == 1
+    )
 
 
 def test_concurrent_corrections_preserve_history(actors):
     from gis.models import HousingLocation
 
-    unit = HousingUnit.objects.create(
-        label="Synthetic correction property"
-    )
+    unit = HousingUnit.objects.create(label="Synthetic correction property")
 
     client = APIClient()
     client.force_authenticate(actors[0])
@@ -223,9 +198,7 @@ def test_concurrent_corrections_preserve_history(actors):
 
     assert sorted(result[0] for result in results) == [201, 409]
 
-    revisions = HousingLocation.objects.filter(
-        housing_unit=unit
-    )
+    revisions = HousingLocation.objects.filter(housing_unit=unit)
 
     assert revisions.count() == 2
 
@@ -240,9 +213,7 @@ def test_concurrent_corrections_preserve_history(actors):
 def test_concurrent_identical_replay_creates_one_revision(actors):
     from gis.models import HousingLocation
 
-    unit = HousingUnit.objects.create(
-        label="Synthetic retry property"
-    )
+    unit = HousingUnit.objects.create(label="Synthetic retry property")
 
     command = payload(unit)
 
@@ -258,21 +229,15 @@ def test_concurrent_identical_replay_creates_one_revision(actors):
     assert results[0][1]["id"] == results[1][1]["id"]
     assert results[0][1]["id"] == command["operation_id"]
 
-    assert HousingLocation.objects.filter(
-        housing_unit=unit
-    ).count() == 1
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1
 
 
 def test_concurrent_uuid_reuse_across_properties_is_rejected(actors):
     from gis.models import HousingLocation
 
-    first = HousingUnit.objects.create(
-        label="Synthetic UUID property A"
-    )
+    first = HousingUnit.objects.create(label="Synthetic UUID property A")
 
-    second = HousingUnit.objects.create(
-        label="Synthetic UUID property B"
-    )
+    second = HousingUnit.objects.create(label="Synthetic UUID property B")
 
     operation = uuid4()
 
@@ -285,13 +250,10 @@ def test_concurrent_uuid_reuse_across_properties_is_rejected(actors):
 
     assert sorted(result[0] for result in results) == [201, 409]
 
-    assert HousingLocation.objects.filter(
-        pk=operation
-    ).count() == 1
+    assert HousingLocation.objects.filter(pk=operation).count() == 1
 
-    assert HousingLocation.objects.filter(
-        housing_unit__in=[first, second]
-    ).count() == 1
+    assert HousingLocation.objects.filter(housing_unit__in=[first, second]).count() == 1
+
 
 def run_acceptance():
     verify_database()
@@ -304,9 +266,7 @@ def run_acceptance():
 
     connection = connections["default"]
 
-    if not required_tables.issubset(
-        set(connection.introspection.table_names())
-    ):
+    if not required_tables.issubset(set(connection.introspection.table_names())):
         raise RuntimeError("Required database tables are missing.")
 
     scenarios = (
@@ -329,8 +289,7 @@ def run_acceptance():
             print(f"PASS: {scenario.__name__}", flush=True)
 
         print(
-            f"PASS: {passed}/{len(scenarios)} "
-            "native concurrency scenarios completed.",
+            f"PASS: {passed}/{len(scenarios)} native concurrency scenarios completed.",
             flush=True,
         )
 

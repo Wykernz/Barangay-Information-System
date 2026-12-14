@@ -897,3 +897,167 @@ Relevant native household/profiling regression: 92 passed. No real contacts,
 health/4Ps data, geographic coordinates, boundary activation or verification.
 No running demo invocation or production/physical acceptance. Tracker unchanged
 at 78.75%. See SYNTHETIC_DEMO_DATA.md for source, commands and remaining prerequisites.
+
+## 2026-12-12 — REG-02A.3 resident profile details
+
+User-approved resident details redesign traces to PRO-001..003/006/011,
+IAM-004 and NFR-ACC-001/NFR-MNT-001. `ResidentProfileDetails.tsx`, scoped
+`residentDetails.css` and `Profiling.tsx` preserve existing protected reads,
+fields, dated relationships and household/GIS/health links, with compact identity,
+visible archive state, header actions and accessible section navigation.
+Restore uses existing archival persistence; forms and security contracts stay
+unchanged. Profiling regression: 73/73, including four new focused tests.
+Synthetic Edge desktop/mobile checks and production build pass. See
+IMPLEMENTATION_STATUS.md for commands, failed iterations and limits. Design
+acceptance remains pending; no production or weighted completion credit added.
+
+## SEC-01B — native Redis acceptance (2026-12-13)
+
+IAM-002/003/004/007 and NFR-SEC-001: approved local Redis infrastructure now
+supports the existing fail-closed backend without changing policy values, CSRF,
+authentication or health permissions. `backend/common/test_rate_limits_redis.py`
+adds ten actual Redis tests: Lua/concurrency/expiry/Retry-After, independent
+budgets, ACLs, noeviction, outage/recovery, AOF restart, synthetic authenticated
+reads and GIS replay/revision preservation (GIS-004, PRO-006). Full isolated native
+backend regression: 616 passed; final focused minimal-ACL run: 10 passed.
+Live localhost/Vite CSRF is 200. HTTPS gateway and final authenticated browser
+acceptance remain outstanding; no production/mobile/offline acceptance credit.
+See `backend/SEC01B.md` for exact commands, files and operational limitations.
+
+## BASE-04 - development recovery (2026-12-13)
+
+IAM-002/003/004/007, NFR-SEC-001 and NFR-MNT-001: recover the existing native
+development services without schema/domain/security-policy changes. Guarded
+`scripts/bims-dev.ps1` and `scripts/native_dev_service.py` prevent duplicate app
+starts and stop only recognized processes. Saved explicit allowed hosts reload
+on coordinated restart. Direct/Vite/HTTPS CSRF is 200, unauthenticated protected
+reads remain 403 and private/no-store. Caddy header sanitization is observed;
+Vite stays loopback-only; trusted rate-limit proxies remain empty.
+
+Current source: 616 isolated backend tests and 466 frontend tests pass; build,
+OpenAPI and synthetic resident/mobile-field browser checks pass. Existing lint,
+format and standalone schema-runner prerequisite findings remain documented.
+No operational data/migration/Git mutation. Physical-device, live authorized
+session and protected route acceptance remain open. Weighted completion unchanged
+at the latest SEC-01B 77.5% baseline; see [BASE04_RECOVERY.md](BASE04_RECOVERY.md).
+
+## BASE-04.1 - lifecycle locking (2026-12-13)
+
+NFR-MNT-001 and preservation of NFR-SEC-001: user-authorized bounded exclusive
+workflow/native lock acquisition, clear busy/timeout messages and reliable handle
+cleanup. Status remains serialized to avoid reporting an in-progress coordinated
+transition as settled. Acceptance uses isolated processes and fake service
+adapters; preserve ownership guards and do not modify operational DB/Redis or
+restart healthy services. See BASE04_LIFECYCLE_RELIABILITY.md for final evidence.
+
+Final evidence: 9 Windows and 9 Debian isolated cases pass, covering actual
+exclusive-lock ordering, busy timeouts, failure cleanup, owner-exit recovery and
+unknown-process refusal. Ruff lint/format and whitespace checks pass; live
+read-only status succeeds. No operational service changes or DB/Redis/API writes;
+overall completion remains 77.5%, delta zero. Platform-opposite skips are expected.
+
+## BASE-06 - complete-system audit and roadmap (2026-12-13)
+
+All 58 SRS functional/nonfunctional IDs are covered in
+[REQUIREMENTS_COMPLETION_MATRIX.md](REQUIREMENTS_COMPLETION_MATRIX.md) and its
+[full 13-column CSV](REQUIREMENTS_COMPLETION_MATRIX.csv). Eighteen EXT-/SCOPE-
+rows distinguish dated additional approvals from proposed/unapproved workflows.
+Each row records implementation/source/test evidence, gaps, risk, dependencies,
+task IDs and acceptance criteria; these statuses do not award upgrade credit.
+
+[BASE06_SYSTEM_AUDIT.md](BASE06_SYSTEM_AUDIT.md) assesses all requested modules
+and missing appointment/case domains, actual lifecycle/pagination behavior,
+security/privacy/scale/operations and the 31/40 arithmetic. The
+[master roadmap](DEVELOPMENT_COMPLETION_ROADMAP.md) contains 45 uniquely identified,
+dependency-aware tasks with scope, tests, affected systems, gates and status.
+The [UI inventory](BASE06_UI_WORKFLOW_AUDIT.md) preserves existing Ash & Pencil,
+Residents/GIS features and distinguishes implemented actions from placeholders.
+Source/document inventory: BASE06_INSPECTION_INVENTORY.csv.
+
+BASE-06 is documentation and static audit only. Earlier 616 backend / 466 frontend
+/ 18 lifecycle results were inspected, not rerun. No live/device acceptance or
+production completion is claimed. Completion stays 77.5%, change zero.
+# B06-REG-01 acceptance follow-up — 2026-12-13
+
+Parallel manual family-regression follow-up: latest isolated full backend result
+is **787 passed in 75.78s**, including the unchanged reported family fixture and
+current parallel profiling work. The admission guard on same-household family
+reassignment was an unintended earlier regression; the scoped correction is
+already present, while assignment/transfer admission safeguards remain. No
+additional application edit or protected profiling-file edit was required.
+
+PRO-004/PRO-006 and EXT-FAM-001 membership service/API evidence:
+`backend/households/services.py`, `backend/households/views.py`,
+`backend/households/test_membership_integrity.py` and
+`backend/households/test_membership_concurrency.py`. Complete history validation,
+date-independent open membership checks, fresh participant admission validation,
+resident-first row locking and locked direct PATCH preserve period integrity.
+Historical/ambiguous state is refused without cleanup; same-household family
+eligibility and existing authorization remain compatible.
+
+Acceptance: 57 new cases (ten real PostgreSQL concurrency cases), 179 related
+regressions passed, full shared-worktree backend 717 passed, existing native GIS
+concurrency 5/5 passed. Django checks/migration-state/OpenAPI and targeted Ruff
+passed, with existing deploy warnings and unrelated lint findings documented in
+[the dedicated report](B06_REG01_MEMBERSHIP_INTEGRITY.md). PRO-006 remains partial
+pending B06-REG-02 archive/lifecycle decisions. Permanent database backstop requires
+separate review and approval; no operational migrations or data edits occurred.
+Offline/GIS score remains 77.5% (31/40), delta 0; no production acceptance inferred.
+
+## DEP05 cloud demonstration packaging (2026-12-13)
+
+NFR-SEC-001 and IAM-002/IAM-003: separate Railway deployment settings preserve
+server authorization, session/CSRF/secure-cookie controls and restricted Redis.
+Deployment packaging uses existing GIS-002/GIS-004 and PRO-001 contracts without
+schema or domain changes. Evidence: Dockerfile, .dockerignore, railway.json,
+infra/railway, backend/config/railway_settings.py, common/test_railway.py and
+scripts/check_railway_caddy.py. Operator mapping, tests, rollout/rollback and
+unverified cloud gates: [DEP05_RAILWAY.md](DEP05_RAILWAY.md). No completion credit
+or real-data/production acceptance; original upgrade remains 77.5%, delta zero.
+
+DEP05 independent-review follow-up preserves NFR-SEC-001/IAM-002/IAM-003:
+`backend/common/deployment_health.py` is Railway-only and loopback-only, with Caddy
+external denial; normal API authentication, CSRF and counter protections are retained.
+Explicit host/secret/restricted-password checks, process-group cleanup and context/LF
+regressions: 140 targeted tests passed. Full evidence and open cloud/image gates in
+[DEP05_RAILWAY.md](DEP05_RAILWAY.md). Completion stays 77.5%, delta zero.
+
+## 2026-12-14 - Consolidated recovery validation
+
+PRO-001/NFR-DAT-001/NFR-MNT-001: controlled directory-response tests in
+frontend/src/demo/store.test.tsx reproduce loss of a confirmed resident create
+and edit. The provider retains only writes newer than that request; a later
+explicit refresh still replaces old rows. Existing failure/unmount safeguards
+remain tested. Both resident registration test files now assert the generated
+route in addition to their existing detail assertions. No server contract changes.
+
+NFR-ACC-001/NFR-MNT-001: property browser checks record real viewport/element
+bounds and assert the existing 1280px details row and 1440px details column.
+Retained harness corrections cover actual grouping controls, current button
+labels, native resident dialog and accessible flex navigation. No UI redesign.
+
+Fresh checks and remaining limits are recorded in REPOSITORY_SYNC_2026-12-14.md.
+This increment awards no completion credit and does not close B06-REG-02A.5.4
+or implement OPS02. Publication requires a separate approval.
+
+## 2026-12-14 - Final recovery acceptance
+
+Confirmed resident create/edit state survives an older
+in-flight directory response. Two controlled regressions
+cover this behavior. A later explicit refresh remains
+authoritative.
+
+Housing directory grid, heading, search and table width
+constraints are corrected. Table scrolling remains
+available. Responsive browser acceptance passes all
+seven tested widths.
+
+GIS property browser acceptance verifies intended
+desktop geometry and nearby marker grouping behavior.
+
+Recorded backend, frontend and six browser acceptance
+suites passed during recovery. These synthetic results
+do not replace physical-device or deployment acceptance.
+
+No additional requirement completion credit is awarded.
+The original offline/GIS tracker remains 31/40 (77.5%).

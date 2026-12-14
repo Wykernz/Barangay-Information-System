@@ -7,7 +7,6 @@ from django.contrib.auth.models import Permission
 from django.db import transaction
 from django.db.models import Q
 from django.utils.cache import add_never_cache_headers
-
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
@@ -29,7 +28,6 @@ from .validation_services import (
     validate_housing_location,
     validation_stale_reasons,
 )
-
 
 READ_PERMISSIONS = (
     "gis.view_housinglocation",
@@ -63,9 +61,7 @@ def configured_scope():
     if not value:
         return None
 
-    max_length = BoundarySelection._meta.get_field(
-        "scope_key"
-    ).max_length
+    max_length = BoundarySelection._meta.get_field("scope_key").max_length
 
     if max_length and len(value) > max_length:
         return None
@@ -84,8 +80,7 @@ def explicitly_authorized_user(user):
 
     current_user = (
         get_user_model()
-        .objects
-        .filter(
+        .objects.filter(
             pk=user.pk,
             is_active=True,
         )
@@ -95,9 +90,7 @@ def explicitly_authorized_user(user):
     if current_user is None:
         return None
 
-    if current_user.groups.filter(
-        name__in=RESTRICTED_GROUPS
-    ).exists():
+    if current_user.groups.filter(name__in=RESTRICTED_GROUPS).exists():
         return None
 
     return current_user
@@ -107,11 +100,7 @@ def has_explicit_read_permissions(user):
     """Require directly assigned or group-assigned permissions."""
 
     assigned_permissions = (
-        Permission.objects
-        .filter(
-            Q(user=user)
-            | Q(group__user=user)
-        )
+        Permission.objects.filter(Q(user=user) | Q(group__user=user))
         .values_list(
             "content_type__app_label",
             "codename",
@@ -119,10 +108,7 @@ def has_explicit_read_permissions(user):
         .distinct()
     )
 
-    granted = {
-        f"{app_label}.{codename}"
-        for app_label, codename in assigned_permissions
-    }
+    granted = {f"{app_label}.{codename}" for app_label, codename in assigned_permissions}
 
     return set(READ_PERMISSIONS).issubset(granted)
 
@@ -151,9 +137,7 @@ class GeographicValidationPermission(BasePermission):
         return True
 
 
-class GeographicValidationRequestSerializer(
-    serializers.Serializer
-):
+class GeographicValidationRequestSerializer(serializers.Serializer):
     expected_selection_revision = serializers.UUIDField()
     operation_id = serializers.UUIDField()
 
@@ -163,18 +147,13 @@ class GeographicValidationRequestSerializer(
 
             if unexpected:
                 raise serializers.ValidationError(
-                    {
-                        field: "Unsupported request field."
-                        for field in sorted(unexpected)
-                    }
+                    {field: "Unsupported request field." for field in sorted(unexpected)}
                 )
 
         return super().to_internal_value(data)
 
 
-class GeographicEvidenceSerializer(
-    serializers.ModelSerializer
-):
+class GeographicEvidenceSerializer(serializers.ModelSerializer):
     location_id = serializers.UUIDField(
         read_only=True,
     )
@@ -208,9 +187,7 @@ class GeographicEvidenceSerializer(
         read_only_fields = fields
 
 
-class GeographicValidationResponseSerializer(
-    serializers.Serializer
-):
+class GeographicValidationResponseSerializer(serializers.Serializer):
     available = serializers.BooleanField()
 
     availability_reason = serializers.CharField(
@@ -238,9 +215,7 @@ class GeographicValidationResponseSerializer(
         allow_null=True,
     )
 
-    stale_reasons = serializers.ListField(
-        child=serializers.CharField()
-    )
+    stale_reasons = serializers.ListField(child=serializers.CharField())
 
     evidence = GeographicEvidenceSerializer(
         allow_null=True,
@@ -258,27 +233,20 @@ def boundary_availability(selection, scope):
     if boundary is None:
         return "MISSING_BOUNDARY"
 
-    if (
-        boundary.approval_status != "approved"
-        or boundary.scope_key != scope
-    ):
+    if boundary.approval_status != "approved" or boundary.scope_key != scope:
         return "BOUNDARY_NOT_APPROVED"
 
     if (
         boundary.algorithm_version != ALGORITHM_VERSION
         or not isinstance(boundary.metric_policy, dict)
-        or boundary.metric_policy.get("adapter")
-        != MEASUREMENT_METHOD
+        or boundary.metric_policy.get("adapter") != MEASUREMENT_METHOD
         or not boundary.metric_policy_version
     ):
         return "UNSUPPORTED_POLICY"
 
     tolerance = boundary.tolerance_m
 
-    if (
-        tolerance is None
-        or not boundary.tolerance_policy_version
-    ):
+    if tolerance is None or not boundary.tolerance_policy_version:
         return "MISSING_TOLERANCE_POLICY"
 
     if not tolerance.is_finite() or tolerance < 0:
@@ -303,21 +271,11 @@ def geographic_validation_snapshot(
         reason = "SCOPE_NOT_CONFIGURED"
 
     else:
-        selection = (
-            BoundarySelection.objects
-            .select_for_update()
-            .filter(scope_key=scope)
-            .first()
-        )
+        selection = BoundarySelection.objects.select_for_update().filter(scope_key=scope).first()
 
-        if (
-            selection is not None
-            and selection.active_boundary_id is not None
-        ):
-            boundary = (
-                BoundaryVersion.objects
-                .select_for_update()
-                .get(pk=selection.active_boundary_id)
+        if selection is not None and selection.active_boundary_id is not None:
+            boundary = BoundaryVersion.objects.select_for_update().get(
+                pk=selection.active_boundary_id
             )
 
             selection.active_boundary = boundary
@@ -327,15 +285,10 @@ def geographic_validation_snapshot(
             scope,
         )
 
-    unit = (
-        HousingUnit.objects
-        .select_for_update()
-        .get(pk=location.housing_unit_id)
-    )
+    unit = HousingUnit.objects.select_for_update().get(pk=location.housing_unit_id)
 
     current_locations = list(
-        HousingLocation.objects
-        .select_for_update()
+        HousingLocation.objects.select_for_update()
         .filter(
             housing_unit=unit,
             superseded_by__isnull=True,
@@ -343,11 +296,7 @@ def geographic_validation_snapshot(
         .order_by("pk")[:2]
     )
 
-    current = (
-        current_locations[0]
-        if len(current_locations) == 1
-        else None
-    )
+    current = current_locations[0] if len(current_locations) == 1 else None
 
     if not unit.is_active:
         reason = "INACTIVE_HOUSING_UNIT"
@@ -362,8 +311,7 @@ def geographic_validation_snapshot(
 
     if evidence is None and selection is not None:
         evidence = (
-            LocationGeographicValidation.objects
-            .filter(
+            LocationGeographicValidation.objects.filter(
                 location_id=location.pk,
                 selection_id=selection.pk,
             )
@@ -376,11 +324,7 @@ def geographic_validation_snapshot(
 
     stale_reasons = []
 
-    if (
-        evidence is not None
-        and selection is not None
-        and current is not None
-    ):
+    if evidence is not None and selection is not None and current is not None:
         stale_reasons = list(
             validation_stale_reasons(
                 evidence=evidence,
@@ -404,7 +348,8 @@ def geographic_validation_snapshot(
     authoritative = (
         freshness == "CURRENT"
         and evidence is not None
-        and evidence.classification in (
+        and evidence.classification
+        in (
             "INSIDE",
             "OUTSIDE",
             "UNCERTAIN",
@@ -417,16 +362,8 @@ def geographic_validation_snapshot(
         "freshness": freshness,
         "authoritative": authoritative,
         "location_id": location.pk,
-        "current_location_id": (
-            current.pk
-            if current is not None
-            else None
-        ),
-        "selection_revision": (
-            selection.revision
-            if selection is not None
-            else None
-        ),
+        "current_location_id": (current.pk if current is not None else None),
+        "selection_revision": (selection.revision if selection is not None else None),
         "stale_reasons": stale_reasons,
         "evidence": evidence,
     }
@@ -436,9 +373,7 @@ def protected_response(snapshot, status=200):
     """Prevent caching of geographic validation responses."""
 
     response = Response(
-        GeographicValidationResponseSerializer(
-            snapshot
-        ).data,
+        GeographicValidationResponseSerializer(snapshot).data,
         status=status,
     )
 
@@ -457,9 +392,7 @@ def geographic_validation_response(
     permission = GeographicValidationPermission()
 
     if not permission.has_permission(request, None):
-        raise PermissionDenied(
-            "Geographic validation permission required."
-        )
+        raise PermissionDenied("Geographic validation permission required.")
 
     scope = configured_scope()
 
@@ -503,12 +436,7 @@ def geographic_validation_response(
             operation_evidence=evidence,
         )
 
-        if (
-            snapshot["availability_reason"]
-            == "INACTIVE_HOUSING_UNIT"
-        ):
-            raise LocationConflict(
-                "Inactive housing units cannot be validated."
-            )
+        if snapshot["availability_reason"] == "INACTIVE_HOUSING_UNIT":
+            raise LocationConflict("Inactive housing units cannot be validated.")
 
         return protected_response(snapshot)

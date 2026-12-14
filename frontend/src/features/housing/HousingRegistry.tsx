@@ -7,12 +7,13 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api";
 import { householdMapUrl, householdUrl, type MapHousehold } from "../gis/api";
 import { propertyMapUrl, PROPERTY_TYPES } from "../gis/properties";
 import type { HousingUnit } from "./types";
 import HousingDetailsEditor from "./HousingDetailsEditor";
+import HousingLifecycleControls from "./HousingLifecycleControls";
 type Page<T> = {
   count: number;
   results: T[];
@@ -212,7 +213,7 @@ export function HousingUnitDirectory() {
             >
               <option value="all">All statuses</option>
               <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="inactive">Archived</option>
             </select>
           </label>
           <button type="submit">Search all housing units</button>
@@ -289,7 +290,7 @@ export function HousingUnitDirectory() {
                       <span
                         className={`household-status ${unit.is_active ? "is-active" : ""}`}
                       >
-                        {unit.is_active ? "Active" : "Inactive"}
+                        {unit.is_active ? "Active" : "Archived"}
                       </span>
                     </td>
                     <td>
@@ -476,6 +477,8 @@ function CreateHousingUnit({
 
 export function HousingUnitDetail() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const [savingLifecycle, setSavingLifecycle] = useState(false);
   const [unit, setUnit] = useState<HousingUnit | null>(null);
   const [occupancies, setOccupancies] = useState<Occupancy[]>([]);
   const [households, setHouseholds] = useState<HouseholdLink[]>([]);
@@ -502,6 +505,7 @@ export function HousingUnitDetail() {
     setOccupancyUnavailable(false);
     setSavingPurok(false);
     setSavingMetadata(false);
+    setSavingLifecycle(false);
     setPurokError("");
     setError("");
     Promise.all([
@@ -592,9 +596,11 @@ export function HousingUnitDetail() {
               <Link to={propertyMapUrl(unit.id)}>
                 View physical property on map
               </Link>{" "}
-              <Link to={`/field/map?property=${encodeURIComponent(unit.id)}`}>
-                Capture in field workspace
-              </Link>
+              {unit.is_active && (
+                <Link to={`/field/map?property=${encodeURIComponent(unit.id)}`}>
+                  Capture in field workspace
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -602,7 +608,7 @@ export function HousingUnitDetail() {
           <span
             className={`household-status ${unit.is_active ? "is-active" : ""}`}
           >
-            {unit.is_active ? "Active" : "Inactive"}
+            {unit.is_active ? "Active" : "Archived"}
           </span>
         )}
       </header>
@@ -644,7 +650,7 @@ export function HousingUnitDetail() {
               </div>
               <div>
                 <dt>Record status</dt>
-                <dd>{unit.is_active ? "Active" : "Inactive"}</dd>
+                <dd>{unit.is_active ? "Active" : "Archived"}</dd>
               </div>
               <div>
                 <dt>Property type</dt>
@@ -656,7 +662,7 @@ export function HousingUnitDetail() {
             <HousingDetailsEditor
               key={unit.id}
               unit={unit}
-              disabled={savingPurok}
+              disabled={savingPurok || savingLifecycle}
               onPendingChange={setSavingMetadata}
               onSaved={(saved) => {
                 setUnit(saved);
@@ -666,7 +672,7 @@ export function HousingUnitDetail() {
             <form
               onSubmit={async (event) => {
                 event.preventDefault();
-                if (savingPurok || savingMetadata) return;
+                if (savingPurok || savingMetadata || savingLifecycle) return;
                 const generation = detailGeneration.current;
                 const controller = new AbortController();
                 detailMutation.current = controller;
@@ -699,12 +705,15 @@ export function HousingUnitDetail() {
                 Update recorded purok{" "}
                 <input
                   maxLength={150}
-                  disabled={savingMetadata || savingPurok}
+                  disabled={savingMetadata || savingPurok || savingLifecycle}
                   value={purok}
                   onChange={(event) => setPurok(event.target.value)}
                 />
               </label>
-              <button type="submit" disabled={savingPurok || savingMetadata}>
+              <button
+                type="submit"
+                disabled={savingPurok || savingMetadata || savingLifecycle}
+              >
                 Save recorded purok
               </button>
               {purokError && <p role="alert">{purokError}</p>}
@@ -727,7 +736,7 @@ export function HousingUnitDetail() {
                 <button
                   type="button"
                   className="secondary"
-                  disabled={savingMetadata || savingPurok}
+                  disabled={savingMetadata || savingPurok || savingLifecycle}
                   onClick={() => setRefresh((value) => value + 1)}
                 >
                   Retry occupancy details
@@ -765,6 +774,18 @@ export function HousingUnitDetail() {
               shows periods effective today.
             </p>
           </section>
+
+          <HousingLifecycleControls
+            key={unit.id}
+            unit={unit}
+            disabled={savingMetadata || savingPurok}
+            onPendingChange={setSavingLifecycle}
+            onChanged={(saved) => {
+              setUnit(saved);
+              setPurok(saved.purok_sitio || "");
+            }}
+            onDeleted={() => navigate("/housing", { replace: true })}
+          />
         </div>
       )}
     </>

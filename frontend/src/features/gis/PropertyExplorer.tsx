@@ -507,14 +507,93 @@ export default function PropertyExplorer() {
       setSaving(false);
     }
   }
+  /* GIS-03B panel controls */
+  const cancelLocationEdit = useCallback(() => {
+    if (saving) return;
+
+    if (
+      editing &&
+      !window.confirm("Discard this unsaved location correction?")
+    ) {
+      return;
+    }
+
+    positionRequest.current++;
+    conflictRequest.current++;
+
+    if (conflictReview) {
+      setRefresh((value) => value + 1);
+    }
+
+    setConflictReview(null);
+    setVerificationConflictRevision(null);
+    setSaveError("");
+    setGpsStatus("");
+    setQueuePin("");
+    setEditing(false);
+    setDraft(null);
+    setSource("");
+    setAccuracy("");
+    setCollectionMethod("Staff map selection");
+    setLatitudeInput("");
+    setLongitudeInput("");
+    setCoordinateError("");
+  }, [saving, editing, conflictReview]);
+
   const select = useCallback(
     (id: string) => {
-      if (saving) return;
+      if (saving || id === selectedId) return;
+
+      if (
+        editing &&
+        !window.confirm(
+          "Discard this unsaved correction and select another property?",
+        )
+      ) {
+        return;
+      }
+
+      positionRequest.current++;
+      conflictRequest.current++;
+      setQueuePin("");
+
+      if (conflictReview) {
+        setRefresh((value) => value + 1);
+      }
+
       setParams({ property: id });
       setClusterIds([]);
     },
-    [saving, setParams],
+    [saving, editing, selectedId, conflictReview, setParams],
   );
+
+  const closePropertyDetails = useCallback(() => {
+    if (saving) return;
+
+    if (
+      editing &&
+      !window.confirm(
+        "Discard this unsaved correction and close property details?",
+      )
+    ) {
+      return;
+    }
+
+    positionRequest.current++;
+    conflictRequest.current++;
+    setQueuePin("");
+    setClusterIds([]);
+
+    if (conflictReview) {
+      setRefresh((value) => value + 1);
+    }
+
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete("property");
+      return next;
+    });
+  }, [saving, editing, conflictReview, setParams]);
   const render = useCallback(
     (instance: L.Map) =>
       renderPropertyLayer(instance, {
@@ -541,11 +620,18 @@ export default function PropertyExplorer() {
       layer.remove();
     };
   }, [map, boundary, mask]);
+  const fittedMap = useRef<L.Map | null>(null);
+
   useEffect(() => {
-    if (map && boundary && !selectedId) {
+    if (!map || !boundary || fittedMap.current === map) return;
+
+    fittedMap.current = map;
+
+    if (!selectedId) {
       const bounds = L.geoJSON(boundary).getBounds();
-      if (bounds.isValid())
+      if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18 });
+      }
     }
   }, [map, boundary, selectedId]);
   useEffect(() => {
@@ -624,17 +710,20 @@ export default function PropertyExplorer() {
         <p role="status">Loading database property records…</p>
       ) : (
         <>
-          <section
-            className="property-metrics"
-            aria-label="Database GIS summary"
-          >
-            {metrics.map(([label, value]) => (
-              <div key={String(label)}>
-                <span>{label}</span>
-                <strong>{value ?? "Unavailable"}</strong>
-              </div>
-            ))}
-          </section>
+          <details className="gis-coverage-summary">
+            <summary>Mapping summary</summary>
+            <section
+              className="property-metrics"
+              aria-label="Database GIS summary"
+            >
+              {metrics.map(([label, value]) => (
+                <div key={String(label)}>
+                  <span>{label}</span>
+                  <strong>{value ?? "Unavailable"}</strong>
+                </div>
+              ))}
+            </section>
+          </details>
           {data.configuration.gis_enabled && (
             <p className="gis-availability" role="status">
               {authoritativeBoundary
@@ -657,94 +746,150 @@ export default function PropertyExplorer() {
               {boundaryError}
             </p>
           )}
-          <div className="gis-working-grid">
-            <section
-              className="panel property-filters"
-              aria-label="Property filters"
-            >
-              <label>
-                Search properties
-                <input
-                  value={filters.search}
-                  onChange={(e) =>
-                    setFilters({ ...filters, search: e.target.value })
-                  }
-                  placeholder="Reference, label, house number or linked household"
-                />
-              </label>
-              <details className="gis-extra-filters">
-                <summary>More filters</summary>
-                <div className="gis-extra-filter-grid">
-                  <label>
-                    Property status
-                    <select
-                      value={filters.status}
-                      onChange={(e) =>
-                        setFilters({ ...filters, status: e.target.value })
-                      }
-                    >
-                      <option value="all">All statuses</option>
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                    </select>
-                  </label>
-                  <label>
-                    Property classification
-                    <select
-                      value={filters.type}
-                      onChange={(e) =>
-                        setFilters({ ...filters, type: e.target.value })
-                      }
-                    >
-                      <option value="all">All classifications</option>
-                      {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
+          <div className="gis-working-grid gis-map-first">
+            <div className="gis-map-first-directory">
+              <section
+                className="panel property-filters"
+                aria-label="Property filters"
+              >
+                <label>
+                  Search properties
+                  <input
+                    value={filters.search}
+                    onChange={(e) =>
+                      setFilters({ ...filters, search: e.target.value })
+                    }
+                    placeholder="Search properties"
+                  />
+                </label>
+                <details className="gis-extra-filters">
+                  <summary>Filters</summary>
+                  <div className="gis-extra-filter-grid">
+                    <label>
+                      Recorded property purok
+                      <select
+                        value={filters.purok}
+                        onChange={(e) =>
+                          setFilters({ ...filters, purok: e.target.value })
+                        }
+                      >
+                        <option value="all">All recorded puroks</option>
+                        {[
+                          ...new Set(
+                            properties.map(
+                              (row) =>
+                                row.purok_sitio?.trim() || "Not recorded",
+                            ),
+                          ),
+                        ]
+                          .sort((a, b) => a.localeCompare(b))
+                          .map((label) => (
+                            <option key={label} value={label}>
+                              {label}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label>
+                      Property status
+                      <select
+                        value={filters.status}
+                        onChange={(e) =>
+                          setFilters({ ...filters, status: e.target.value })
+                        }
+                      >
+                        <option value="all">All statuses</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    </label>
+                    <label>
+                      Property classification
+                      <select
+                        value={filters.type}
+                        onChange={(e) =>
+                          setFilters({ ...filters, type: e.target.value })
+                        }
+                      >
+                        <option value="all">All classifications</option>
+                        {Object.entries(PROPERTY_TYPES).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Location status
+                      <select
+                        value={filters.location}
+                        onChange={(e) =>
+                          setFilters({ ...filters, location: e.target.value })
+                        }
+                      >
+                        {[
+                          "all",
+                          "mapped",
+                          "unmapped",
+                          "verified",
+                          "unverified",
+                          "rejected",
+                          "conflict",
+                          "invalid",
+                          "unknown",
+                        ].map((value) => (
+                          <option key={value} value={value}>
+                            {value === "all" ? "All locations" : value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Household links
+                      <select
+                        value={filters.linked}
+                        onChange={(e) =>
+                          setFilters({ ...filters, linked: e.target.value })
+                        }
+                      >
+                        <option value="all">All properties</option>
+                        <option value="linked">With household links</option>
+                        <option value="unlinked">
+                          Without household links
                         </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Location status
-                    <select
-                      value={filters.location}
-                      onChange={(e) =>
-                        setFilters({ ...filters, location: e.target.value })
-                      }
-                    >
-                      {[
-                        "all",
-                        "mapped",
-                        "unmapped",
-                        "verified",
-                        "unverified",
-                        "rejected",
-                        "conflict",
-                        "invalid",
-                        "unknown",
-                      ].map((value) => (
-                        <option key={value} value={value}>
-                          {value === "all" ? "All locations" : value}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Household links
-                    <select
-                      value={filters.linked}
-                      onChange={(e) =>
-                        setFilters({ ...filters, linked: e.target.value })
-                      }
-                    >
-                      <option value="all">All properties</option>
-                      <option value="linked">With household links</option>
-                      <option value="unlinked">Without household links</option>
-                    </select>
-                  </label>
-                </div>
-              </details>
-            </section>
+                      </select>
+                    </label>
+                  </div>
+                </details>
+              </section>
+              <section className="panel">
+                <h2>Property directory ({visible.length})</h2>
+                {visible.length ? (
+                  <ul className="property-directory">
+                    {visible.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          onClick={() => select(p.id)}
+                          aria-pressed={p.id === selectedId}
+                          aria-label={`${p.reference} ${p.label}`}
+                        >
+                          <strong>{p.label || p.reference}</strong>
+                          <span>{p.reference}</span>
+                        </button>
+                        <span>
+                          {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
+                          {p.locationState} /{" "}
+                          {p.location?.verification_status ?? "Not verified"} /{" "}
+                          {p.households.length} household links
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No properties match these filters.</p>
+                )}
+              </section>
+            </div>
             <div ref={container} className="property-map-workspace">
               <div className="toolbar property-map-toolbar">
                 <label>
@@ -758,30 +903,7 @@ export default function PropertyExplorer() {
                   />
                   Online street map
                 </label>
-                <label>
-                  Recorded property purok
-                  <select
-                    value={filters.purok}
-                    onChange={(e) =>
-                      setFilters({ ...filters, purok: e.target.value })
-                    }
-                  >
-                    <option value="all">All recorded puroks</option>
-                    {[
-                      ...new Set(
-                        properties.map(
-                          (row) => row.purok_sitio?.trim() || "Not recorded",
-                        ),
-                      ),
-                    ]
-                      .sort((a, b) => a.localeCompare(b))
-                      .map((label) => (
-                        <option key={label} value={label}>
-                          {label}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+
                 <button
                   onClick={() => {
                     if (map && boundary)
@@ -794,11 +916,9 @@ export default function PropertyExplorer() {
                 >
                   Fit to barangay
                 </button>
-                <button onClick={() => void fullscreen()}>
-                  Toggle fullscreen
-                </button>
+                <button onClick={() => void fullscreen()}>Fullscreen</button>
                 <button onClick={showPosition} disabled={!map}>
-                  Show my position · view only
+                  My position (view only)
                 </button>
                 <details className="map-display-options">
                   <summary>Map display options</summary>{" "}
@@ -910,40 +1030,70 @@ export default function PropertyExplorer() {
               {fullscreenError && <p role="status">{fullscreenError}</p>}
               {positionStatus && <p role="status">{positionStatus}</p>}
             </div>
-            <div className="property-directory-layout">
-              <section className="panel">
-                <h2>Property directory ({visible.length})</h2>
-                {visible.length ? (
-                  <ul className="property-directory">
-                    {visible.map((p) => (
-                      <li key={p.id}>
-                        <button
-                          onClick={() => select(p.id)}
-                          aria-pressed={p.id === selectedId}
-                          aria-label={`${p.reference} ${p.label}`}
-                        >
-                          <strong>{p.label || p.reference}</strong>
-                          <span>{p.reference}</span>
-                        </button>
-                        <span>
-                          {PROPERTY_TYPES[p.property_type] ?? "Not recorded"} ·{" "}
-                          {p.locationState} /{" "}
-                          {p.location?.verification_status ?? "Not verified"} /{" "}
-                          {p.households.length} household links
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>No properties match these filters.</p>
-                )}
-              </section>
+            <div className="property-directory-layout gis-map-first-details">
               <section
                 className="panel"
                 aria-label="Selected physical property"
               >
-                <p className="eyebrow">PROPERTY DETAILS</p>
+                <div className="gis-details-heading">
+                  <p className="eyebrow">PROPERTY DETAILS</p>
+                  {(selectedId || clusterIds.length > 0) && (
+                    <button
+                      type="button"
+                      className="secondary gis-close-details"
+                      disabled={saving}
+                      onClick={closePropertyDetails}
+                    >
+                      Close
+                    </button>
+                  )}
+                </div>
+
+                {clusterIds.length > 0 && (
+                  <section
+                    className="gis-nearby-properties"
+                    aria-label="Nearby properties"
+                  >
+                    <h3>{clusterIds.length} nearby properties</h3>
+                    <p>Choose a property to inspect.</p>
+                    <ul>
+                      {clusterIds.map((id) => {
+                        const property = properties.find((p) => p.id === id);
+                        if (!property) return null;
+
+                        return (
+                          <li key={id}>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={saving}
+                              aria-pressed={selectedId === id}
+                              onClick={() => select(id)}
+                            >
+                              {property.label || property.reference}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                )}
+
                 <h2>{selected?.label ?? "Select a physical property"}</h2>
+
+                {editing && (
+                  <div className="gis-editing-header">
+                    <strong>Editing location</strong>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={saving}
+                      onClick={cancelLocationEdit}
+                    >
+                      Cancel editing
+                    </button>
+                  </div>
+                )}
                 {selected ? (
                   <>
                     <p>
@@ -954,7 +1104,7 @@ export default function PropertyExplorer() {
                       className="gis-property-link"
                       to={`/housing/${selected.id}`}
                     >
-                      View Property
+                      View full record
                     </Link>
                     {data.configuration.can_edit_properties &&
                       selected.is_active &&
@@ -1016,14 +1166,14 @@ export default function PropertyExplorer() {
                                   disabled={saving}
                                   onClick={useDevicePosition}
                                 >
-                                  Propose device position
+                                  Use device GPS
                                 </button>
                                 {gpsStatus && <p role="status">{gpsStatus}</p>}
                                 <p className="gis-capture-hint">
                                   To place a pin manually, click the house
                                   position on the map.
                                 </p>
-                                <details className="gis-coordinate-entry" open>
+                                <details className="gis-coordinate-entry">
                                   <summary>Enter known coordinates</summary>
 
                                   <label>
@@ -1118,7 +1268,7 @@ export default function PropertyExplorer() {
                                     Save unverified location
                                   </button>
 
-                                  <details className="gis-offline-save" open>
+                                  <details className="gis-offline-save">
                                     <summary>Save offline instead</summary>
                                     <p>
                                       Keep an encrypted copy on this device for
@@ -1156,26 +1306,7 @@ export default function PropertyExplorer() {
                                   <button
                                     className="secondary"
                                     disabled={saving}
-                                    onClick={() => {
-                                      positionRequest.current++;
-                                      if (conflictReview)
-                                        setRefresh((value) => value + 1);
-                                      setConflictReview(null);
-                                      setVerificationConflictRevision(null);
-                                      setSaveError("");
-                                      setGpsStatus("");
-                                      setQueuePin("");
-                                      setEditing(false);
-                                      setDraft(null);
-                                      setSource("");
-                                      setAccuracy("");
-                                      setCollectionMethod(
-                                        "Staff map selection",
-                                      );
-                                      setLatitudeInput("");
-                                      setLongitudeInput("");
-                                      setCoordinateError("");
-                                    }}
+                                    onClick={cancelLocationEdit}
                                   >
                                     Cancel
                                   </button>
@@ -1339,20 +1470,6 @@ export default function PropertyExplorer() {
                     The requested property is not present in the authorized
                     directory.
                   </p>
-                )}
-                {clusterIds.length > 0 && (
-                  <>
-                    <h3>Selected marker group</h3>
-                    <ul>
-                      {clusterIds.map((id) => (
-                        <li key={id}>
-                          <button onClick={() => select(id)}>
-                            {properties.find((p) => p.id === id)?.label ?? id}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
                 )}
               </section>
             </div>

@@ -38,9 +38,7 @@ def assign_staff_role(*, user: User, role: StaffRole, actor: User | None = None)
                 content_type__app_label__in=("profiling", "households", "gis")
             )
         ) + list(
-            Permission.objects.filter(
-                content_type__app_label="audit", codename="view_auditevent"
-            )
+            Permission.objects.filter(content_type__app_label="audit", codename="view_auditevent")
         )
         group.permissions.set(
             [

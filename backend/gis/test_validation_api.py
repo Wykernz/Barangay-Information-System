@@ -3,22 +3,18 @@
 from uuid import uuid4
 
 import pytest
-
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.urls import reverse
-
 from rest_framework.test import APIClient
 
 from .boundary_services import select_boundary
 from .models import LocationGeographicValidation
 from .test_boundary_services import check_deferred
-from .test_validation_services import location, selection
 from .validation_api import READ_PERMISSIONS
 
-
-pytest_plugins = ("gis.test_boundary_services",)
+pytest_plugins = ("gis.test_boundary_services", "gis.test_validation_services")
 
 pytestmark = [
     pytest.mark.django_db,
@@ -84,9 +80,7 @@ def configured_selection(selection, monkeypatch):
 @pytest.fixture
 def request_payload(configured_selection):
     return {
-        "expected_selection_revision": str(
-            configured_selection.revision
-        ),
+        "expected_selection_revision": str(configured_selection.revision),
         "operation_id": str(uuid4()),
     }
 
@@ -160,10 +154,7 @@ def test_missing_scope_returns_unavailable(
     assert response.data["authoritative"] is False
     assert response.data["freshness"] == "UNAVAILABLE"
 
-    assert (
-        response.data["availability_reason"]
-        == "SCOPE_NOT_CONFIGURED"
-    )
+    assert response.data["availability_reason"] == "SCOPE_NOT_CONFIGURED"
 
 
 def test_missing_scope_prevents_validation(
@@ -206,10 +197,7 @@ def test_unknown_scope_is_unavailable(
     assert response.data["available"] is False
     assert response.data["authoritative"] is False
 
-    assert (
-        response.data["availability_reason"]
-        == "MISSING_SELECTION"
-    )
+    assert response.data["availability_reason"] == "MISSING_SELECTION"
 
 
 def test_no_existing_evidence(
@@ -301,10 +289,13 @@ def test_validation_creates_current_evidence(
     assert evidence["classification"] == "INSIDE"
     assert evidence["location_id"] == str(location.pk)
 
-    assert LocationGeographicValidation.objects.filter(
-        operation_id=request_payload["operation_id"],
-        location=location,
-    ).count() == 1
+    assert (
+        LocationGeographicValidation.objects.filter(
+            operation_id=request_payload["operation_id"],
+            location=location,
+        ).count()
+        == 1
+    )
 
 
 def test_saved_evidence_can_be_retrieved(
@@ -325,10 +316,7 @@ def test_saved_evidence_can_be_retrieved(
     assert retrieved.status_code == 200
     assert retrieved.data["freshness"] == "CURRENT"
 
-    assert (
-        retrieved.data["evidence"]["id"]
-        == created.data["evidence"]["id"]
-    )
+    assert retrieved.data["evidence"]["id"] == created.data["evidence"]["id"]
 
 
 def test_exact_operation_retry_is_idempotent(
@@ -351,14 +339,14 @@ def test_exact_operation_retry_is_idempotent(
     assert first.status_code == 200
     assert second.status_code == 200
 
-    assert (
-        first.data["evidence"]["id"]
-        == second.data["evidence"]["id"]
-    )
+    assert first.data["evidence"]["id"] == second.data["evidence"]["id"]
 
-    assert LocationGeographicValidation.objects.filter(
-        operation_id=request_payload["operation_id"],
-    ).count() == 1
+    assert (
+        LocationGeographicValidation.objects.filter(
+            operation_id=request_payload["operation_id"],
+        ).count()
+        == 1
+    )
 
 
 def test_changed_operation_payload_conflicts(
@@ -376,7 +364,8 @@ def test_changed_operation_payload_conflicts(
 
     second = client_api.post(
         endpoint,
-        request_payload | {
+        request_payload
+        | {
             "expected_selection_revision": str(uuid4()),
         },
         format="json",
@@ -392,7 +381,8 @@ def test_stale_selection_revision_conflicts(
 ):
     response = client_api.post(
         endpoint,
-        request_payload | {
+        request_payload
+        | {
             "expected_selection_revision": str(uuid4()),
         },
         format="json",
@@ -434,17 +424,12 @@ def test_boundary_reactivation_marks_evidence_stale(
     assert response.data["freshness"] == "STALE"
     assert response.data["authoritative"] is False
 
-    assert (
-        "SELECTION_REVISION_CHANGED"
-        in response.data["stale_reasons"]
-    )
+    assert "SELECTION_REVISION_CHANGED" in response.data["stale_reasons"]
 
     revalidated = client_api.post(
         endpoint,
         {
-            "expected_selection_revision": str(
-                activation.new_revision
-            ),
+            "expected_selection_revision": str(activation.new_revision),
             "operation_id": str(uuid4()),
         },
         format="json",
@@ -453,10 +438,7 @@ def test_boundary_reactivation_marks_evidence_stale(
     assert revalidated.status_code == 200
     assert revalidated.data["freshness"] == "CURRENT"
 
-    assert (
-        revalidated.data["evidence"]["id"]
-        != first.data["evidence"]["id"]
-    )
+    assert revalidated.data["evidence"]["id"] != first.data["evidence"]["id"]
 
 
 def test_validation_does_not_change_staff_verification(
@@ -664,7 +646,4 @@ def test_inactive_housing_unit_is_unavailable(
     assert response.data["authoritative"] is False
     assert response.data["freshness"] == "UNAVAILABLE"
 
-    assert (
-        response.data["availability_reason"]
-        == "INACTIVE_HOUSING_UNIT"
-    )
+    assert response.data["availability_reason"] == "INACTIVE_HOUSING_UNIT"
