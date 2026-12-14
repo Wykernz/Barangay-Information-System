@@ -1,5 +1,11 @@
 # Requirements Traceability (Initial Structure)
 
+2026-12-14 NFR-ACC/NFR-MNT motion refinement: the dashboard's distribution
+bars interpolate their scale rather than width, selected cards use brief
+transform feedback, and sidebar changes use a consistent drawer easing curve.
+Reduced-motion overrides disable the transitions. No data, navigation or
+workflow behavior changes.
+
 2026-12-14 NFR-ACC/NFR-MNT soft-surface refinement: `frontend/src/styles/theme.css`
 adds softer light/dark canvas and surface tokens, shared rounded panels, subdued
 shadows, brief transform/color feedback, and reduced-motion handling. Pointer

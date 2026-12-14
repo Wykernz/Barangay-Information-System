@@ -15,6 +15,15 @@ The build retains dynamic-import chunk warnings for `FamilyRegistry.tsx` and
 `Profiling.tsx`; frontend tests were not run. Browser, assistive-technology and
 physical-device visual acceptance remain outstanding.
 
+2026-12-14 animation refinement: dashboard distribution bars now animate via
+`scaleX` instead of width, and card/sidebar feedback uses consistent easing.
+Reduced-motion preferences disable the transitions. Scope remains frontend
+presentation only, **75% (30/40), change 0 points**. Animation refinement
+validation passed: `npm.cmd run typecheck`, `npm.cmd run build`, and
+`git diff --check`. The build retains the existing `FamilyRegistry.tsx` and
+`Profiling.tsx` dynamic-import warnings. Frontend tests and browser,
+assistive-technology and device visual acceptance were not run.
+
 2026-12-07 Payahan frontend visual redesign: updated the React presentation
 with Payahan branding, a navy/teal light-first theme and dark toggle, accessible
 collapsible desktop navigation, a mobile drawer, and matching dashboard,

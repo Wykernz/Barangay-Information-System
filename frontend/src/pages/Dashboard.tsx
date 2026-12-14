@@ -83,7 +83,9 @@ function Distribution({
             </div>
             <div className="overview-track" aria-hidden="true">
               <span
-                style={{ width: `${total ? (count / total) * 100 : 0}%` }}
+                style={{
+                  transform: `scaleX(${total ? count / total : 0})`,
+                }}
               />
             </div>
           </div>
