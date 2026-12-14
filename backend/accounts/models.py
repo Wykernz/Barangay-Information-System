@@ -9,8 +9,9 @@ class User(AbstractUser):
 
 
 class HealthAssessment(RecordedByModel):
-    person = models.ForeignKey("profiling.Resident", on_delete=models.PROTECT,
-                               related_name="health_assessments")
+    person = models.ForeignKey(
+        "profiling.Resident", on_delete=models.PROTECT, related_name="health_assessments"
+    )
     assessment_date = models.DateField()
     pregnancy_notes = models.TextField(blank=True, max_length=2000)
     family_planning_notes = models.TextField(blank=True, max_length=2000)

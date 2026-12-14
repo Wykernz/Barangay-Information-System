@@ -1,4 +1,3 @@
-
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -34,8 +33,6 @@ def test_health_workspace_requires_explicit_group_even_for_superuser(granted):
 
 
 def test_health_workspace_rejects_anonymous_requests():
-    response = health_workspace(
-        APIRequestFactory().get("/api/v1/health/workspace/")
-    )
+    response = health_workspace(APIRequestFactory().get("/api/v1/health/workspace/"))
 
     assert response.status_code == 403

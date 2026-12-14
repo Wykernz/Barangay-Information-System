@@ -1,4 +1,3 @@
-
 """Read-only, database-backed counts for the staff overview."""
 
 from datetime import date
@@ -63,11 +62,7 @@ def choice_distribution(queryset, field_name, choices):
     result = {label: 0 for label in labels.values()}
     result["Not recorded"] = 0
 
-    for value, count in (
-        queryset.order_by()
-        .values_list(field_name)
-        .annotate(count=Count("id"))
-    ):
+    for value, count in queryset.order_by().values_list(field_name).annotate(count=Count("id")):
         result[labels.get(value, "Not recorded")] += count
 
     return result
@@ -90,9 +85,7 @@ def resident_statistics(persons, today):
         ),
         "awaiting_verification": Count(
             "id",
-            filter=~Q(
-                verification_status=Resident.VerificationStatus.VERIFIED
-            ),
+            filter=~Q(verification_status=Resident.VerificationStatus.VERIFIED),
         ),
         "pending_classification": Count(
             "id",
@@ -145,8 +138,7 @@ def resident_statistics(persons, today):
     counts = persons.aggregate(**aggregates)
 
     age_groups = {
-        label: counts[f"age_group_{index}"]
-        for index, (_, label) in enumerate(AGE_GROUPS)
+        label: counts[f"age_group_{index}"] for index, (_, label) in enumerate(AGE_GROUPS)
     }
 
     age_groups["75+ (classification pending)"] = counts["age_75_plus"]
@@ -158,13 +150,10 @@ def resident_statistics(persons, today):
 def household_size_distribution(active_households, today):
     """Count household sizes using currently effective memberships."""
     current_members = Q(memberships__valid_from__lte=today) & (
-        Q(memberships__valid_to__isnull=True)
-        | Q(memberships__valid_to__gte=today)
+        Q(memberships__valid_to__isnull=True) | Q(memberships__valid_to__gte=today)
     )
 
-    household_sizes = {
-        label: 0 for label in ("0", "1", "2-3", "4-5", "6+")
-    }
+    household_sizes = {label: 0 for label in ("0", "1", "2-3", "4-5", "6+")}
 
     member_counts = active_households.annotate(
         current_member_count=Count(
@@ -236,10 +225,7 @@ def overview(request):
     current_occupancies = HouseholdOccupancy.objects.filter(
         household__is_active=True,
         valid_from__lte=today,
-    ).filter(
-        Q(valid_to__isnull=True)
-        | Q(valid_to__gte=today)
-    )
+    ).filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
 
     units = HousingUnit.objects.filter(is_active=True)
 
@@ -259,9 +245,7 @@ def overview(request):
 
     mapped_units = None
 
-    if settings.GIS_ENABLED and request.user.has_perm(
-        "gis.view_housinglocation"
-    ):
+    if settings.GIS_ENABLED and request.user.has_perm("gis.view_housinglocation"):
         from gis.models import HousingLocation
 
         mapped_units = (
@@ -307,29 +291,19 @@ def overview(request):
                 Household._meta.get_field("sanitation_type").choices,
             ),
             "data_quality": {
-                "Residents missing birthdate": resident_counts[
-                    "missing_birthdate"
-                ],
-                "Residents awaiting verification": resident_counts[
-                    "awaiting_verification"
-                ],
+                "Residents missing birthdate": resident_counts["missing_birthdate"],
+                "Residents awaiting verification": resident_counts["awaiting_verification"],
                 "Residents missing residency classification": resident_counts[
                     "pending_classification"
                 ],
-                "Households missing water source": household_counts[
-                    "missing_water_source"
-                ],
-                "Households missing sanitation": household_counts[
-                    "missing_sanitation"
-                ],
+                "Households missing water source": household_counts["missing_water_source"],
+                "Households missing sanitation": household_counts["missing_sanitation"],
                 "Housing units without current occupancy": unoccupied_unit_count,
             },
             "residency": {
                 "Resident": resident_counts["resident_count"],
                 "Non-resident": resident_counts["non_resident_count"],
-                "Pending classification": resident_counts[
-                    "pending_classification"
-                ],
+                "Pending classification": resident_counts["pending_classification"],
             },
             "sex": {
                 "Male": resident_counts["male_count"],

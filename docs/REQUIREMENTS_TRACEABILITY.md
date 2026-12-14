@@ -1021,3 +1021,43 @@ external denial; normal API authentication, CSRF and counter protections are ret
 Explicit host/secret/restricted-password checks, process-group cleanup and context/LF
 regressions: 140 targeted tests passed. Full evidence and open cloud/image gates in
 [DEP05_RAILWAY.md](DEP05_RAILWAY.md). Completion stays 77.5%, delta zero.
+
+## 2026-12-14 - Consolidated recovery validation
+
+PRO-001/NFR-DAT-001/NFR-MNT-001: controlled directory-response tests in
+frontend/src/demo/store.test.tsx reproduce loss of a confirmed resident create
+and edit. The provider retains only writes newer than that request; a later
+explicit refresh still replaces old rows. Existing failure/unmount safeguards
+remain tested. Both resident registration test files now assert the generated
+route in addition to their existing detail assertions. No server contract changes.
+
+NFR-ACC-001/NFR-MNT-001: property browser checks record real viewport/element
+bounds and assert the existing 1280px details row and 1440px details column.
+Retained harness corrections cover actual grouping controls, current button
+labels, native resident dialog and accessible flex navigation. No UI redesign.
+
+Fresh checks and remaining limits are recorded in REPOSITORY_SYNC_2026-12-14.md.
+This increment awards no completion credit and does not close B06-REG-02A.5.4
+or implement OPS02. Publication requires a separate approval.
+
+## 2026-12-14 - Final recovery acceptance
+
+Confirmed resident create/edit state survives an older
+in-flight directory response. Two controlled regressions
+cover this behavior. A later explicit refresh remains
+authoritative.
+
+Housing directory grid, heading, search and table width
+constraints are corrected. Table scrolling remains
+available. Responsive browser acceptance passes all
+seven tested widths.
+
+GIS property browser acceptance verifies intended
+desktop geometry and nearby marker grouping behavior.
+
+Recorded backend, frontend and six browser acceptance
+suites passed during recovery. These synthetic results
+do not replace physical-device or deployment acceptance.
+
+No additional requirement completion credit is awarded.
+The original offline/GIS tracker remains 31/40 (77.5%).

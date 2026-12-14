@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../../api";
 import { DemoProvider } from "../../demo/store";
 import { ProfilingPage, ProfilingProvider } from "./Profiling";
@@ -27,11 +27,19 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+function RouteProbe() {
+  return (
+    <output aria-label="Current resident route">
+      {useLocation().pathname}
+    </output>
+  );
+}
 function page(path = "/residents", databaseOnly = false) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <DemoProvider profilingFixtures persistResidents>
         <ProfilingProvider>
+          <RouteProbe />
           <Routes>
             <Route
               path="/residents"
@@ -152,6 +160,9 @@ test("save waits for server confirmation then opens the generated resident", asy
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
   await waitFor(() => expect(screen.getByText("RES-SYNTHETIC")).toBeTruthy());
   expect(await screen.findByText("Database record")).toBeTruthy();
+  expect(screen.getByLabelText("Current resident route").textContent).toBe(
+    "/residents/real-id",
+  );
   expect(post.mock.calls[0][1]).toMatchObject({
     nationality: "Synthetic nationality",
     record_status: "Active",

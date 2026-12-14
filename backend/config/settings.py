@@ -93,7 +93,8 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "BIMS staff API", "VERSION": "1.0.0",
+    "TITLE": "BIMS staff API",
+    "VERSION": "1.0.0",
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
         "common.rate_limit_schema.add_rate_limit_responses",

@@ -1,4 +1,3 @@
-
 from datetime import date, timedelta
 from unittest.mock import patch
 from uuid import uuid4
@@ -12,7 +11,6 @@ from audit.models import AuditEvent
 from profiling.models import FormDefinition, Resident
 
 from .models import HealthAssessment
-
 
 pytestmark = pytest.mark.django_db
 
@@ -437,9 +435,7 @@ def test_authorized_worker_can_retrieve_assessment(
     assert response.status_code == 200, response.data
     assert str(response.data["id"]) == str(existing_assessment.pk)
 
-    assert response.data["pregnancy_notes"] == (
-        "Original synthetic note."
-    )
+    assert response.data["pregnancy_notes"] == ("Original synthetic note.")
 
 
 @pytest.mark.parametrize(
@@ -472,9 +468,7 @@ def test_assessment_history_cannot_be_modified_or_deleted(
 
     existing_assessment.refresh_from_db()
 
-    assert existing_assessment.pregnancy_notes == (
-        "Original synthetic note."
-    )
+    assert existing_assessment.pregnancy_notes == ("Original synthetic note.")
 
     assert record_counts() == before
 

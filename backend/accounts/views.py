@@ -37,10 +37,12 @@ def sign_in(request):
     if "\x00" in username:
         return JsonResponse({"detail": "Invalid credentials."}, status=400)
     try:
-        wait = consume([
-            Budget("login_account", unicodedata.normalize("NFKC", username).casefold()),
-            Budget("login_ip", request.rate_limit_ip),
-        ])
+        wait = consume(
+            [
+                Budget("login_account", unicodedata.normalize("NFKC", username).casefold()),
+                Budget("login_ip", request.rate_limit_ip),
+            ]
+        )
     except LimiterUnavailable:
         return rejection()
     if wait:

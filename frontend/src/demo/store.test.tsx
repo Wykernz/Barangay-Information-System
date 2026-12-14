@@ -59,6 +59,20 @@ function Probe() {
       {data.residentLoadError && <p role="alert">{data.residentLoadError}</p>}
       {data.householdLoadError && <p role="alert">{data.householdLoadError}</p>}
       <button onClick={data.refreshResidents}>Refresh residents</button>
+      <button
+        onClick={() =>
+          data.save("residents", row("r2", "Synthetic confirmed person"))
+        }
+      >
+        Save confirmed resident
+      </button>
+      <button
+        onClick={() =>
+          data.save("residents", row("r1", "Synthetic confirmed edit"))
+        }
+      >
+        Save confirmed edit
+      </button>
       <button onClick={data.refreshHouseholds}>Refresh households</button>
     </>
   );
@@ -96,6 +110,31 @@ test("household refresh replaces old labels and loads staff-created households",
   expect(screen.getByText("Synthetic added household")).toBeTruthy();
   expect(screen.queryByText("Synthetic household original")).toBeNull();
 });
+
+test.each([
+  ["Save confirmed resident", "Synthetic confirmed person"],
+  ["Save confirmed edit", "Synthetic confirmed edit"],
+])(
+  "a directory response started before %s cannot overwrite its confirmed write",
+  async (button, name) => {
+    let finish!: (rows: RecordRow[]) => void;
+    vi.mocked(loadResidents).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    page();
+    fireEvent.click(screen.getByText(button));
+    expect(screen.getByText(name)).toBeTruthy();
+    await act(async () => finish([row("r1", "Synthetic person original")]));
+    expect(screen.getByText(name)).toBeTruthy();
+    expect(loadResidents).toHaveBeenCalledTimes(1);
+    // A later explicit refresh remains authoritative, rather than retaining stale rows forever.
+    fireEvent.click(screen.getByText("Refresh residents"));
+    await screen.findByText("Registry loaded");
+    expect(screen.queryByText(name)).toBeNull();
+  },
+);
 
 test("failed refresh hides stale resident data and a subsequent refresh recovers", async () => {
   page();

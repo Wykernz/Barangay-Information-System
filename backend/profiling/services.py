@@ -1,4 +1,3 @@
-
 import datetime
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -39,10 +38,7 @@ def validate_profile_values(fields: Iterable[FormField], values: object) -> dict
         missing = (
             value is None
             or (isinstance(value, str) and not value.strip())
-            or (
-                field.data_type == FormField.DataType.MULTI_CHOICE
-                and value == []
-            )
+            or (field.data_type == FormField.DataType.MULTI_CHOICE and value == [])
         )
 
         if field.required and missing:

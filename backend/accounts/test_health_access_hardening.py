@@ -1,10 +1,8 @@
-
 import pytest
 from django.contrib.auth.models import Group
 from rest_framework.test import APIClient
 
 from .access import health_only
-
 
 pytestmark = pytest.mark.django_db
 

@@ -1,4 +1,3 @@
-
 from datetime import date, timedelta
 
 import pytest
@@ -93,11 +92,7 @@ def test_age_distribution_matches_existing_age_calculation(
             continue
 
         label = next(
-            (
-                name
-                for maximum_age, name in AGE_GROUPS
-                if age <= maximum_age
-            ),
+            (name for maximum_age, name in AGE_GROUPS if age <= maximum_age),
             "75+ (classification pending)",
         )
 

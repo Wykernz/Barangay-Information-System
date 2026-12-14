@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -83,21 +84,35 @@ export function DemoProvider({
   const [householdLoading, setHouseholdLoading] = useState(persistHouseholds);
   const [residentRefresh, setResidentRefresh] = useState(0);
   const [householdRefresh, setHouseholdRefresh] = useState(0);
+  const residentWriteVersion = useRef(0);
+  const residentWrites = useRef(new Map<string, number>());
   useEffect(() => {
     if (!persistResidents) return;
     const controller = new AbortController();
+    const startedAt = residentWriteVersion.current;
     setResidentLoading(true);
     setResidentLoadError("");
     loadResidents(controller.signal)
       .then((rows) => {
         if (!controller.signal.aborted)
-          setRecords((current) => ({
-            ...current,
-            residents: [
-              ...current.residents.filter((row) => row._storage !== "database"),
-              ...rows,
-            ],
-          }));
+          setRecords((current) => {
+            // Keep server-confirmed writes made after this directory request began.
+            // A subsequent explicit refresh still replaces older cached records.
+            const newer = current.residents.filter(
+              (row) => (residentWrites.current.get(row.id) ?? 0) > startedAt,
+            );
+            const newerIds = new Set(newer.map((row) => row.id));
+            return {
+              ...current,
+              residents: [
+                ...current.residents.filter(
+                  (row) => row._storage !== "database" && !newerIds.has(row.id),
+                ),
+                ...rows.filter((row) => !newerIds.has(row.id)),
+                ...newer,
+              ],
+            };
+          });
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -161,6 +176,8 @@ export function DemoProvider({
     return () => controller.abort();
   }, [persistHouseholds, householdRefresh]);
   function save(module: string, row: RecordRow) {
+    if (module === "residents")
+      residentWrites.current.set(row.id, ++residentWriteVersion.current);
     setRecords((current) => ({
       ...current,
       [module]: current[module].some((item) => item.id === row.id)

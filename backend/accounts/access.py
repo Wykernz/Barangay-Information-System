@@ -1,4 +1,3 @@
-
 """Explicit health access and healthcare-only server isolation."""
 
 from django.http import JsonResponse

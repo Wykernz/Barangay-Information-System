@@ -84,9 +84,7 @@ class OverviewTests(TestCase):
         self.assertEqual(response.data["age_groups"]["Young Adults (18-24)"], 1)
         self.assertEqual(response.data["household_sizes"]["1"], 1)
         self.assertEqual(response.data["water_sources"]["Level III"], 1)
-        self.assertEqual(
-            response.data["sanitation"]["Flush-type toilet with septic tank"], 1
-        )
+        self.assertEqual(response.data["sanitation"]["Flush-type toilet with septic tank"], 1)
         self.assertEqual(response.data["data_quality"]["Residents missing birthdate"], 0)
         self.assertEqual(
             response.data["data_quality"]["Housing units without current occupancy"], 0

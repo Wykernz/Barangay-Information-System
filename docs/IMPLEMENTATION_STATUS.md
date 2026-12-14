@@ -1710,7 +1710,7 @@ normalization passed; intentional HSTS subdomain/preload warnings remain. Docker
 build/final-image GIS, live ingress/volume/cloud/device acceptance remain open.
 Detailed changes, exact commands and test iterations: [DEP05_RAILWAY.md](DEP05_RAILWAY.md).
 
-## 2026-12-14 — approved repository synchronization
+## 2026-12-14 â€” approved repository synchronization
 
 **77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
 existing offline/GIS tracker. The isolated `integration/approved-sync-20261214`
@@ -1721,3 +1721,81 @@ scenarios, native script and Windows lifecycle checks passed. Two browser modes
 and backend lint remain unresolved; prepare a draft PR, not release acceptance.
 Commands, intermediate failures, preserved refs and limits are recorded in
 [REPOSITORY_SYNC_2026-12-14.md](REPOSITORY_SYNC_2026-12-14.md).
+
+## 2026-12-14 - Final synchronization validation stopped
+
+**77.5% (31/40), previous 77.5%, delta 0 percentage points**, scoped to the
+original offline/GIS tracker. B06-REG-02A.5.4 remains unfinished; no OPS02 work.
+
+Uncommitted corrections are prepared on integration/approved-sync-20261214 at
+c7159c935bbb72df4a7757181366c08376a92c50. The six preserved backend edits were
+reconciled without touching their original worktree or pending merge. Ruff lint
+passed after transfer; full formatting found 23 more files and mechanical
+formatting was applied. AST review passed for all 29 changed backend files,
+except the explicitly reviewed shared-fixture plugin registration. Targeted native
+GIS regression passed 59 tests. The resident-form pending-save test passed six
+targeted runs; three full-file runs passed 11 tests each at standard timeouts.
+Its earlier intermittent failure remains unreproduced, with no confirmed cause.
+
+Browser harness corrections reconcile grouping controls, renamed buttons,
+intentional flex navigation and the current native resident dialog. No application
+or CSS changes. The latest standalone property browser run FAILED the selected
+desktop directory/map/details geometry assertion. The assertion did not retain
+bounds or viewport, so application versus synchronization root cause is unknown.
+Responsive mode has no complete passing rerun after selector corrections.
+
+The user required stopping on an available required validation failure: no further
+corrections, commit, push or PR update. Full backend was already running; collected
+results and all unrun checks are recorded in REPOSITORY_SYNC_2026-12-14.md.
+No final frontend/build/schema/concurrency/Redis/deployment-source acceptance is
+claimed for this working tree. Docker, physical-device and live deployment gates
+remain open. No Railway access, operational writes, branch merge/reset/deletion,
+stash operation or release/presentation modification.
+
+Final collected evidence: the already-running full native backend regression
+passed 910 tests in 157.85 seconds and stopped its disposable synthetic cluster.
+
+Read-only GitHub REST verification confirmed PR #29 is already closed and merged,
+not draft: merged at 2026-12-14 04:11:11 Asia/Manila, merge commit
+e92cf00e0c5556342f50dcd9db22ba1059b02c85, head still c7159c9.
+This task performed no merge, fetch or GitHub mutation. The requested existing
+draft PR cannot be updated as an open draft. Published Main/Adrian baseline
+ancestry is preserved; current remote-tracking refs have newer commits outside
+HEAD and were not integrated. See the synchronization report for exact hashes.
+
+## 2026-12-14 - Final recovery acceptance
+
+REC-01 through REC-05 are complete.
+REC-06 source review and regression validation passed.
+Documentation reconciliation records the final results.
+REC-07 publication remains pending approval.
+
+Recorded recovery validation:
+
+- Backend regression: 910 passed.
+- Frontend regression: 498 passed across 73 files.
+- Targeted GIS regression: 59 passed.
+- Redis acceptance: 10 passed.
+- Native GIS concurrency: five scenarios passed.
+- Ruff lint and formatting: passed.
+- Frontend formatting: passed.
+- TypeScript and production build: passed.
+- Property browser acceptance: passed.
+- Responsive browser acceptance: passed at seven widths.
+- Default PWA browser acceptance: passed.
+- Offline records browser acceptance: passed.
+- Mobile field browser acceptance: passed.
+- Resident details browser acceptance: passed.
+- Tracked source review: 39 modified files.
+- Git whitespace validation: passed.
+
+The original offline/GIS tracker remains 31/40 (77.5%).
+No additional implementation completion credit is awarded.
+
+Physical-device, Docker image and live deployment
+acceptance remain open.
+B06-REG-02A.5.4 remains unfinished.
+OPS02 implementation remains outside this recovery.
+
+FUT-04 security architecture and FUT-05 separate
+system administration portal remain queued.

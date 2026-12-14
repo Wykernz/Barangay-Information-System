@@ -1,4 +1,3 @@
-
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -16,9 +15,7 @@ def role_user(names):
     groups = Mock()
 
     groups.filter.side_effect = lambda **query: SimpleNamespace(
-        exists=lambda: bool(
-            set(names) & set(query.get("name__in", ()))
-        )
+        exists=lambda: bool(set(names) & set(query.get("name__in", ())))
     )
 
     return SimpleNamespace(
@@ -72,10 +69,7 @@ def test_healthcare_admin_cannot_bypass_section_isolation(path):
         user=role_user(["Healthcare Administrators"]),
     )
 
-    assert (
-        HealthWorkerIsolationMiddleware(downstream)(request).status_code
-        == 403
-    )
+    assert HealthWorkerIsolationMiddleware(downstream)(request).status_code == 403
 
     downstream.assert_not_called()
 
@@ -96,10 +90,7 @@ def test_healthcare_admin_can_use_health_and_session_endpoints(path):
         user=role_user(["Healthcare Administrators"]),
     )
 
-    assert (
-        HealthWorkerIsolationMiddleware(downstream)(request).status_code
-        == 200
-    )
+    assert HealthWorkerIsolationMiddleware(downstream)(request).status_code == 200
 
 
 @pytest.mark.parametrize(

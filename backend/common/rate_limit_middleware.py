@@ -35,7 +35,8 @@ def operation_scopes(path: str, method: str) -> list[str]:
         return []
     scopes = ["write"]
     if path.startswith("/api/v1/housing-locations/") or re.fullmatch(
-        r"/api/v1/gis/households/[^/]+/location/", path,
+        r"/api/v1/gis/households/[^/]+/location/",
+        path,
     ):
         scopes.append("gis")
     return scopes
