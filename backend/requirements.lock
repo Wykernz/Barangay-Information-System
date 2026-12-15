@@ -70,3 +70,6 @@ tzdata==2026.6
     #   psycopg
 uritemplate==4.2.0
     # via drf-spectacular
+
+# Required application security dependencies.
+-r requirements-security.txt

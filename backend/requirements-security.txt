@@ -1,3 +1,13 @@
-# Optional Redis production adapter; install into the application's virtualenv.
-# Main requirements/lock remain unchanged; local DEBUG tests do not need Redis.
+# Security dependencies for the BIMS application.
+# Install alongside the reviewed application requirements lock.
+
+# Redis-backed rate limiting.
 redis==6.4.0
+
+# Administrator authenticator verification and encrypted credentials.
+pyotp==2.12.5
+cryptography==51.0.1
+
+# Pinned cryptographic transitive dependencies.
+cffi==2.1.1
+pycparser==3.12
