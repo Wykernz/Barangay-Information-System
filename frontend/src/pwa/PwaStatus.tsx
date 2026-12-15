@@ -10,14 +10,14 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 const shellLabels: Record<ShellState, string> = {
-  development: "Open your deployed BIMS site to install the app.",
+  development: "Open your deployed Payahan site to install the app.",
   unsupported:
     "Installation needs a supported browser and a trusted HTTPS connection.",
-  preparing: "Preparing BIMS for offline opening…",
+  preparing: "Preparing Payahan for offline opening…",
   ready:
-    "BIMS can open offline. Prepared resident and household lists require your app PIN.",
+    "Payahan can open offline. Prepared resident and household lists require your app PIN.",
   update:
-    "An update is ready. Finish your work, then close all BIMS tabs and reopen the app.",
+    "An update is ready. Finish your work, then close all Payahan tabs and reopen the app.",
   failed: "The application shell could not update. Reconnect and check again.",
 };
 
@@ -156,7 +156,7 @@ export function ApplicationStatus({
         </button>
         {install && !installed && (
           <button type="button" onClick={() => void requestInstall()}>
-            Install BIMS
+            Install Payahan
           </button>
         )}
       </div>

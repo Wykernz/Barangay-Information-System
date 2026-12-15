@@ -183,6 +183,29 @@ handoff. No backend/native/physical-device approval implied. Weighted status sta
 
 # Requirements Traceability (Initial Structure)
 
+2026-12-14 NFR-ACC/NFR-MNT motion refinement: the dashboard's distribution
+bars interpolate their scale rather than width, selected cards use brief
+transform feedback, and sidebar changes use a consistent drawer easing curve.
+Reduced-motion overrides disable the transitions. No data, navigation or
+workflow behavior changes.
+
+2026-12-14 NFR-ACC/NFR-MNT soft-surface refinement: `frontend/src/styles/theme.css`
+adds softer light/dark canvas and surface tokens, shared rounded panels, subdued
+shadows, brief transform/color feedback, and reduced-motion handling. Pointer
+hover feedback uses transforms so it does not reflow adjacent content. Existing
+Payahan palette, routes, workflows, APIs, permissions and theme toggle are
+preserved. This presentation-only increment does not change phase acceptance.
+
+2026-12-07 NFR-ACC/NFR-MNT Payahan visual redesign: restyled the existing React
+shell and shared UI with navy/teal design tokens, a light-first theme toggle,
+responsive collapsible navigation, and themed forms, tables, dashboard cards,
+and GIS controls. Existing routes remain those in `frontend/src/Workspace.tsx`:
+overview, field and location sync, health, resident/household/family/housing
+registries, GIS/property explorer, setup-only services/forms, reports, audit,
+and settings. Existing API calls, permissions, data, and action callbacks are
+preserved; overview metrics remain sourced from the existing endpoint and
+unavailable values remain unavailable. PWA install/offline identity now displays
+Payahan. No backend, schema, API, or dependency changes.
 2026-12-07 native GIS gate preparation (GIS-001/004/008, NFR-SEC, P7.3/P7.4):
 scripts/inspect_gis_archive.py reads bounded ZIP/PE metadata without extraction;
 scripts/gis_acceptance_plan.py renders the 15 approval-gated stages without an
@@ -277,7 +300,6 @@ Official boundary verification, authoritative uncertainty
 classification, boundary version revalidation, additional
 reviewed offline layers, native PostGIS and physical
 mobile acceptance remain outstanding.
-
 
 2026-12-06 P8.2/NFR-SEC offline PIN hardening: `offlineVault.ts` now reserves
 each unlock attempt atomically before key derivation and erases the envelope

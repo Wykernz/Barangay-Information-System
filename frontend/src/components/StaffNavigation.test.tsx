@@ -4,23 +4,30 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { House, Users } from "lucide-react";
 import StaffNavigation from "./StaffNavigation";
+import { ThemeProvider } from "../ThemeProvider";
 afterEach(cleanup);
 function page() {
   render(
-    <MemoryRouter>
-      <StaffNavigation
-        links={[
-          ["/", "Overview", House],
-          ["/residents", "Residents", Users],
-        ]}
-      />
-      <main id="main-content" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<h1>Overview</h1>} />
-          <Route path="/residents" element={<h1>Resident registry</h1>} />
-        </Routes>
-      </main>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <MemoryRouter>
+        <StaffNavigation
+          links={[
+            ["/", "Overview", House],
+            ["/residents", "Residents", Users],
+          ]}
+          username="Synthetic staff"
+          logout={() => {}}
+          sidebarExpanded={false}
+          toggleSidebar={() => {}}
+        />
+        <main id="main-content" tabIndex={-1}>
+          <Routes>
+            <Route path="/" element={<h1>Overview</h1>} />
+            <Route path="/residents" element={<h1>Resident registry</h1>} />
+          </Routes>
+        </main>
+      </MemoryRouter>
+    </ThemeProvider>,
   );
 }
 test("Escape closes navigation and returns focus to the disclosure button", () => {
@@ -68,28 +75,47 @@ test("selecting the current page returns focus to content instead of a hidden li
   expect(document.activeElement).toBe(document.getElementById("main-content"));
 });
 
+test("theme toggle switches between dark and light appearance", () => {
+  page();
+  expect(document.documentElement.dataset.theme).toBe("light");
+  const themeToggle = screen.getByRole("button", {
+    name: "Switch to dark mode",
+  });
+  fireEvent.click(themeToggle);
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(
+    screen.getByRole("button", { name: "Switch to light mode" }),
+  ).toBeTruthy();
+});
+
 // Categorized navigation regression coverage.
 
 function categorizedPage(initialEntry = "/") {
   render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <StaffNavigation
-        links={[
-          ["/", "Overview", House],
-          ["/residents", "Residents", Users, "Community Records"],
-          ["/households", "Households", Users],
-          ["/forms", "Barangay forms", House, "Forms & Profiling"],
-          ["/gis/properties", "Property map", House, "GIS & Mapping"],
-          ["/gis", "Household map", House],
-        ]}
-      />
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <StaffNavigation
+          links={[
+            ["/", "Overview", House],
+            ["/residents", "Residents", Users, "Community Records"],
+            ["/households", "Households", Users],
+            ["/forms", "Barangay forms", House, "Forms & Profiling"],
+            ["/gis/properties", "Property map", House, "GIS & Mapping"],
+            ["/gis", "Household map", House],
+          ]}
+          username="Synthetic staff"
+          logout={() => {}}
+          sidebarExpanded={false}
+          toggleSidebar={() => {}}
+        />
 
-      <main id="main-content" tabIndex={-1}>
-        <Routes>
-          <Route path="*" element={<h1>Workspace</h1>} />
-        </Routes>
-      </main>
-    </MemoryRouter>,
+        <main id="main-content" tabIndex={-1}>
+          <Routes>
+            <Route path="*" element={<h1>Workspace</h1>} />
+          </Routes>
+        </main>
+      </MemoryRouter>
+    </ThemeProvider>,
   );
 }
 
