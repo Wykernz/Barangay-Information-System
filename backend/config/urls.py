@@ -9,6 +9,7 @@ from rest_framework.routers import DefaultRouter
 from accounts.access import health_only
 from accounts.health_records import HealthAssessmentViewSet
 from accounts.health_views import health_workspace
+from accounts.models import AccountAuthorization
 from accounts.serializers import StaffSessionSerializer
 from accounts.views import csrf, sign_in, sign_out
 from audit.views import AuditEventViewSet
@@ -28,11 +29,21 @@ from profiling.views import FormDefinitionViewSet, ResidentViewSet
 @extend_schema(responses=StaffSessionSerializer)
 @api_view(["GET"])
 def session(request):
+    state = (
+        AccountAuthorization.objects.filter(
+            account_id=request.user.pk,
+        )
+        .values("role", "revision")
+        .first()
+    )
+
     return Response(
         {
             "username": request.user.username,
             "display_name": request.user.get_full_name().strip() or request.user.username,
             "health_only": health_only(request.user),
+            "role": state["role"] if state else None,
+            "authorization_revision": (str(state["revision"]) if state else None),
         }
     )
 
@@ -68,5 +79,10 @@ urlpatterns = [
     path("api/v1/auth/logout/", sign_out),
     path("api/v1/session/", session),
     path("api/v1/schema/", SpectacularAPIView.as_view()),
+    *(
+        [path("api/v1/administration/", include("accounts.admin_urls"))]
+        if settings.ADMINISTRATION_ENABLED
+        else []
+    ),
     path("api/v1/", include(router.urls)),
 ]

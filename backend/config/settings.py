@@ -46,6 +46,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.session_security.AuthorizationSessionMiddleware",
+    "accounts.admin_isolation.ManagedAccountIsolationMiddleware",
     "common.rate_limit_middleware.ApiRateLimitMiddleware",
     "accounts.access.HealthWorkerIsolationMiddleware",
     "audit.middleware.AuditContextMiddleware",
@@ -116,3 +118,6 @@ SESSION_COOKIE_AGE = 1800
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+# Disabled until administrator authentication and acceptance are complete.
+ADMINISTRATION_ENABLED = os.environ.get("BIMS_ADMINISTRATION_ENABLED", "false").lower() == "true"

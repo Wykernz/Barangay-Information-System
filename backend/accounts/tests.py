@@ -13,6 +13,12 @@ def test_session_schema_is_explicit():
         "username": {"type": "string", "readOnly": True, "maxLength": 150},
         "display_name": {"type": "string", "readOnly": True},
         "health_only": {"type": "boolean", "readOnly": True},
+        "role": {"type": "string", "readOnly": True, "nullable": True},
+        "authorization_revision": {
+            "type": "string",
+            "readOnly": True,
+            "nullable": True,
+        },
     }
 
 
@@ -22,7 +28,7 @@ def test_session_requires_authentication():
 
 
 @pytest.mark.django_db
-def test_session_returns_only_current_username(django_user_model):
+def test_session_returns_explicit_legacy_identity(django_user_model):
     user = django_user_model.objects.create_user(username="synthetic-staff")
     client = Client()
     client.force_login(user)
@@ -30,6 +36,8 @@ def test_session_returns_only_current_username(django_user_model):
         "username": "synthetic-staff",
         "display_name": "synthetic-staff",
         "health_only": False,
+        "role": None,
+        "authorization_revision": None,
     }
 
 
