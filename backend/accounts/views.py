@@ -2,12 +2,16 @@ import json
 import unicodedata
 
 from django.contrib.auth import authenticate, login, logout
+from django.db import transaction
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
 from common.rate_limits import Budget, LimiterUnavailable, consume, rejection
+
+from .admin_services import _lock_administration
+from .session_security import bind_authorization_session
 
 
 @require_GET
@@ -47,10 +51,23 @@ def sign_in(request):
         return rejection()
     if wait:
         return rejection(wait)
-    user = authenticate(request, username=username, password=password)
-    if user is None:
-        return JsonResponse({"detail": "Invalid credentials."}, status=401)
-    login(request, user)
+    with transaction.atomic():
+        _lock_administration()
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password,
+        )
+
+        if user is None:
+            return JsonResponse(
+                {"detail": "Invalid credentials."},
+                status=401,
+            )
+
+        login(request, user)
+        bind_authorization_session(request)
     return JsonResponse({"username": user.username})
 
 

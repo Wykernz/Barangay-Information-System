@@ -1,7 +1,10 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 from common.models import RecordedByModel
+
+from .capabilities import Capability, Role
 
 
 class User(AbstractUser):
@@ -20,3 +23,111 @@ class HealthAssessment(RecordedByModel):
 
     class Meta:
         ordering = ("-assessment_date", "-created_at", "-id")
+
+
+class AccountAuthorization(models.Model):
+    """Explicit authorization state, independent of legacy Django groups."""
+
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="authorization_state",
+    )
+    role = models.CharField(
+        max_length=32,
+        choices=[(role.value, role.value) for role in Role],
+    )
+    revision = models.PositiveBigIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(role__in=[role.value for role in Role]),
+                name="account_auth_valid_role",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gte=1),
+                name="account_auth_positive_revision",
+            ),
+        ]
+
+
+class CapabilityGrant(models.Model):
+    """An explicit capability grant, optionally limited to one record."""
+
+    authorization = models.ForeignKey(
+        AccountAuthorization,
+        on_delete=models.CASCADE,
+        related_name="capability_grants",
+    )
+    capability = models.CharField(
+        max_length=64,
+        choices=[(capability.value, capability.value) for capability in Capability],
+    )
+    resource = models.CharField(max_length=64, blank=True, default="")
+    record_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(capability__in=[capability.value for capability in Capability]),
+                name="account_grant_valid_capability",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(resource="", record_id__isnull=True)
+                    | (~models.Q(resource="") & models.Q(record_id__isnull=False))
+                ),
+                name="account_grant_complete_scope",
+            ),
+            models.UniqueConstraint(
+                fields=["authorization", "capability"],
+                condition=models.Q(record_id__isnull=True),
+                name="account_grant_unique_global",
+            ),
+            models.UniqueConstraint(
+                fields=[
+                    "authorization",
+                    "capability",
+                    "resource",
+                    "record_id",
+                ],
+                condition=models.Q(record_id__isnull=False),
+                name="account_grant_unique_record",
+            ),
+        ]
+
+
+class AdministratorMFA(models.Model):
+    """Encrypted authenticator credential for a managed administrator."""
+
+    authorization = models.OneToOneField(
+        AccountAuthorization,
+        on_delete=models.CASCADE,
+        related_name="administrator_mfa",
+    )
+    encrypted_secret = models.BinaryField(editable=False)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_accepted_step = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        confirmed_at__isnull=True,
+                        last_accepted_step__isnull=True,
+                    )
+                    | models.Q(
+                        confirmed_at__isnull=False,
+                        last_accepted_step__isnull=False,
+                    )
+                ),
+                name="admin_mfa_confirmation_consistent",
+            ),
+        ]

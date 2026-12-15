@@ -18,6 +18,9 @@ const MobileFieldWorkspace = lazy(
   () => import("./features/field/MobileFieldWorkspace"),
 );
 const Workspace = lazy(() => import("./Workspace"));
+const AdministratorGate = lazy(
+  () => import("./features/administration/AdministratorGate"),
+);
 
 function Login() {
   const queryClient = useQueryClient();
@@ -104,7 +107,9 @@ export default function App() {
       signal.throwIfAborted();
       if (
         previous?.username !== current?.username ||
-        previous?.health_only !== current?.health_only
+        previous?.health_only !== current?.health_only ||
+        previous?.role !== current?.role ||
+        previous?.authorization_revision !== current?.authorization_revision
       ) {
         cancelStaffRequests();
         const privateQueries = {
@@ -174,6 +179,22 @@ export default function App() {
     return (
       <main className="status" role="status">
         Connecting to your barangay workspace…
+      </main>
+    );
+  if (
+    session.data?.role &&
+    (session.isError || session.isRefetchError || !browserOnline)
+  )
+    return (
+      <main className="status">
+        <h1>Online connection required</h1>
+        <p>Managed accounts require a verified online session.</p>
+        <button
+          disabled={!browserOnline || session.isFetching}
+          onClick={() => void session.refetch()}
+        >
+          Check connection
+        </button>
       </main>
     );
   if (
@@ -269,6 +290,32 @@ export default function App() {
         </button>
       </main>
     );
+  if (session.data.role === "system_admin")
+    return (
+      <Suspense fallback={<p role="status">Opening administration...</p>}>
+        <AdministratorGate
+          key={`${session.data.username}:${session.data.authorization_revision}`}
+          username={session.data.username}
+          displayName={session.data.display_name || session.data.username}
+          logout={() => void logout()}
+          logoutError={logoutError}
+        />
+      </Suspense>
+    );
+
+  if (session.data.role)
+    return (
+      <main className="status">
+        <h1>Workspace access pending</h1>
+        <p>
+          Your account has been assigned a managed role. Operational access
+          requires authorization migration.
+        </p>
+        {logoutError && <p role="alert">{logoutError}</p>}
+        <button onClick={() => void logout()}>Sign out</button>
+      </main>
+    );
+
   if (location.pathname === "/field/map" && !session.data.health_only)
     return (
       <Suspense fallback={<p role="status">Opening field workspace...</p>}>
