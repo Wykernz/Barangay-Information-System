@@ -10,6 +10,30 @@ from .capabilities import Capability, Role
 class User(AbstractUser):
     """Named staff accounts; domain permissions are introduced per vertical slice."""
 
+    password_change_required = models.BooleanField(default=False)
+    temporary_password_issued_at = models.DateTimeField(null=True, blank=True)
+    temporary_password_expires_at = models.DateTimeField(null=True, blank=True)
+    password_changed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        temporary_password_issued_at__isnull=True,
+                        temporary_password_expires_at__isnull=True,
+                    )
+                    | models.Q(
+                        password_change_required=True,
+                        temporary_password_issued_at__isnull=False,
+                        temporary_password_expires_at__isnull=False,
+                        temporary_password_expires_at__gt=models.F("temporary_password_issued_at"),
+                    )
+                ),
+                name="account_temporary_password_consistent",
+            ),
+        ]
+
 
 class HealthAssessment(RecordedByModel):
     person = models.ForeignKey(
@@ -38,6 +62,7 @@ class AccountAuthorization(models.Model):
         choices=[(role.value, role.value) for role in Role],
     )
     revision = models.PositiveBigIntegerField(default=1)
+    initial_activation_pending = models.BooleanField(default=False)
 
     class Meta:
         constraints = [

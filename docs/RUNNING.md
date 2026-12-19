@@ -490,3 +490,46 @@ From repository root, with Caddy installed and frontend built:
 
 This test opens temporary loopback ports with a synthetic API stub, then shuts
 them down. It does not contact Django or any operational database.
+# Account security Batch 1 review (2026-12-18)
+
+The source adds migration `accounts/0005_credential_state.py`; no operational
+migration was executed. Review in an isolated synthetic environment using
+[ACCOUNT_SECURITY_BATCH1.md](ACCOUNT_SECURITY_BATCH1.md), including its manual
+checklist. `BIMS_TEMPORARY_PASSWORD_SECONDS` defaults to the proposed 86400 seconds
+and accepts 60..604800. Existing accounts keep passwords/status and are not forced
+to change by migration. Issuing a temporary credential explicitly activates an
+eligible managed account and invalidates prior credentials/sessions. Managed
+operational workspace access still requires authorization migration.
+
+With existing reviewed `BIMS_ADMINISTRATION_ENABLED=true` and MFA configuration,
+use Account recovery to issue a temporary password. Deliver it privately; the
+one-time display is cleared after a minute, on dismissal, leaving the section,
+backgrounding or disconnection. No stored-plaintext retrieval exists; reissue if
+delivery fails. Administrator recovery preserves the existing authenticator and
+requires both a different verified issuer and target MFA before password change.
+Lost-MFA recovery and System Administrator creation remain operator review.
+
+## Account security Batch 1.1 isolated acceptance (2026-12-19)
+
+The owner approved 24-hour temporary validity (60 seconds..7 days), one-minute
+transient disclosure and direct private handoff to the verified holder. Migration
+accounts/0006 adds explicit pending activation; existing inactive accounts require
+review. Deactivation clears pending eligibility and both recovery paths deny them.
+No new activation interface or operational migration was performed.
+
+Use only the opted-in disposable runtime for security acceptance:
+
+```powershell
+Set-Location C:\Users\ASUS\bims-https\approved-sync-20261214
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh -q --tb=short'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh --schema'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 BIMS_SECURITY_BROWSER_ROOT=/mnt/c/Users/ASUS/bims-https/approved-sync-20261214 bash scripts/run-native-acceptance.sh --account-security-browser'
+```
+
+Requires the existing native virtualenv, PostgreSQL/PostGIS, Redis executable and
+installed Windows Edge/Chromium/Node. It creates synthetic random-port loopback
+services and owned browser contexts; never substitute operational connection
+settings. Keep fixture-control routes out of production application URLs. Output
+is redacted; do not capture credentials or browser request-body dumps. These checks
+are not trusted HTTPS, physical-device or deployment acceptance. Full evidence and
+remaining limits: ACCOUNT_SECURITY_BATCH1_1.md. No commit/push/merge/deploy permission.

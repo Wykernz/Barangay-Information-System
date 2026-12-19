@@ -69,6 +69,7 @@ def test_managed_session_returns_role_and_revision(managed_account):
 
     assert response.status_code == 200
     assert response.json() == {
+        "password_change_required": False,
         "username": user.username,
         "display_name": user.username,
         "health_only": False,

@@ -14,6 +14,7 @@ type Account = {
   is_active: boolean;
   managed: boolean;
   protected: boolean;
+  initial_activation_pending?: boolean;
 };
 
 type Directory = {
@@ -76,11 +77,37 @@ export default function AdministratorWorkspace({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [credential, setCredential] = useState<{
+    password: string;
+    expires: number;
+  } | null>(null);
   const pending = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => pending.current?.abort();
   }, []);
+
+  useEffect(() => {
+    const clear = () => {
+      pending.current?.abort();
+      setCredential(null);
+    };
+    const hidden = () => {
+      if (document.hidden) clear();
+    };
+    window.addEventListener("offline", clear);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("offline", clear);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!credential) return;
+    const timer = window.setTimeout(() => setCredential(null), 60000);
+    return () => window.clearTimeout(timer);
+  }, [credential]);
 
   function revalidateAccess() {
     void client.invalidateQueries({
@@ -123,6 +150,7 @@ export default function AdministratorWorkspace({
     endpoint: string,
     payload: Record<string, string>,
     success: string,
+    disclose = false,
   ) {
     if (busy || pending.current) return false;
 
@@ -131,6 +159,7 @@ export default function AdministratorWorkspace({
     setBusy(true);
     setError("");
     setMessage("");
+    setCredential(null);
 
     try {
       await api.get("auth/csrf/", {
@@ -138,7 +167,7 @@ export default function AdministratorWorkspace({
       });
       controller.signal.throwIfAborted();
 
-      await api.post(endpoint, payload, {
+      const result = await api.post(endpoint, payload, {
         signal: controller.signal,
       });
       controller.signal.throwIfAborted();
@@ -147,6 +176,17 @@ export default function AdministratorWorkspace({
       });
       controller.signal.throwIfAborted();
       setMessage(success);
+      if (disclose) {
+        if (
+          typeof result.data?.temporary_password !== "string" ||
+          typeof result.data?.expires_in_seconds !== "number"
+        )
+          throw new Error("Invalid credential response.");
+        setCredential({
+          password: result.data.temporary_password,
+          expires: result.data.expires_in_seconds,
+        });
+      }
       return true;
     } catch {
       if (controller.signal.aborted) return false;
@@ -158,7 +198,7 @@ export default function AdministratorWorkspace({
       return false;
     } finally {
       pending.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      setBusy(false);
     }
   }
 
@@ -172,7 +212,7 @@ export default function AdministratorWorkspace({
         display_name: String(data.get("display_name")),
         role: String(data.get("role")),
       },
-      "Account created. Secure activation is required before sign-in.",
+      "Account created. Use Account recovery to issue its initial temporary password.",
     );
     if (success) {
       setCreating(false);
@@ -224,6 +264,7 @@ export default function AdministratorWorkspace({
                 setCreating(false);
                 setMessage("");
                 setError("");
+                setCredential(null);
               }}
             >
               {item}
@@ -240,6 +281,26 @@ export default function AdministratorWorkspace({
           {logoutError && <p role="alert">{logoutError}</p>}
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
+          {credential && (
+            <section
+              className="bims-admin-panel"
+              aria-label="One-time temporary password"
+            >
+              <h2>Temporary password</h2>
+              <p>
+                Hand directly and privately to the verified account holder. This
+                display clears after one minute or when you leave this screen.
+                Credential validity: {credential.expires / 3600} hours. The
+                account holder must change it before workspace access.
+              </p>
+              <p>
+                <code>{credential.password}</code>
+              </p>
+              <button onClick={() => setCredential(null)}>
+                Dismiss credential
+              </button>
+            </section>
+          )}
 
           {overview.isPending && (
             <p role="status">Checking administrator access...</p>
@@ -287,7 +348,9 @@ export default function AdministratorWorkspace({
           )}
 
           {canManage &&
-            (section === "Staff accounts" || section === "Active sessions") && (
+            (section === "Staff accounts" ||
+              section === "Active sessions" ||
+              section === "Account recovery") && (
               <section className="bims-admin-panel">
                 <div className="bims-admin-toolbar">
                   <input
@@ -408,10 +471,40 @@ export default function AdministratorWorkspace({
                                   )}
                                 </td>
                                 <td>
-                                  {account.is_active ? "Active" : "Inactive"}
+                                  {account.is_active
+                                    ? "Active"
+                                    : account.initial_activation_pending
+                                      ? "Activation pending"
+                                      : "Inactive: activation review required"}
                                 </td>
                                 <td>
-                                  {locked ? (
+                                  {section === "Account recovery" ? (
+                                    <button
+                                      disabled={
+                                        busy ||
+                                        account.protected ||
+                                        (!account.is_active &&
+                                          !account.initial_activation_pending) ||
+                                        account.username === username
+                                      }
+                                      onClick={() => {
+                                        if (
+                                          window.confirm(
+                                            `Issue a temporary password for ${account.username}? This invalidates existing credentials and sessions.`,
+                                          )
+                                        ) {
+                                          void mutate(
+                                            `administration/accounts/${account.id}/temporary-password/`,
+                                            {},
+                                            `Temporary password issued for ${account.username}.`,
+                                            true,
+                                          );
+                                        }
+                                      }}
+                                    >
+                                      Issue temporary password
+                                    </button>
+                                  ) : locked ? (
                                     <span>Protected</span>
                                   ) : (
                                     <div className="bims-admin-actions">
@@ -485,12 +578,7 @@ export default function AdministratorWorkspace({
 
           {canManage &&
             (
-              [
-                "Account recovery",
-                "Security events",
-                "Audit trail",
-                "System settings",
-              ] as string[]
+              ["Security events", "Audit trail", "System settings"] as string[]
             ).includes(section) && (
               <section className="bims-admin-panel">
                 <h2>Not yet available</h2>

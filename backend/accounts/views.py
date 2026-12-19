@@ -6,11 +6,13 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
 
 from common.rate_limits import Budget, LimiterUnavailable, consume, rejection
 
 from .admin_services import _lock_administration
+from .credentials import temporary_password_expired
 from .session_security import bind_authorization_session
 
 
@@ -21,6 +23,8 @@ def csrf(request):
 
 @require_POST
 @csrf_protect
+@sensitive_post_parameters()
+@sensitive_variables("password", "payload")
 def sign_in(request):
     try:
         payload = json.loads(request.body)
@@ -60,7 +64,7 @@ def sign_in(request):
             password=password,
         )
 
-        if user is None:
+        if user is None or temporary_password_expired(user):
             return JsonResponse(
                 {"detail": "Invalid credentials."},
                 status=401,

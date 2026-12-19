@@ -73,6 +73,7 @@ export type StaffSession = {
   health_only?: boolean;
   role?: string | null;
   authorization_revision?: string | null;
+  password_change_required?: boolean;
 };
 
 export async function getSession(
@@ -84,7 +85,9 @@ export async function getSession(
     ).data;
     signal?.throwIfAborted();
     await reconcileOfflineOwner(
-      session.health_only || session.role ? null : session.username,
+      session.health_only || session.role || session.password_change_required
+        ? null
+        : session.username,
       signal,
     );
     signal?.throwIfAborted();

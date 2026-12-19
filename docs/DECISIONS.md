@@ -1371,3 +1371,48 @@ No database schema, dependency or security policy
 changes are introduced.
 
 Publication requires separate user approval.
+
+## 2026-12-18 - Account security finalization Batch 1
+
+User authorizes temporary credentials and mandatory password changes on base
+988fc4c, branch feature/account-security-finalization; no commit/push/deployment
+or operational database access. Preserve existing passwords/status at migration.
+Credential state belongs on User so legacy and managed identities share enforcement
+without migrating operational authorization. Temporary lifetime is configurable,
+proposed default 86400 seconds. Use random per-account credentials, Django hashing
+and one protected no-store disclosure. Keep activation compatible and mutually
+invalidate issued credentials. Administrator password recovery requires a different
+currently MFA-verified administrator and a confirmed decryptable target authenticator.
+The target must verify its own MFA before password change. Missing/lost MFA remains
+operator review; no enrollment/reset HTTP path or administrator creation UI is added.
+Serialize credential changes with existing account administration lock; recheck
+session, revision and current password; invalidate old sessions and rebind the
+current session with a new administrator MFA challenge. Preserve managed isolation.
+Expired credentials require authorized reissue. Known restricted clients purge
+private caches; offline revocation before reconnection remains impossible under
+the existing offline policy. Tests must use a fresh isolated synthetic database.
+
+## 2026-12-18 - Batch 1.1 owner authorization and policy
+
+Adrian explicitly authorizes Batch 1.1 source corrections and isolated regression,
+a disposable Redis acceptance runtime and separate synthetic live-browser acceptance.
+No operational database/Redis access, publishing or deployment is authorized.
+
+Owner-approved credential policy: 24-hour default temporary validity, configurable
+60 seconds to seven days; one-minute in-memory disclosure also cleared on dismiss,
+navigation, background and disconnect. Delivery is direct private handoff to the
+verified account holder. No messaging integration is authorized or implemented.
+
+Owner approves an additive AccountAuthorization initial-activation-pending flag.
+Active managed accounts may recover. Newly provisioned eligible pending accounts
+may activate through temporary credential or activation-token issuance. Deactivation
+clears pending eligibility and invalidates credentials/sessions. Both recovery paths
+must refuse deactivated accounts. Existing inactive accounts default to review-
+required; never infer initial eligibility from password usability, login history or
+audit text. No new reactivation interface. Role-change-disabled accounts also require
+review instead of silently regaining access. Complete activation clears pending.
+Migration preserves existing User passwords, activity, roles and revision values.
+
+Resident error focus must occur in the DOM commit exposing the alert. A controlled
+MutationObserver/deferred-save test reproduces the passive-effect timing gap;
+useLayoutEffect provides focus before paint without changing form state or timeouts.

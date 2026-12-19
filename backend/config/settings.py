@@ -47,6 +47,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.session_security.AuthorizationSessionMiddleware",
+    "accounts.credentials.CredentialRestrictionMiddleware",
     "accounts.admin_isolation.ManagedAccountIsolationMiddleware",
     "common.rate_limit_middleware.ApiRateLimitMiddleware",
     "accounts.access.HealthWorkerIsolationMiddleware",
@@ -71,6 +72,14 @@ DATABASES = {
     }
 }
 AUTH_USER_MODEL = "accounts.User"
+_temporary_lifetime = os.environ.get("BIMS_TEMPORARY_PASSWORD_SECONDS", "86400")
+if (
+    not _temporary_lifetime.isascii()
+    or not _temporary_lifetime.isdecimal()
+    or not 60 <= int(_temporary_lifetime) <= 604800
+):
+    raise ValueError("BIMS_TEMPORARY_PASSWORD_SECONDS must be from 60 to 604800")
+TEMPORARY_PASSWORD_SECONDS = int(_temporary_lifetime)
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {

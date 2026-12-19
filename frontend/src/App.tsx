@@ -13,6 +13,7 @@ import { api, cancelStaffRequests, getSession, signIn } from "./api";
 import { clearOfflineSnapshot, offlineSnapshotInfo } from "./pwa/offlineVault";
 import { announceLifecycleChange, watchLifecycleChange } from "./pwa/lifecycle";
 import { OfflineRecords } from "./pwa/OfflineRecords";
+import PasswordChange from "./features/administration/PasswordChange";
 
 const MobileFieldWorkspace = lazy(
   () => import("./features/field/MobileFieldWorkspace"),
@@ -109,7 +110,10 @@ export default function App() {
         previous?.username !== current?.username ||
         previous?.health_only !== current?.health_only ||
         previous?.role !== current?.role ||
-        previous?.authorization_revision !== current?.authorization_revision
+        previous?.authorization_revision !== current?.authorization_revision ||
+        previous?.password_change_required !==
+          current?.password_change_required ||
+        current?.password_change_required
       ) {
         cancelStaffRequests();
         const privateQueries = {
@@ -182,7 +186,7 @@ export default function App() {
       </main>
     );
   if (
-    session.data?.role &&
+    (session.data?.role || session.data?.password_change_required) &&
     (session.isError || session.isRefetchError || !browserOnline)
   )
     return (
@@ -297,10 +301,21 @@ export default function App() {
           key={`${session.data.username}:${session.data.authorization_revision}`}
           username={session.data.username}
           displayName={session.data.display_name || session.data.username}
-          logout={() => void logout()}
+          logout={() =>
+            void logout(Boolean(session.data?.password_change_required))
+          }
           logoutError={logoutError}
+          passwordChangeRequired={session.data.password_change_required}
         />
       </Suspense>
+    );
+
+  if (session.data.password_change_required)
+    return (
+      <PasswordChange
+        logout={() => void logout(true)}
+        logoutError={logoutError}
+      />
     );
 
   if (session.data.role)

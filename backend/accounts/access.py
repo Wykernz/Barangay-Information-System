@@ -51,6 +51,7 @@ class HealthWorkerIsolationMiddleware:
             "/api/v1/auth/csrf/",
             "/api/v1/auth/login/",
             "/api/v1/auth/logout/",
+            "/api/v1/auth/password-change/",
         }
 
         if (

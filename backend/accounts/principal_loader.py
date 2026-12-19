@@ -27,7 +27,7 @@ def load_principal(user) -> Principal | None:
     except AccountAuthorization.DoesNotExist:
         return None
 
-    if not state.account.is_active:
+    if not state.account.is_active or state.account.password_change_required:
         return None
 
     try:

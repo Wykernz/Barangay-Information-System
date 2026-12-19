@@ -34,7 +34,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function page() {
+function page(passwordChangeRequired = false) {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -51,6 +51,7 @@ function page() {
         username="synthetic-admin"
         displayName="Synthetic Administrator"
         logout={logout}
+        passwordChangeRequired={passwordChangeRequired}
       />
     </QueryClientProvider>,
   );
@@ -117,6 +118,25 @@ test("server-confirmed verification opens the workspace", async () => {
   });
 
   expect(api.post).not.toHaveBeenCalled();
+});
+
+test("verified restricted administrator must change password before workspace", async () => {
+  status(true, true);
+  page(true);
+  await screen.findByRole("heading", {
+    name: "Change your temporary password",
+  });
+  expect(workspace()).toBeNull();
+});
+
+test("restricted administrator must still verify MFA first", async () => {
+  status(true, false);
+  page(true);
+  await screen.findByLabelText("Authenticator code");
+  expect(
+    screen.queryByRole("heading", { name: "Change your temporary password" }),
+  ).toBeNull();
+  expect(workspace()).toBeNull();
 });
 
 test("malformed status fails closed", async () => {

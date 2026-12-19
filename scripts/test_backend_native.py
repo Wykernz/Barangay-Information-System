@@ -108,7 +108,7 @@ def main(arguments: list[str]) -> int:
         os.chdir(ROOT / "backend")
         # The workspace may deny writes to backend/.pytest_cache. Test results
         # do not require that optional cache.
-        if arguments in (["--multi-device"], ["--schema"]):
+        if arguments in (["--multi-device"], ["--schema"], ["--account-security-browser"]):
             if os.environ.get("BIMS_ISOLATED_CONCURRENCY") != "1":
                 raise RuntimeError("Isolated acceptance opt-in required.")
 
@@ -156,6 +156,11 @@ def main(arguments: list[str]) -> int:
                     interactive=False,
                     verbosity=0,
                 )
+
+                if arguments == ["--account-security-browser"]:
+                    browser_acceptance = runpy.run_path(str(ROOT / "scripts" / "account_security_browser.py"))
+                    browser_acceptance["run_acceptance"](location)
+                    return 0
 
                 if arguments == ["--schema"]:
                     call_command("makemigrations", check=True, dry_run=True)

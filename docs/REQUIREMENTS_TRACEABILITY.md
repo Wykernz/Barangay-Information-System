@@ -1083,3 +1083,24 @@ do not replace physical-device or deployment acceptance.
 
 No additional requirement completion credit is awarded.
 The original offline/GIS tracker remains 31/40 (77.5%).
+
+## 2026-12-18 - Account security Batch 1
+
+IAM-002/003/006/007, NFR-SEC-001 and NFR-ACC-001: user-authorized temporary
+password issuance, persistent first-login restriction, password validators,
+transactional session invalidation, MFA preservation, accessible change form and
+offline exclusion. See ACCOUNT_SECURITY_BATCH1.md for implementation and actual
+validation. No operational access migration, lost-MFA recovery or publishing.
+
+## 2026-12-19 - Account security Batch 1.1
+
+IAM-002/003/005/006/007 and NFR-SEC-001/NFR-ACC-001: owner-approved persistent
+activation eligibility prevents temporary and token recovery from overriding
+administrative deactivation; additive accounts/0006, strict directory state and
+server checks retain managed isolation. The resident error focus now runs before
+paint, with a controlled regression preserving existing state/accessibility tests.
+Owner approved 24-hour default (60 seconds..7 days), one-minute disclosure and
+direct private handoff to the verified holder. Isolated Redis and synthetic real-
+browser acceptance were separately authorized. Evidence, exact references, source
+checkpoint, remaining limits and final outcomes: ACCOUNT_SECURITY_BATCH1_1.md.
+No operational access, publishing or completion rescoring.

@@ -114,7 +114,11 @@ def provision_account(*, actor, username, display_name, role):
     user.full_clean()
     user.save()
 
-    AccountAuthorization.objects.create(account=user, role=role)
+    AccountAuthorization.objects.create(
+        account=user,
+        role=role,
+        initial_activation_pending=True,
+    )
 
     record_event(
         action="accounts.admin.provision",
@@ -151,10 +155,11 @@ def change_account_role(*, actor, account_id, role):
 
     state.capability_grants.all().delete()
     state.role = role
-    state.save(update_fields=["role"])
+    state.initial_activation_pending = False
+    state.save(update_fields=["role", "initial_activation_pending"])
     _invalidate_authorization(state)
 
-    # Disable access until activation and session controls are integrated.
+    # A role change disables access pending reviewed authorization/activation.
     user.is_active = False
     user.save(update_fields=["is_active"])
 
@@ -176,6 +181,8 @@ def deactivate_account(*, actor, account_id):
     user, state = _target(actor, account_id)
     _protect_last_admin(user, state)
 
+    state.initial_activation_pending = False
+    state.save(update_fields=["initial_activation_pending"])
     user.is_active = False
     user.save(update_fields=["is_active"])
     _invalidate_authorization(state)

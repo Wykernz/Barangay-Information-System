@@ -1822,3 +1822,77 @@ OPS02 implementation remains outside this recovery.
 
 FUT-04 security architecture and FUT-05 separate
 system administration portal remain queued.
+
+## 2026-12-18 - Account security finalization Batch 1
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
+original offline/GIS tracker. This security batch does not rescore whole-BIMS,
+production, mobile or offline acceptance.
+
+On feature/account-security-finalization at expected base 988fc4c, implemented
+per-account temporary password issuance, an additive User credential-state
+migration, backend restriction/expiry enforcement, transactional password changes,
+session invalidation/rotation, administrator MFA preservation, one-time protected
+disclosure and the mandatory React screen with offline/private-cache exclusion.
+Managed operational isolation remains. Existing accounts retain hashes/status and
+are not forced by migration. No operational migration, production database access,
+dependency upgrade, commit, push, merge or deployment was performed.
+
+Full native synthetic backend: **1132 passed, 3 skipped, 326 subtests passed**.
+Ruff lint/format, migration consistency, Django system check, OpenAPI, TypeScript
+and frontend production build passed. Deploy checks retain W004/W008. Changed
+frontend files pass Prettier; whole-tree formatting flags 179 untouched files.
+The first full frontend run had 530 passing tests and three failures in unchanged
+resident-form/field/reports files. A two-worker focused rerun passed all 54 tests,
+including final MFA-gate cases. Final full frontend rerun: **534 passed, 1 failed**
+across 77 files; the unchanged resident-form failed-save focus assertion remains
+an intermittent regression blocker. All account-security frontend tests passed.
+Final credential/concurrency backend suite passed **28 tests**, including the
+validator-hook regression after removing a duplicate Django notification. No
+unrelated resident-form code, assertions or timeouts were changed.
+
+Three existing Redis-dependent MFA acceptance tests were skipped without the
+isolated Redis runtime. New real PostgreSQL password/reset races passed. Separate
+administrator creation/redesign, lost-MFA recovery, operational role migration,
+physical devices, live application/browser and production acceptance remain open.
+File inventory, protocol, exact checks, intermediate failures, compatibility and
+manual review steps: [ACCOUNT_SECURITY_BATCH1.md](ACCOUNT_SECURITY_BATCH1.md).
+
+## 2026-12-19 - Account security Batch 1.1 final acceptance evidence
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
+original offline/GIS tracker. Batch 1.1 source and isolated validation are complete;
+independent technical acceptance and production/device gates remain separate.
+
+Confirmed the resident error DOM/passive-effect focus gap with a controlled failing
+regression, then moved only that focus to a layout effect. All original assertions
+and timeouts remain. Three repeated resident/Reports/field runs passed 30 each.
+Owner approved persistent initial/in-progress activation eligibility: deactivation
+clears it, both recovery paths deny review-required inactive accounts, migration
+0006 defaults existing authorization rows to false without modifying passwords or
+activity. Owner approved 24-hour default/60-second..7-day bounds, one-minute memory
+only disclosure and direct private handoff to a verified holder. No reactivation UI.
+
+Final source fingerprint 3a83e9dc48b1eb865ced3d5887ab6e13084cc7325aa75cbc37d2762ed8d21ff2
+is unchanged across final validation. Full backend: **1143 passed, 326 passing
+subtests, no failures/skips** (182.86s pytest; 196.59s total). All three Redis MFA
+cases executed with disposable restricted Redis. Full frontend: **538 passed across
+77 files, no failures/skips** (290.96s Vitest; 312.92s typecheck+suite). Real Django +
+built-frontend browser acceptance passed all stages in 158.54s; actual Retry-After
+was honored rather than changing limits. Disposable services were stopped.
+
+Ruff lint/format, migration consistency, Django checks, OpenAPI, TypeScript, build,
+targeted Prettier and Git whitespace passed. Deploy warnings W004/W008 and 179
+existing full-tree style findings remain documented. Profiling.tsx baseline also
+fails full-file Prettier; unrelated lines were not rewritten. One root npx invocation
+fetched Prettier 3.10.3 into transient npm cache; no manifest/lock changed and final
+checks use installed 3.10.1. This tooling deviation is disclosed. Two earlier
+activation-fixture rejections were not reproduced in subsequent passing runs;
+their cause remains an explicit review/repeatability risk.
+
+No commit/push/merge/deploy, operational service/configuration/data/credential
+change, dependency manifest upgrade or production acceptance. Physical devices,
+trusted ingress, human UAT and production recovery remain open. Final Git: 30
+modified tracked plus 15 untracked source/test/runner/docs files, nothing staged.
+Detailed source map, exact commands/durations, scope deviations, browser matrix,
+manual reproduction and next-batch recommendation: ACCOUNT_SECURITY_BATCH1_1.md.

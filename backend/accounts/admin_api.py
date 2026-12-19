@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.views.decorators.debug import sensitive_variables
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
@@ -21,6 +22,7 @@ from .admin_services import (
 )
 from .api_authorization import require_capability
 from .capabilities import Capability, Role
+from .credentials import issue_temporary_password
 from .models import AccountAuthorization, User
 from .principal_loader import load_principal
 from .session_security import administrator_mfa_is_valid
@@ -30,6 +32,8 @@ class AdministratorPermission(BasePermission):
     """Require explicit administrator access and a current session."""
 
     def has_permission(self, request, view):
+        if request.user.is_authenticated and request.user.password_change_required:
+            return False
         if not administrator_mfa_is_valid(request):
             return False
 
@@ -82,6 +86,7 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     managed = serializers.SerializerMethodField()
     protected = serializers.SerializerMethodField()
+    initial_activation_pending = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -93,6 +98,7 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
             "is_active",
             "managed",
             "protected",
+            "initial_activation_pending",
             "date_joined",
             "last_login",
         )
@@ -111,6 +117,10 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
     def get_protected(self, obj: User) -> bool:
         return obj.is_superuser or obj.is_staff or not self.get_managed(obj)
 
+    def get_initial_activation_pending(self, obj: User) -> bool:
+        state = getattr(obj, "authorization_state", None)
+        return bool(state and state.initial_activation_pending)
+
 
 def private_response(data, response_status=200):
     response = Response(data, status=response_status)
@@ -119,10 +129,10 @@ def private_response(data, response_status=200):
 
 
 @transaction.atomic
-def execute_service(request, service, **kwargs):
+def execute_service(http_request, service, **kwargs):
     _lock_administration()
 
-    if not administrator_mfa_is_valid(request):
+    if not administrator_mfa_is_valid(http_request):
         raise PermissionDenied("Administrator session expired.")
 
     try:
@@ -142,6 +152,12 @@ class AdministratorOverviewSerializer(serializers.Serializer):
 class ActivationResponseSerializer(serializers.Serializer):
     account_id = serializers.IntegerField(min_value=1)
     activation_token = serializers.CharField()
+    expires_in_seconds = serializers.IntegerField(min_value=1)
+
+
+class TemporaryPasswordResponseSerializer(serializers.Serializer):
+    account_id = serializers.IntegerField(min_value=1)
+    temporary_password = serializers.CharField()
     expires_in_seconds = serializers.IntegerField(min_value=1)
 
 
@@ -184,6 +200,28 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
     serializer_class = AccountDirectorySerializer
     pagination_class = AdministratorPagination
     http_method_names = ["get", "post", "head", "options"]
+
+    @extend_schema(request=EmptySerializer, responses=TemporaryPasswordResponseSerializer)
+    @action(detail=True, methods=["post"], url_path="temporary-password")
+    @sensitive_variables()
+    def temporary_password(self, request, pk=None):
+        from django.conf import settings
+
+        EmptySerializer(data=request.data).is_valid(raise_exception=True)
+        account_id = self.target_id(pk)
+        password = execute_service(
+            request,
+            issue_temporary_password,
+            request=request,
+            account_id=account_id,
+        )
+        return private_response(
+            {
+                "account_id": account_id,
+                "temporary_password": password,
+                "expires_in_seconds": settings.TEMPORARY_PASSWORD_SECONDS,
+            }
+        )
 
     def get_queryset(self):
         return User.objects.select_related(

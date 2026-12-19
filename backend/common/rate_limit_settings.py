@@ -45,6 +45,8 @@ def load_rate_limits(environment: Mapping[str, str], *, debug: bool) -> dict:
                 "login_ip": 60,
                 "mfa_account": 5,
                 "mfa_ip": 30,
+                "password_change_account": 5,
+                "password_change_ip": 30,
                 "anonymous": 30,
                 "authenticated": 300,
                 "write": 60,

@@ -87,6 +87,29 @@ test("barangay administrator lands in the main workspace", async () => {
   expect(screen.queryByText("Protected health workspace")).toBeNull();
 });
 
+test.each(["/residents", "/field/map", "/field/offline"])(
+  "temporary credential gates workspace and offline route %s",
+  async (path) => {
+    vi.mocked(getSession).mockResolvedValue({
+      username: "synthetic-restricted",
+      password_change_required: true,
+    });
+    page(path);
+    await screen.findByRole("heading", {
+      name: "Change your temporary password",
+    });
+    expect(screen.queryByText("Main barangay workspace")).toBeNull();
+    expect(screen.queryByText("PIN-gated offline field interface")).toBeNull();
+    expect(
+      screen.queryByText("Dedicated authenticated field interface"),
+    ).toBeNull();
+    await act(async () => window.dispatchEvent(new Event("offline")));
+    await screen.findByText("Online connection required");
+    expect(screen.queryByText("PIN-gated offline field interface")).toBeNull();
+    act(() => window.dispatchEvent(new Event("online")));
+  },
+);
+
 test("authorized field route opens dedicated UI while desktop GIS keeps the full workspace", async () => {
   vi.mocked(getSession).mockResolvedValue({
     username: "synthetic-field",

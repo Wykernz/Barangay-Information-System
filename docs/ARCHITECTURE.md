@@ -18,6 +18,15 @@ location coverage is separate from usable mapped/verified locations. See
 
 # Preliminary Architecture Proposal
 
+2026-12-18 account security Batch 1: User credential-state fields and an exact
+middleware allowlist enforce temporary-password restrictions before workspace
+access. Existing revision sessions, MFA, authorization, isolation and activation
+remain authoritative; issuance/password changes share the PostgreSQL account
+administration transaction lock. React composes the existing MFA gate with the
+password-change screen and removes restricted identities' private/offline copies.
+See [ACCOUNT_SECURITY_BATCH1.md](ACCOUNT_SECURITY_BATCH1.md) for migration,
+protocol, validation and acceptance limits. No production rollout is authorized.
+
 2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static
 archive/PE inspection, Windows restrictions, candidate Debian development host
 and migration 0002 source risks. No runtime provisioned. The Windows ZIP has a
@@ -515,3 +524,14 @@ The separate runtime profile, single-service Caddy/Gunicorn topology, private
 volume gate, migration check and operator procedures are in
 [DEP05_RAILWAY.md](DEP05_RAILWAY.md). Local deployment remains independent.
 This does not establish cloud, device, privacy or production acceptance.
+
+## 2026-12-19 - Batch 1.1 activation eligibility and acceptance
+
+AccountAuthorization.initial_activation_pending (migration 0006) distinguishes
+eligible provision/recovery-in-progress from review-required inactive accounts.
+Deactivation and role-change disable clear it; both temporary issuance and token
+recovery deny ineligible inactive targets under the existing administration lock.
+No reactivation route or authorization migration. Owner-confirmed lifetime and
+private handoff policy supersede the proposed Batch 1 wording. Resident error
+focus uses a layout effect to close the observed DOM/passive-effect gap. See
+ACCOUNT_SECURITY_BATCH1_1.md for source/evidence and isolated test infrastructure.

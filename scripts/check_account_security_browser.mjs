@@ -1,0 +1,723 @@
+/** Owner-authorized browser acceptance against a disposable real Django fixture.
+ * Never print credentials, browser exceptions, request bodies or cookie values.
+ */
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile } from "node:fs/promises";
+import { createServer, request as httpRequest } from "node:http";
+import { dirname, extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const backend = new URL(process.env.BIMS_SECURITY_BACKEND_URL);
+assert.ok(
+  backend.hostname === "127.0.0.1" &&
+    !["8000", "5432", "55432", "6379"].includes(backend.port),
+  "isolated backend required",
+);
+const token = process.env.BIMS_SECURITY_CONTROL_TOKEN;
+assert.ok(token && token.length >= 40, "isolated control required");
+const browser = [
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+].find(existsSync);
+assert.ok(browser, "existing browser required");
+const dist = resolve(root, "frontend/dist");
+const profile = resolve(
+  root,
+  ".local",
+  `account-security-browser-${Date.now()}`,
+);
+await mkdir(profile, { recursive: true });
+const mime = {
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".html": "text/html",
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+};
+const requestPaths = [];
+const server = createServer(async (req, res) => {
+  const pathname = new URL(req.url, "http://localhost").pathname;
+  requestPaths.push(req.url); // URL leak inspection in memory; never printed.
+  if (pathname.startsWith("/api/")) {
+    const upstream = httpRequest(
+      new URL(req.url, backend),
+      { method: req.method, headers: req.headers },
+      (response) => {
+        res.writeHead(response.statusCode, response.headers);
+        response.pipe(res);
+      },
+    );
+    upstream.on("error", () => {
+      res.writeHead(503);
+      res.end();
+    });
+    req.pipe(upstream);
+    return;
+  }
+  // The private fixture-control route is never proxied into the browser origin.
+  if (pathname.startsWith("/__security_fixture__")) {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
+  const file = resolve(dist, pathname.slice(1));
+  if (file !== dist && !file.startsWith(dist + sep)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+  try {
+    const path = extname(pathname) ? file : resolve(dist, "index.html");
+    res.writeHead(200, {
+      "Content-Type": mime[extname(path)] || "application/octet-stream",
+      "Cache-Control": "no-store",
+    });
+    res.end(await readFile(path));
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const origin = `http://localhost:${server.address().port}`;
+const child = spawn(
+  browser,
+  [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "about:blank",
+  ],
+  { windowsHide: true, stdio: "ignore" },
+);
+child.on("error", () => {});
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+async function eventually(check, label) {
+  for (let i = 0; i < 200; i++) {
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch {
+      /* bounded wait */
+    }
+    await pause(50);
+  }
+  throw new Error(label);
+}
+async function control(operation, extra = {}) {
+  const response = await fetch(new URL("/__security_fixture__/", backend), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-BIMS-Test-Control": token,
+    },
+    body: JSON.stringify({ operation, ...extra }),
+  });
+  assert.ok(response.status === 200, "fixture command failed");
+  return response.json();
+}
+const sensitive = new Set();
+const remember = (value) => {
+  sensitive.add(value);
+  return value;
+};
+const permanent = () =>
+  remember(`Synthetic-${randomBytes(24).toString("base64url")}!`);
+let socket;
+let stage = "startup";
+try {
+  const devtools = await eventually(
+    async () =>
+      (await readFile(resolve(profile, "DevToolsActivePort"), "utf8"))
+        .trim()
+        .split("\n"),
+    "browser launch",
+  );
+  socket = new WebSocket(`ws://127.0.0.1:${devtools[0]}${devtools[1]}`);
+  await new Promise((done, reject) => {
+    socket.addEventListener("open", done);
+    socket.addEventListener("error", reject);
+  });
+  let sequence = 0;
+  const pending = new Map();
+  socket.addEventListener("message", ({ data }) => {
+    const result = JSON.parse(data);
+    if (!result.id) return;
+    const handler = pending.get(result.id);
+    if (!handler) return;
+    pending.delete(result.id);
+    if (result.error) handler.reject(new Error("browser protocol failure"));
+    else handler.resolve(result.result);
+  });
+  function command(method, params = {}, sessionId) {
+    const id = ++sequence;
+    return new Promise((resolveCommand, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error("browser command timeout"));
+      }, 15000);
+      pending.set(id, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolveCommand(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+      socket.send(
+        JSON.stringify({
+          id,
+          method,
+          params,
+          ...(sessionId ? { sessionId } : {}),
+        }),
+      );
+    });
+  }
+  async function tab() {
+    const context = await command("Target.createBrowserContext");
+    const target = await command("Target.createTarget", {
+      url: "about:blank",
+      browserContextId: context.browserContextId,
+    });
+    const { sessionId } = await command("Target.attachToTarget", {
+      targetId: target.targetId,
+      flatten: true,
+    });
+    await command("Page.enable", {}, sessionId);
+    await command("Network.enable", {}, sessionId);
+    const evaluate = async (expression) => {
+      const result = await command(
+        "Runtime.evaluate",
+        { expression, returnByValue: true, awaitPromise: true },
+        sessionId,
+      );
+      if (result.exceptionDetails) throw new Error("browser evaluation failed");
+      return result.result.value;
+    };
+    const visit = async (path = "/") => {
+      await command("Page.navigate", { url: origin + path }, sessionId);
+      await eventually(
+        () =>
+          evaluate(
+            "document.readyState === 'complete' && !!document.querySelector('main, .bims-admin')",
+          ),
+        "page render",
+      );
+    };
+    const fetchAPI = (
+      path,
+      payload,
+      method = payload === undefined ? "GET" : "POST",
+    ) =>
+      evaluate(`(async () => {
+      let csrfResponse = await fetch('/api/v1/auth/csrf/');
+      if (csrfResponse.status === 401) csrfResponse = await fetch('/api/v1/auth/csrf/');
+      const csrf = await csrfResponse.json();
+      const response = await fetch('/api/v1/' + ${JSON.stringify(path)}, {method:${JSON.stringify(method)}, headers:{'Content-Type':'application/json','X-CSRFToken':csrf.csrfToken}, ${payload === undefined ? "" : `body:JSON.stringify(${JSON.stringify(payload)}),`} cache:'no-store'});
+      let data; try { data = await response.json(); } catch { data = {}; }
+      return {status:response.status,data,cache:response.headers.get('cache-control'),retryAfter:response.headers.get('retry-after')};
+    })()`);
+    const fill = (selector, value) =>
+      evaluate(`(() => {
+      const field = document.querySelector(${JSON.stringify(selector)});
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, ${JSON.stringify(value)});
+      field.dispatchEvent(new Event('input',{bubbles:true})); field.dispatchEvent(new Event('change',{bubbles:true})); return true;
+    })()`);
+    const click = (text) =>
+      evaluate(
+        `(() => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}); if (!button || button.disabled) return false; button.click(); return true; })()`,
+      );
+    await visit();
+    return { sessionId, evaluate, visit, fetchAPI, fill, click };
+  }
+  const { accounts } = await control("bootstrap");
+  for (const account of Object.values(accounts))
+    if (account.password) remember(account.password);
+  const issuer = await tab();
+  const staff = await tab();
+  const peer = await tab();
+  const admin = await tab();
+  async function loginUI(page, account, password) {
+    await page.visit();
+    await eventually(
+      () => page.evaluate("!!document.querySelector('#username')"),
+      "login form",
+    );
+    await page.fill("#username", account.username);
+    await page.fill("#password", password);
+    assert.ok(await page.click("Sign in"), "login submit");
+  }
+  async function verifyUI(page, name, advance = false) {
+    await eventually(
+      () => page.evaluate("!!document.querySelector('#administrator-code')"),
+      "MFA challenge",
+    );
+    const { code } = await control("code", { name, advance });
+    await page.fill("#administrator-code", code);
+    assert.ok(await page.click("Verify and continue"), "MFA submit");
+  }
+  async function issue(page, account) {
+    const response = await page.fetchAPI(
+      `administration/accounts/${account.id}/temporary-password/`,
+      {},
+    );
+    assert.ok(
+      response.status === 200 && response.cache.includes("no-store"),
+      "protected issuance",
+    );
+    return remember(response.data.temporary_password);
+  }
+  async function changeUI(page, current, next, confirmation = next) {
+    await page.fill("#current-password", current);
+    await page.fill("#new-password", next);
+    await page.fill("#confirm-password", confirmation);
+    assert.ok(await page.click("Change password"), "change submit");
+  }
+  stage = "authorized-issuance-and-disclosure";
+  assert.ok(
+    (
+      await peer.fetchAPI(
+        `administration/accounts/${accounts.staff.id}/temporary-password/`,
+        {},
+      )
+    ).status === 403,
+    "unauthorized issuer denied",
+  );
+  await loginUI(issuer, accounts.issuer, accounts.issuer.password);
+  await verifyUI(issuer, "issuer");
+  await eventually(
+    () => issuer.evaluate("!!document.querySelector('.bims-admin')"),
+    "issuer workspace",
+  );
+  await issuer.click("Account recovery");
+  await issuer.evaluate(`window.confirm=()=>true`);
+  await eventually(
+    () =>
+      issuer.evaluate(
+        `(() => { const row=[...document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes(${JSON.stringify(accounts.staff.username)})); const button=row?.querySelector('button'); if(!button||button.disabled)return false;button.click();return true;})()`,
+      ),
+    "initial provisioning action",
+  );
+  const firstPassword = remember(
+    await eventually(
+      () =>
+        issuer.evaluate(
+          "document.querySelector('.bims-admin-panel code')?.textContent",
+        ),
+      "one-time display",
+    ),
+  );
+  await issuer.click("Dismiss credential");
+  assert.ok(
+    await issuer.evaluate("!document.querySelector('.bims-admin-panel code')"),
+    "disclosure dismissal",
+  );
+  await issuer.evaluate(
+    `(() => {const row=[...document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes(${JSON.stringify(accounts.staff.username)}));row.querySelector('button').click();})()`,
+  );
+  remember(
+    await eventually(
+      () =>
+        issuer.evaluate(
+          "document.querySelector('.bims-admin-panel code')?.textContent",
+        ),
+      "timed disclosure",
+    ),
+  );
+  await pause(61000);
+  assert.ok(
+    await issuer.evaluate("!document.querySelector('.bims-admin-panel code')"),
+    "one-minute disclosure expiry",
+  );
+  const temporary = await issue(issuer, accounts.staff);
+  assert.ok(
+    (
+      await peer.fetchAPI("auth/login/", {
+        username: accounts.staff.username,
+        password: firstPassword,
+      })
+    ).status === 401,
+    "reissue invalidates prior credential",
+  );
+  console.log(
+    "PASS authorized issuance, one-time disclosure cleanup, unauthorized denial and reissue",
+  );
+
+  stage = "mandatory-change-and-offline";
+  await loginUI(staff, accounts.staff, temporary);
+  await eventually(
+    () => staff.evaluate("!!document.querySelector('#current-password')"),
+    "mandatory form",
+  );
+  assert.ok(
+    (
+      await peer.fetchAPI("auth/login/", {
+        username: accounts.staff.username,
+        password: temporary,
+      })
+    ).status === 200,
+    "peer temporary login",
+  );
+  for (const endpoint of [
+    "residents/",
+    "health/workspace/",
+    "overview/",
+    "administration/overview/",
+    "readiness/",
+  ]) {
+    assert.ok(
+      (await staff.fetchAPI(endpoint)).status === 403,
+      "direct workspace bypass denied",
+    );
+  }
+  assert.ok(
+    await staff.evaluate(`(async()=>{
+    const root=document.getElementById('root');const key=Object.keys(root).find(k=>k.startsWith('__reactContainer$'));
+    const fiber=root[key];const stack=[fiber.stateNode?.current||fiber];let client;
+    while(stack.length){const node=stack.pop();if(node.memoizedProps?.client?.getQueryCache){client=node.memoizedProps.client;break;}if(node.child)stack.push(node.child);if(node.sibling)stack.push(node.sibling);}
+    if(!client)return false;client.setQueryData(['acceptance-private-sentinel'],{value:'synthetic-private-cache'});
+    await client.refetchQueries({queryKey:['session']});return client.getQueryData(['acceptance-private-sentinel'])===undefined;
+  })()`),
+    "private query reconciliation",
+  );
+  // A synthetic envelope with the real vault schema tests owner reconciliation.
+  await staff.evaluate(
+    `new Promise((done,reject)=>{const r=indexedDB.open('bims-offline-vault',1);r.onupgradeneeded=()=>r.result.createObjectStore('snapshots',{keyPath:'key'});r.onsuccess=()=>{const db=r.result;const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put({key:'staff-registry',owner:${JSON.stringify(accounts.staff.username)},createdAt:Date.now(),expiresAt:Date.now()+60000,failedAttempts:0,salt:[1],iv:[1],ciphertext:[1]});tx.oncomplete=()=>{db.close();done(true)};};r.onerror=()=>reject(new Error('vault fixture failed'))})`,
+  );
+  await staff.visit("/field/map");
+  await eventually(
+    () => staff.evaluate("!!document.querySelector('#current-password')"),
+    "direct route mandatory gate",
+  );
+  assert.ok(
+    await staff.evaluate(
+      `new Promise(done=>{const r=indexedDB.open('bims-offline-vault',1);r.onsuccess=()=>{const db=r.result;const q=db.transaction('snapshots').objectStore('snapshots').get('staff-registry');q.onsuccess=()=>{const gone=!q.result;db.close();done(gone)}}})`,
+    ),
+    "offline owner purge",
+  );
+  await command(
+    "Network.emulateNetworkConditions",
+    { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 },
+    staff.sessionId,
+  );
+  await eventually(
+    () =>
+      staff.evaluate(
+        "document.body.textContent.includes('Online connection required')",
+      ),
+    "restricted offline denial",
+  );
+  assert.ok(
+    await staff.evaluate(
+      "!document.querySelector('.field-workspace, .offline-records')",
+    ),
+    "no offline workspace",
+  );
+  await command(
+    "Network.emulateNetworkConditions",
+    {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    },
+    staff.sessionId,
+  );
+  await eventually(
+    () => staff.evaluate("!!document.querySelector('#current-password')"),
+    "reconnected password gate",
+  );
+  console.log(
+    "PASS mandatory workspace gate, direct API denial, offline exclusion and owner reconciliation",
+  );
+
+  stage = "password-validation-and-session-invalidation";
+  const next = permanent();
+  await changeUI(staff, temporary, next, next + "different");
+  assert.ok(
+    await staff.evaluate(
+      "document.querySelector('[role=alert]')?.textContent.includes('do not match')",
+    ),
+    "confirmation mismatch",
+  );
+  await changeUI(staff, temporary, "1234567890123456");
+  await eventually(
+    () =>
+      staff.evaluate(
+        "document.querySelector('[role=alert]')?.textContent.includes('numeric')",
+      ),
+    "server validator rejection",
+  );
+  const before = await command("Network.getCookies", {}, staff.sessionId);
+  await changeUI(staff, temporary, next);
+  await eventually(
+    () =>
+      staff.evaluate(
+        "document.body.textContent.includes('Workspace access pending')",
+      ),
+    "successful change keeps operational isolation",
+  );
+  const after = await command("Network.getCookies", {}, staff.sessionId);
+  assert.ok(
+    before.cookies.find((c) => c.name === "sessionid")?.value !==
+      after.cookies.find((c) => c.name === "sessionid")?.value,
+    "current session rotated",
+  );
+  assert.ok(
+    [401, 403].includes((await peer.fetchAPI("session/")).status),
+    "peer session invalidated",
+  );
+  assert.ok(
+    (await staff.fetchAPI("session/")).data.password_change_required === false,
+    "restriction cleared after success",
+  );
+  console.log(
+    "PASS confirmation/password validation, successful change, current rotation and peer invalidation",
+  );
+
+  stage = "administrator-mfa-preservation";
+  const adminTemporary = await issue(issuer, accounts.administrator);
+  await loginUI(admin, accounts.administrator, adminTemporary);
+  await eventually(
+    () => admin.evaluate("!!document.querySelector('#administrator-code')"),
+    "administrator first MFA",
+  );
+  const adminNext = permanent();
+  assert.ok(
+    (
+      await admin.fetchAPI("auth/password-change/", {
+        current_password: adminTemporary,
+        new_password: adminNext,
+        confirmation: adminNext,
+      })
+    ).status === 403,
+    "MFA required before change",
+  );
+  await verifyUI(admin, "administrator");
+  await eventually(
+    () => admin.evaluate("!!document.querySelector('#current-password')"),
+    "administrator password gate",
+  );
+  await changeUI(admin, adminTemporary, adminNext);
+  await eventually(
+    () => admin.evaluate("!!document.querySelector('#administrator-code')"),
+    "fresh MFA after change",
+  );
+  assert.ok(
+    (await admin.fetchAPI("administration/overview/")).status === 403,
+    "old MFA binding cleared",
+  );
+  const replay = await control("code", { name: "administrator" });
+  assert.ok(
+    (await admin.fetchAPI("administration/mfa/verify/", { code: replay.code }))
+      .status === 403,
+    "MFA replay denied after change",
+  );
+  await verifyUI(admin, "administrator", true);
+  await eventually(
+    () => admin.evaluate("!!document.querySelector('.bims-admin')"),
+    "preserved authenticator workspace access",
+  );
+  console.log(
+    "PASS administrator MFA required, enrollment preserved and fresh post-change challenge",
+  );
+
+  stage = "expiry-and-activation-mutual-invalidation";
+  const expiring = await issue(issuer, accounts.staff);
+  assert.ok(
+    (
+      await peer.fetchAPI("auth/login/", {
+        username: accounts.staff.username,
+        password: expiring,
+      })
+    ).status === 200,
+    "pre-expiry restricted login",
+  );
+  await control("expire", { name: "staff" });
+  assert.ok(
+    (
+      await peer.fetchAPI("auth/password-change/", {
+        current_password: expiring,
+        new_password: next,
+        confirmation: next,
+      })
+    ).status === 403,
+    "expired authenticated change denied",
+  );
+  assert.ok(
+    (await peer.fetchAPI("auth/logout/", {})).status === 200,
+    "expired session can logout",
+  );
+  assert.ok(
+    (
+      await peer.fetchAPI("auth/login/", {
+        username: accounts.staff.username,
+        password: expiring,
+      })
+    ).status === 401,
+    "expired login denied",
+  );
+  const activation = accounts.activation;
+  const firstToken = await issuer.fetchAPI(
+    `administration/accounts/${activation.id}/activation/`,
+    {},
+  );
+  assert.ok(firstToken.status === 200, "activation issuance");
+  remember(firstToken.data.activation_token);
+  const activationTemporary = await issue(issuer, activation);
+  const activationNext = permanent();
+  assert.ok(
+    !(
+      await control("complete", {
+        token: firstToken.data.activation_token,
+        password: activationNext,
+      })
+    ).accepted,
+    "temporary issuance invalidates activation token",
+  );
+  const secondToken = await issuer.fetchAPI(
+    `administration/accounts/${activation.id}/activation/`,
+    {},
+  );
+  assert.ok(secondToken.status === 200, "second activation issuance admitted");
+  remember(secondToken.data.activation_token);
+  assert.ok(
+    (
+      await peer.fetchAPI("auth/login/", {
+        username: activation.username,
+        password: activationTemporary,
+      })
+    ).status === 401,
+    "activation issuance invalidates temporary credential",
+  );
+  const completedActivation = await control("complete", {
+    token: secondToken.data.activation_token,
+    password: activationNext,
+  });
+  assert.ok(
+    completedActivation.accepted,
+    `valid activation completes: ${JSON.stringify(completedActivation)}`,
+  );
+  assert.ok(
+    (
+      await issuer.fetchAPI(
+        `administration/accounts/${activation.id}/deactivate/`,
+        {},
+      )
+    ).status === 200,
+    "administrative deactivation",
+  );
+  assert.ok(
+    (
+      await issuer.fetchAPI(
+        `administration/accounts/${activation.id}/temporary-password/`,
+        {},
+      )
+    ).status === 403,
+    "deactivated temporary recovery denied",
+  );
+  assert.ok(
+    (
+      await issuer.fetchAPI(
+        `administration/accounts/${activation.id}/activation/`,
+        {},
+      )
+    ).status === 403,
+    "deactivated token recovery denied",
+  );
+  console.log(
+    "PASS expiry denial and activation-token/temporary-password mutual invalidation",
+  );
+
+  stage = "leakage-and-logout";
+  for (const page of [issuer, staff, peer, admin]) {
+    const storage = await page.evaluate(
+      `(async()=>{const data={url:location.href,local:{...localStorage},session:{...sessionStorage},caches:[],indexed:[]};for(const name of await caches.keys()){const cache=await caches.open(name);for(const req of await cache.keys()){const r=await cache.match(req);const type=r.headers.get('content-type')||'';data.caches.push({url:req.url,body:type.includes('json')||type.includes('text')||type.includes('javascript')?await r.text():''});}}for(const info of await indexedDB.databases()){await new Promise((done,reject)=>{const request=indexedDB.open(info.name);request.onerror=reject;request.onsuccess=()=>{const db=request.result;const stores=[...db.objectStoreNames];if(!stores.length){db.close();done();return;}const tx=db.transaction(stores);for(const name of stores){const read=tx.objectStore(name).getAll();read.onsuccess=()=>data.indexed.push(read.result);}tx.oncomplete=()=>{db.close();done();};};});}return JSON.stringify(data)})()`,
+    );
+    assert.ok(
+      [...sensitive].every((value) => !storage.includes(value)),
+      "no storage, URL or Cache API credential leakage",
+    );
+    if (page === admin) {
+      assert.ok(await page.click("Sign out"), "secure UI logout action");
+      await eventually(
+        () =>
+          page.evaluate(
+            "!!document.querySelector('#username') || document.body.textContent.includes('Cannot reach the staff service') || document.body.textContent.includes('Online connection required')",
+          ),
+        "UI logout completes session check",
+      );
+    } else
+      assert.ok(
+        (await page.fetchAPI("auth/logout/", {})).status === 200,
+        "secure logout response",
+      );
+    let afterLogout = await page.fetchAPI("session/");
+    if (afterLogout.status === 429) {
+      const seconds = Number(afterLogout.retryAfter);
+      assert.ok(
+        Number.isInteger(seconds) &&
+          seconds > 0 &&
+          seconds <= 60 &&
+          afterLogout.cache.includes("no-store"),
+        "real admission denial has bounded Retry-After",
+      );
+      console.log(
+        "PASS real anonymous admission limit preserved; logout probe honors Retry-After",
+      );
+      await pause((seconds + 1) * 1000);
+      afterLogout = await page.fetchAPI("session/");
+    }
+    assert.ok(
+      afterLogout.status === 403,
+      `secure logout invalidates session (status ${afterLogout.status}, context ${[issuer, staff, peer, admin].indexOf(page)})`,
+    );
+    if (
+      page === admin &&
+      !(await page.evaluate("!!document.querySelector('#username')"))
+    ) {
+      // Shared anonymous admission can deny App's post-logout identity read.
+      // After real Retry-After, use the existing explicit retry UI.
+      (await page.click("Try again")) || (await page.click("Check connection"));
+      await eventually(
+        () => page.evaluate("!!document.querySelector('#username')"),
+        "post-admission retry returns to login",
+      );
+    }
+  }
+  assert.ok(
+    [...sensitive].every((value) =>
+      requestPaths.every((path) => !path.includes(value)),
+    ),
+    "no credential in request paths",
+  );
+  assert.ok(
+    (await control("leaks", { secrets: [...sensitive] })).clean,
+    "no audit or application-log credential leakage",
+  );
+  console.log(
+    "PASS browser storage/URL/cache and audit/log leak checks plus secure logout",
+  );
+  console.log(
+    "PASS synthetic real-HTTP browser acceptance complete; secrets redacted",
+  );
+} catch (error) {
+  console.log(`FAIL synthetic browser stage: ${stage}; ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  socket?.close();
+  child.kill();
+  await new Promise((done) => server.close(done));
+}
