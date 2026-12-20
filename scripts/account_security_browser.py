@@ -72,10 +72,24 @@ def run_acceptance(location: Path) -> None:
         )
         accounts[name] = {"id": user.pk, "username": user.username}
 
+    for name in ("reactivation", "reactivation_peer", "ineligible"):
+        password = secrets.token_urlsafe(32)
+        user = User.objects.create_user(
+            username=f"synthetic-browser-{name}", password=password
+        )
+        AccountAuthorization.objects.create(account=user, role=Role.BARANGAY_STAFF)
+        accounts[name] = {
+            "id": user.pk,
+            "username": user.username,
+            "password": password,
+        }
+
     stream = io.StringIO()
     handler = logging.StreamHandler(stream)
     request_logger = logging.getLogger("django.request")
     request_logger.addHandler(handler)
+    audit_logger = logging.getLogger("accounts.admin_api")
+    audit_logger.addHandler(handler)
     control_token = secrets.token_urlsafe(32)
     application = get_wsgi_application()
 
@@ -100,8 +114,17 @@ def run_acceptance(location: Path) -> None:
             elif operation == "code":
                 if payload.get("advance"):
                     clock[0] += 30
+                authenticator = pyotp.TOTP(authenticators[payload["name"]])
+                accepted = {
+                    authenticator.at(clock[0] + offset) for offset in (-30, 0, 30)
+                }
                 result = {
-                    "code": pyotp.TOTP(authenticators[payload["name"]]).at(clock[0])
+                    "code": authenticator.at(clock[0]),
+                    "invalid_code": next(
+                        f"{value:06d}"
+                        for value in range(4)
+                        if f"{value:06d}" not in accepted
+                    ),
                 }
             elif operation == "expire":
                 user_id = accounts[payload["name"]]["id"]
@@ -109,6 +132,12 @@ def run_acceptance(location: Path) -> None:
                     temporary_password_issued_at=timezone.now() - timedelta(days=2),
                     temporary_password_expires_at=timezone.now() - timedelta(days=1),
                 )
+                result = {"ok": True}
+            elif operation == "deactivate_reactivation":
+                from accounts.admin_services import deactivate_account
+
+                for name in ("reactivation", "reactivation_peer"):
+                    deactivate_account(actor=issuer, account_id=accounts[name]["id"])
                 result = {"ok": True}
             elif operation == "complete":
                 try:
@@ -138,7 +167,40 @@ def run_acceptance(location: Path) -> None:
             elif operation == "leaks":
                 evidence = stream.getvalue() + str(list(AuditEvent.objects.values()))
                 result = {
-                    "clean": all(value not in evidence for value in payload["secrets"])
+                    "clean": all(
+                        value not in evidence
+                        for value in [*payload["secrets"], *authenticators.values()]
+                    )
+                }
+            elif operation == "denial_audit":
+                from uuid import UUID
+
+                events = list(
+                    AuditEvent.objects.filter(action="accounts.admin.reactivate_denied")
+                )
+                categories = {"mfa_rejected", "target_ineligible", "target_unavailable"}
+                verified_targets = {
+                    UUID(int=entry["id"]) for entry in accounts.values()
+                }
+                result = {
+                    "count": len(events),
+                    "categories": {
+                        category: sum(
+                            event.metadata.get("category") == category
+                            for event in events
+                        )
+                        for category in categories
+                    },
+                    "sanitized": all(
+                        set(event.metadata) == {"category", "target_attribution"}
+                        and event.metadata["category"] in categories
+                        and event.metadata["target_attribution"] in {"target", "issuer"}
+                        and event.actor_id == issuer.pk
+                        and event.correlation_id is not None
+                        and event.target_type == "accounts.user"
+                        and event.target_id in verified_targets
+                        for event in events
+                    ),
                 }
             else:
                 raise ValueError("Unknown fixture operation.")
@@ -186,7 +248,7 @@ def run_acceptance(location: Path) -> None:
             capture_output=True,
             check=False,
             text=True,
-            timeout=240,
+            timeout=480,
         )
         # Only fixed PASS/FAIL labels are retained, never raw browser exceptions.
         for line in completed.stdout.splitlines():
@@ -201,5 +263,6 @@ def run_acceptance(location: Path) -> None:
         server.server_close()
         thread.join(timeout=5)
         request_logger.removeHandler(handler)
+        audit_logger.removeHandler(handler)
         handler.close()
         print("Isolated browser HTTP fixture stopped.", flush=True)

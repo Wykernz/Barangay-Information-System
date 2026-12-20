@@ -1416,3 +1416,61 @@ Migration preserves existing User passwords, activity, roles and revision values
 Resident error focus must occur in the DOM commit exposing the alert. A controlled
 MutationObserver/deferred-save test reproduces the passive-effect timing gap;
 useLayoutEffect provides focus before paint without changing form state or timeouts.
+
+## 2026-12-20 - BIMS-B01.2-FINAL acceptance scope
+
+Owner authorizes review of the accumulated controlled-reactivation implementation,
+synthetic exception injection/redaction corrections, concurrency-fixture review,
+and disposable built-frontend browser/full-suite acceptance. No Batch 2, commit,
+push, merge, deployment, operational migrations or real-account access.
+
+Preserve explicit inactive-account review, exceptional-grant removal, administrator
+exclusion, fresh unused administrator TOTP and shared account/IP MFA budgets.
+MFA consumption, lifecycle transition, credential issuance and success audit remain
+one transaction. Default temporary lifetime and one-minute private disclosure stay
+unchanged. Migration 0007 classifies historical inactive managed accounts as
+review_required without inferring operational eligibility or modifying passwords.
+
+Production exception reports for auth and administration paths suppress every
+traceback local and submitted form value: endpoint decorators alone do not cover
+framework/caller copies of JSON bodies, generated credentials and MFA secrets.
+Keep traceback locations and unrelated-path diagnostics. This is reporting
+redaction, not permission to log secrets; exception messages and third-party
+telemetry must never contain credentials. DEBUG=true is not production acceptance.
+
+Retain the private pytest-django helper override pending a supported replacement
+that passes both standalone initialization and full-suite committed concurrency.
+The public setup/blocker-only experiment did not initialize the standalone test DB;
+transactional_db would add destructive flush semantics. Do not weaken identity or
+autocommit checks to make a replacement pass.
+
+Denied reactivation currently creates no dedicated audit event. Additional bounded,
+credential-free denied-attempt auditing may improve accountability, but event fields,
+volume/rate behavior and storage policy require technical lead and owner approval.
+No denied-attempt audit policy is introduced in this increment.
+
+## 2026-12-20 - BIMS-B01.2-CLOSE approved denial auditing
+
+The closeout work order supersedes the preceding denial-audit approval gate:
+owner and technical lead approve sanitized meaningful authorized denial events.
+Keep malformed/unauthorized/CSRF/rate-limit/infrastructure behavior unchanged.
+No Batch 2, staging, commit, push, merge, deployment or operational access.
+
+Use accounts.admin.reactivate_denied with fixed category mfa_rejected,
+target_ineligible or target_unavailable and fixed target_attribution target/issuer.
+Invalid and replayed MFA share one category. Missing/protected/disallowed lookup
+failures share the same public denial and category. Attribute a verified resolved
+target when available; otherwise anchor the mandatory AuditEvent target fields to
+the actual authenticated issuer, explicitly labeled issuer, never a fabricated
+object or arbitrary submitted ID. No review reason, code, credential, exception
+text or extra target identifier enters denial metadata.
+
+An internal typed expected-denial exception exits the existing service/API atomic
+wrapper first. The API alone then writes the denial in a separate atomic block,
+using the trusted issuer and existing audit correlation context. Direct service
+calls signal the denial but do not write an event; this prevents double writers
+and rollback-erased records. Successful mutations and audits remain one transaction.
+If denial-audit persistence fails, emit only a fixed sanitized operational error
+(no exception payload/locals) and return private/no-store 503. Do not claim denial
+audit success or reactivation success. Other infrastructure failures retain their
+existing behavior and must never be classified as business denials.

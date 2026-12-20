@@ -1,9 +1,12 @@
 """Dedicated administrator API; not registered for public access."""
 
+import logging
+
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.views.decorators.debug import sensitive_variables
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -11,6 +14,13 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from common.rate_limits import (
+    Budget,
+    LimiterUnavailable,
+    consume,
+    rejection,
+)
 
 from .activation import issue_activation
 from .admin_services import (
@@ -22,10 +32,19 @@ from .admin_services import (
 )
 from .api_authorization import require_capability
 from .capabilities import Capability, Role
-from .credentials import issue_temporary_password
+from .credentials import (
+    account_reactivation_eligible,
+    issue_temporary_password,
+    reactivate_account,
+    validate_reactivation_input,
+)
+from .mfa import MFAUnavailable
 from .models import AccountAuthorization, User
 from .principal_loader import load_principal
+from .reactivation_audit import ReactivationDenied, record_reactivation_denial
 from .session_security import administrator_mfa_is_valid
+
+logger = logging.getLogger(__name__)
 
 
 class AdministratorPermission(BasePermission):
@@ -81,7 +100,52 @@ class EmptySerializer(StrictInputSerializer):
     pass
 
 
+class ReactivationSerializer(StrictInputSerializer):
+    reason = serializers.CharField(
+        min_length=10,
+        max_length=500,
+    )
+    code = serializers.CharField(
+        min_length=6,
+        max_length=6,
+        trim_whitespace=False,
+        write_only=True,
+    )
+    review_confirmed = serializers.BooleanField()
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict):
+            raise ValidationError({"non_field_errors": ["Expected an object."]})
+
+        if set(data) != {"reason", "code", "review_confirmed"}:
+            raise ValidationError({"non_field_errors": ["Invalid reactivation request fields."]})
+
+        try:
+            validate_reactivation_input(
+                reason=data["reason"],
+                code=data["code"],
+                review_confirmed=data["review_confirmed"],
+            )
+        except DjangoValidationError as error:
+            raise ValidationError({"non_field_errors": error.messages}) from None
+
+        return super().to_internal_value(data)
+
+
 class AccountDirectorySerializer(serializers.ModelSerializer):
+    inactive_reason = serializers.SerializerMethodField()
+    reactivation_eligible = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_inactive_reason(self, obj):
+        state = getattr(obj, "authorization_state", None)
+        return state.inactive_reason if state else None
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_reactivation_eligible(self, obj):
+        state = getattr(obj, "authorization_state", None)
+        return account_reactivation_eligible(obj, state)
+
     display_name = serializers.SerializerMethodField()
     role = serializers.SerializerMethodField()
     managed = serializers.SerializerMethodField()
@@ -99,6 +163,8 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
             "managed",
             "protected",
             "initial_activation_pending",
+            "inactive_reason",
+            "reactivation_eligible",
             "date_joined",
             "last_login",
         )
@@ -128,6 +194,7 @@ def private_response(data, response_status=200):
     return response
 
 
+@sensitive_variables("kwargs", "http_request")
 @transaction.atomic
 def execute_service(http_request, service, **kwargs):
     _lock_administration()
@@ -223,6 +290,69 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
             }
         )
 
+    @extend_schema(
+        request=ReactivationSerializer,
+        responses=TemporaryPasswordResponseSerializer,
+    )
+    @action(detail=True, methods=["post"], url_path="reactivate")
+    @sensitive_variables()
+    def reactivate(self, request, pk=None):
+        require_capability(
+            request,
+            Capability.ACCOUNT_RECOVER,
+        )
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            return rejection()
+
+        if wait:
+            return rejection(wait)
+
+        serializer = ReactivationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        account_id = self.target_id(pk, allow_self=True)
+
+        try:
+            password = execute_service(
+                request,
+                reactivate_account,
+                request=request,
+                account_id=account_id,
+                **serializer.validated_data,
+            )
+        except ReactivationDenied as denial:
+            # execute_service and the nested mutation transaction have rolled
+            # back. Only this boundary writes the durable business denial.
+            try:
+                record_reactivation_denial(actor=request.user, denial=denial)
+            except Exception:
+                # No exception payload, request data, target ID or credentials.
+                logger.error("Account reactivation denial audit unavailable.")
+                return private_response({"detail": "Security auditing unavailable."}, 503)
+            return private_response({"detail": str(denial.detail)}, 403)
+        except MFAUnavailable:
+            logger.error("Account reactivation authenticator unavailable.")
+            return private_response(
+                {"detail": "Authenticator verification unavailable."},
+                503,
+            )
+
+        return private_response(
+            {
+                "account_id": account_id,
+                "temporary_password": password,
+                "expires_in_seconds": settings.TEMPORARY_PASSWORD_SECONDS,
+            }
+        )
+
     def get_queryset(self):
         return User.objects.select_related(
             "authorization_state",
@@ -280,7 +410,7 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
             status.HTTP_201_CREATED,
         )
 
-    def target_id(self, pk):
+    def target_id(self, pk, *, allow_self=False):
         try:
             account_id = int(pk)
         except (ValueError, TypeError):
@@ -289,7 +419,7 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
         if not 0 < account_id <= 9223372036854775807:
             raise ValidationError("Invalid account identifier.")
 
-        if account_id == self.request.user.pk:
+        if not allow_self and account_id == self.request.user.pk:
             raise PermissionDenied("You cannot modify your own access.")
 
         return account_id

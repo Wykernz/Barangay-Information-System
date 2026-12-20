@@ -3,6 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import F
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from audit.services import record_event
@@ -144,6 +145,11 @@ def change_account_role(*, actor, account_id, role):
     if role == Role.SYSTEM_ADMIN:
         raise PermissionDenied("Administrator promotion requires operator review.")
 
+    if state.role == Role.SYSTEM_ADMIN:
+        raise PermissionDenied(
+            "System administrator role changes require dedicated administrator management."
+        )
+
     _protect_last_admin(user, state)
 
     # Prevent legacy group or direct permissions from surviving a role change.
@@ -156,7 +162,23 @@ def change_account_role(*, actor, account_id, role):
     state.capability_grants.all().delete()
     state.role = role
     state.initial_activation_pending = False
-    state.save(update_fields=["role", "initial_activation_pending"])
+
+    # Do not silently make historical inactive accounts eligible.
+    if user.is_active:
+        state.inactive_reason = "role_changed"
+        state.inactive_since = timezone.now()
+    elif state.inactive_reason is None:
+        state.inactive_reason = "review_required"
+        state.inactive_since = None
+
+    state.save(
+        update_fields=[
+            "role",
+            "initial_activation_pending",
+            "inactive_reason",
+            "inactive_since",
+        ]
+    )
     _invalidate_authorization(state)
 
     # A role change disables access pending reviewed authorization/activation.
@@ -181,8 +203,24 @@ def deactivate_account(*, actor, account_id):
     user, state = _target(actor, account_id)
     _protect_last_admin(user, state)
 
+    was_pending = state.initial_activation_pending
     state.initial_activation_pending = False
-    state.save(update_fields=["initial_activation_pending"])
+
+    # Preserve unknown historical eligibility on repeated deactivation.
+    if user.is_active or was_pending:
+        state.inactive_reason = "deactivated"
+        state.inactive_since = timezone.now()
+    elif state.inactive_reason is None:
+        state.inactive_reason = "review_required"
+        state.inactive_since = None
+
+    state.save(
+        update_fields=[
+            "initial_activation_pending",
+            "inactive_reason",
+            "inactive_since",
+        ]
+    )
     user.is_active = False
     user.save(update_fields=["is_active"])
     _invalidate_authorization(state)

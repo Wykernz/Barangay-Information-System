@@ -533,3 +533,47 @@ settings. Keep fixture-control routes out of production application URLs. Output
 is redacted; do not capture credentials or browser request-body dumps. These checks
 are not trusted HTTPS, physical-device or deployment acceptance. Full evidence and
 remaining limits: ACCOUNT_SECURITY_BATCH1_1.md. No commit/push/merge/deploy permission.
+
+## Account security Batch 1.2 review (2026-12-20)
+
+Use the same opted-in disposable commands above, adding a standalone fixture check:
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh accounts/test_reactivation_concurrency.py accounts/test_exception_redaction.py -q --tb=short'
+```
+
+Build the canonical frontend before browser acceptance (`npm.cmd run build` from
+frontend). Eligible inactive operational accounts now offer Reactivate account in
+Account recovery. Verify holder identity/eligibility, supply a meaningful review
+reason, confirm review and enter a fresh unused administrator authenticator code.
+Deliver the disclosed temporary password privately to the verified holder. The
+holder must change it before workspace access; existing operational isolation
+still applies. Credentials never belong in review reasons, URLs or logs.
+
+Migration 0007 and all acceptance migrations were exercised only on disposable
+synthetic clusters. Operational migration/rollback, release and Batch 2 remain
+separate approvals. Denied-attempt audit policy is unchanged. Production exception
+redaction applies with DEBUG=false to auth/administration request locals/forms;
+it does not sanitize arbitrary exception-message text or third-party telemetry.
+Full source map, evidence and limitations: ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
+
+## Batch 1.2 closeout audit behavior (2026-12-20)
+
+The approved closeout supersedes the earlier pending denial-audit decision.
+Invalid/replayed operation MFA, ineligible accounts and missing/protected targets
+now produce sanitized durable denial events for otherwise authorized requests.
+No raw review reason, password, code, token, cookie or submitted identifier is
+included in denial metadata. Malformed, unauthorized, CSRF and rate denials retain
+their prior behavior; rate-limit waits still apply. A security-audit outage returns
+503 without reactivation or a success claim. No deployment/database operations
+are authorized by this source increment.
+
+Focused disposable regression command:
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh accounts/test_reactivation_audit.py accounts/test_account_reactivation.py accounts/test_exception_redaction.py -q --tb=short'
+```
+
+The current frontend source and build are verified against the accepted checkpoint;
+frontend test/build results are explicitly reused when fingerprints match, not
+claimed rerun. Integrated browser acceptance still runs against the final backend.

@@ -535,3 +535,38 @@ No reactivation route or authorization migration. Owner-confirmed lifetime and
 private handoff policy supersede the proposed Batch 1 wording. Resident error
 focus uses a layout effect to close the observed DOM/passive-effect gap. See
 ACCOUNT_SECURITY_BATCH1_1.md for source/evidence and isolated test infrastructure.
+
+## 2026-12-20 - Account security Batch 1.2
+
+Explicit AccountAuthorization inactive classification and shared lifecycle guards
+separate pending initial activation from deactivation, role-change and historical
+review. Controlled operational reactivation composes the existing administrator
+advisory lock, current capability/session enforcement, shared MFA account/IP limits,
+fresh-code replay protection and atomic success auditing/credential issuance.
+System administrator lifecycle recovery remains separately reviewed.
+
+For production auth/administration exception reports, the configured credential
+filter suppresses all traceback locals and submitted forms, including copies in
+framework frames outside endpoint decorators. Stack locations are retained; error
+messages, custom logs and telemetry must remain credential-free independently.
+No deployment setting, HTTPS policy or dependency changes. See
+[ACCOUNT_SECURITY_BATCH1_2_FINAL.md](ACCOUNT_SECURITY_BATCH1_2_FINAL.md).
+
+## 2026-12-20 - BIMS-B01.2-CLOSE denial audit transactions
+
+Expected reactivation business denials now carry only a fixed category and an
+optional already-verified User. The API catches that signal only after the
+existing execute_service and nested mutation atomic blocks have rolled back,
+then persists one accounts.admin.reactivate_denied event in a separate atomic
+block. Success MFA/grants/password/lifecycle/revision/audits remain indivisible.
+The current configuration does not enable ATOMIC_REQUESTS; do not wrap this
+request in a new enclosing rollback boundary without reviewing audit durability.
+
+Metadata is limited to category and target_attribution. Categories are
+mfa_rejected, target_ineligible and target_unavailable. A missing/protected lookup
+anchors the required audit target fields to the verified issuer, labeled issuer;
+it never fabricates a target or saves the submitted target ID. Actor/correlation
+use the existing authenticated request and audit context. Denial-audit write
+failure rolls back its insert, logs a fixed credential-free operational message
+and returns private/no-store 503. Other infrastructure failures are not denials.
+No new audit model, retention policy, dependency, API payload or migration.

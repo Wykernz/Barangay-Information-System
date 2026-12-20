@@ -1104,3 +1104,39 @@ direct private handoff to the verified holder. Isolated Redis and synthetic real
 browser acceptance were separately authorized. Evidence, exact references, source
 checkpoint, remaining limits and final outcomes: ACCOUNT_SECURITY_BATCH1_1.md.
 No operational access, publishing or completion rescoring.
+
+## 2026-12-20 - Account security Batch 1.2 final acceptance
+
+IAM-002/003/005/006/007, NFR-SEC-001 and NFR-ACC-001: accumulated migration 0007
+classifies inactive managed accounts explicitly; shared lifecycle guards deny
+inconsistent authentication/recovery. Controlled reactivation requires verified
+administrator review and fresh unused operation MFA under existing shared budgets,
+removes exceptional grants, invalidates credentials/sessions, and atomically audits
+success with temporary mandatory-change issuance. Administrator role separation
+is retained. No operational migration or Batch 2 approval.
+
+Production credential-path exception reports now suppress all stack-local copies
+and form data, with synthetic text/HTML/default-filter and real HTTP audit-failure
+regressions. The existing real-browser harness adds controlled-reactivation and
+private-disclosure acceptance. Denial auditing remains an owner/lead policy decision;
+no new policy was introduced. Evidence and remaining limits:
+[ACCOUNT_SECURITY_BATCH1_2_FINAL.md](ACCOUNT_SECURITY_BATCH1_2_FINAL.md).
+Original offline/GIS completion stays 31/40 (77.5%), delta zero.
+
+## 2026-12-20 - BIMS-B01.2-CLOSE approved denied-attempt auditing
+
+IAM-006/007, IAM-002/003/005 and NFR-SEC-001: the approved closeout work order
+supersedes the earlier denial-audit gate. Meaningful authenticated/authorized
+reactivation business denials create one existing-infrastructure AuditEvent after
+mutation rollback. Fixed categories, verified actor/target attribution, issuer
+fallback without submitted identifiers, fail-closed audit outages, unchanged
+malformed/CSRF/unauthorized/rate behavior and success atomicity have focused tests.
+Standalone concurrency adds success/denial accounting without fixture redesign.
+Browser acceptance reads the actual persisted events and checks exact sanitized
+metadata, actor/correlation/target validity and absence of rate-denial events.
+
+Evidence, exact commands, current checkpoint inventory/message and remaining
+limits are in the closeout section of ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
+No schema migration or retention policy change; last-administrator consistency
+is explicitly deferred to Batch 3/operational preflight. Offline/GIS completion
+remains 31/40 (77.5%), delta zero. No staging/commit/push/merge/deploy is authorized.

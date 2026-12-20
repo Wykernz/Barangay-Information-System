@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -121,4 +122,95 @@ test("inactive accounts without pending eligibility cannot issue credentials", a
 test("a newly provisioned pending account can issue its initial credential", async () => {
   await disclose({ active: false, pending: true });
   expect(screen.getByText("Synthetic-Once-Only-2026!")).toBeTruthy();
+});
+
+async function beginDelayedDisclosure() {
+  await disclose({ issue: false });
+
+  let resolveResponse!: (value: {
+    data: {
+      temporary_password: string;
+      expires_in_seconds: number;
+    };
+  }) => void;
+
+  const response = new Promise<{
+    data: {
+      temporary_password: string;
+      expires_in_seconds: number;
+    };
+  }>((resolve) => {
+    resolveResponse = resolve;
+  });
+
+  vi.mocked(api.post).mockReturnValueOnce(response);
+
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Issue temporary password",
+    }),
+  );
+
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+
+  const signal = vi.mocked(api.post).mock.calls[0][2]?.signal;
+
+  return {
+    signal,
+    async finish() {
+      await act(async () => {
+        resolveResponse({
+          data: {
+            temporary_password: "Synthetic-Delayed-Credential!",
+            expires_in_seconds: 86400,
+          },
+        });
+        await response;
+      });
+    },
+  };
+}
+
+test("pending credential is discarded after leaving recovery", async () => {
+  const request = await beginDelayedDisclosure();
+
+  fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+
+  await request.finish();
+
+  expect(request.signal?.aborted).toBe(true);
+  expect(screen.queryByText("Synthetic-Delayed-Credential!")).toBeNull();
+});
+
+test("pending credential is discarded after leaving and returning", async () => {
+  const request = await beginDelayedDisclosure();
+
+  fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+  fireEvent.click(screen.getByRole("button", { name: "Account recovery" }));
+
+  await request.finish();
+
+  expect(request.signal?.aborted).toBe(true);
+  expect(screen.queryByText("Synthetic-Delayed-Credential!")).toBeNull();
+
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole("button", {
+          name: "Issue temporary password",
+        })
+        .matches(":disabled"),
+    ).toBe(false),
+  );
+});
+
+test("pending credential is discarded when signing out", async () => {
+  const request = await beginDelayedDisclosure();
+
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+  await request.finish();
+
+  expect(request.signal?.aborted).toBe(true);
+  expect(screen.queryByText("Synthetic-Delayed-Credential!")).toBeNull();
 });

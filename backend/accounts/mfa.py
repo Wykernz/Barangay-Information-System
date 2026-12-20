@@ -14,6 +14,7 @@ from audit.services import record_event
 
 from .admin_services import _lock_administration
 from .capabilities import Role
+from .lifecycle import authenticated_lifecycle_filters
 from .models import AccountAuthorization, AdministratorMFA
 
 TOTP_INTERVAL = 30
@@ -129,7 +130,7 @@ def verify_administrator_code(*, account_id, revision, code):
         AccountAuthorization.objects.select_for_update()
         .filter(
             account_id=account_id,
-            account__is_active=True,
+            **authenticated_lifecycle_filters(),
             role=Role.SYSTEM_ADMIN,
             revision=revision,
         )
@@ -190,7 +191,7 @@ def enroll_administrator(*, account_id, secret, code, expected_revision=None):
         AccountAuthorization.objects.select_for_update()
         .filter(
             account_id=account_id,
-            account__is_active=True,
+            **authenticated_lifecycle_filters(),
             role=Role.SYSTEM_ADMIN,
         )
         .first()

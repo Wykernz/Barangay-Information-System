@@ -64,6 +64,23 @@ class AccountAuthorization(models.Model):
     revision = models.PositiveBigIntegerField(default=1)
     initial_activation_pending = models.BooleanField(default=False)
 
+    inactive_reason = models.CharField(
+        max_length=32,
+        choices=[
+            ("deactivated", "Deactivated"),
+            ("role_changed", "Role changed"),
+            ("review_required", "Review required"),
+        ],
+        null=True,
+        blank=True,
+        default=None,
+    )
+    inactive_since = models.DateTimeField(
+        null=True,
+        blank=True,
+        default=None,
+    )
+
     class Meta:
         constraints = [
             models.CheckConstraint(
@@ -73,6 +90,38 @@ class AccountAuthorization(models.Model):
             models.CheckConstraint(
                 condition=models.Q(revision__gte=1),
                 name="account_auth_positive_revision",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(inactive_reason__isnull=True)
+                    | models.Q(
+                        inactive_reason__in=[
+                            "deactivated",
+                            "role_changed",
+                            "review_required",
+                        ]
+                    )
+                ),
+                name="account_auth_valid_inactive_reason",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(inactive_reason__isnull=True) & models.Q(inactive_since__isnull=True)
+                    | models.Q(inactive_reason="review_required")
+                    & models.Q(inactive_reason__isnull=False)
+                    & models.Q(inactive_since__isnull=True)
+                    | models.Q(inactive_reason__in=["deactivated", "role_changed"])
+                    & models.Q(inactive_reason__isnull=False)
+                    & models.Q(inactive_since__isnull=False)
+                ),
+                name="account_auth_inactive_timestamp",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(initial_activation_pending=False)
+                    | models.Q(inactive_reason__isnull=True)
+                ),
+                name="account_auth_pending_not_suspended",
             ),
         ]
 

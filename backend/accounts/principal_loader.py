@@ -2,6 +2,7 @@
 
 from .authorization import Grant, Principal, RecordScope
 from .capabilities import Capability, Decision, Role, policy_decision
+from .lifecycle import authenticated_access_allowed
 from .models import AccountAuthorization
 
 
@@ -27,7 +28,10 @@ def load_principal(user) -> Principal | None:
     except AccountAuthorization.DoesNotExist:
         return None
 
-    if not state.account.is_active or state.account.password_change_required:
+    if (
+        not authenticated_access_allowed(state.account, state)
+        or state.account.password_change_required
+    ):
         return None
 
     try:

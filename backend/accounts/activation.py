@@ -15,6 +15,10 @@ from .admin_services import (
     _target,
 )
 from .capabilities import Capability, Role
+from .lifecycle import (
+    has_inactive_classification,
+    require_ordinary_recovery_eligibility,
+)
 from .models import AccountAuthorization, User
 
 
@@ -53,8 +57,7 @@ def issue_activation(*, actor, account_id):
     _require_actor(actor, Capability.ACCOUNT_RECOVER)
 
     user, state = _target(actor, account_id)
-    if not user.is_active and not state.initial_activation_pending:
-        raise PermissionDenied("Inactive account requires reviewed activation.")
+    require_ordinary_recovery_eligibility(user, state)
 
     if state.role == Role.SYSTEM_ADMIN:
         raise PermissionDenied("Administrator recovery requires operator review.")
@@ -118,6 +121,7 @@ def complete_activation(*, account_id, token, password):
     if (
         state is None
         or not state.initial_activation_pending
+        or has_inactive_classification(state)
         or state.role == Role.SYSTEM_ADMIN
         or user.is_active
         or user.is_superuser

@@ -1,5 +1,6 @@
 """Temporary credential issuance and password changes using existing sessions."""
 
+import re
 import secrets
 from datetime import timedelta
 
@@ -17,8 +18,17 @@ from audit.services import record_event
 
 from .admin_services import _lock_administration, _require_actor, _target
 from .capabilities import Capability, Role
-from .mfa import MFAUnavailable, decrypt_secret
+from .lifecycle import (
+    authenticated_access_allowed,
+    require_ordinary_recovery_eligibility,
+)
+from .mfa import (
+    MFAUnavailable,
+    decrypt_secret,
+    verify_administrator_code,
+)
 from .models import AccountAuthorization, AdministratorMFA, User
+from .reactivation_audit import ReactivationDenied
 from .session_security import (
     SESSION_REVISION_KEY,
     administrator_mfa_is_valid,
@@ -57,8 +67,7 @@ def issue_temporary_password(*, request: HttpRequest, account_id: int) -> str:
     _lock_administration()
     _require_issuer(request)
     user, state = _target(request.user, account_id)
-    if not user.is_active and not state.initial_activation_pending:
-        raise PermissionDenied("Inactive account requires reviewed activation.")
+    require_ordinary_recovery_eligibility(user, state)
     if user.groups.exists() or user.user_permissions.exists():
         raise ValidationError("Legacy permissions require reviewed migration.")
     if state.role == Role.SYSTEM_ADMIN:
@@ -107,6 +116,164 @@ def issue_temporary_password(*, request: HttpRequest, account_id: int) -> str:
     return password
 
 
+@sensitive_variables("code", "reason")
+def validate_reactivation_input(*, reason, code, review_confirmed):
+    if not isinstance(reason, str):
+        raise ValidationError("Invalid reactivation justification.")
+
+    reason = reason.strip()
+
+    if not 10 <= len(reason) <= 500:
+        raise ValidationError("Invalid reactivation justification.")
+
+    try:
+        reason.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValidationError("Invalid reactivation justification.") from None
+
+    if any(ord(character) < 32 or ord(character) == 127 for character in reason):
+        raise ValidationError("Invalid reactivation justification.")
+
+    if not isinstance(code, str) or re.fullmatch(r"[0-9]{6}", code) is None:
+        raise ValidationError("Invalid authenticator code.")
+
+    if review_confirmed is not True:
+        raise ValidationError("Account eligibility review is required.")
+
+    return reason
+
+
+def account_reactivation_eligible(user, state) -> bool:
+    """Shared eligibility policy; mutations must still lock and authorize."""
+    if (
+        state is None
+        or user.is_active
+        or user.is_staff
+        or user.is_superuser
+        or state.initial_activation_pending
+        or state.role
+        not in {
+            Role.BARANGAY_ADMIN,
+            Role.BARANGAY_STAFF,
+            Role.HEALTH_WORKER,
+        }
+    ):
+        return False
+
+    valid_classification = (
+        state.inactive_reason in {"deactivated", "role_changed"}
+        and state.inactive_since is not None
+    ) or (state.inactive_reason == "review_required" and state.inactive_since is None)
+
+    return (
+        valid_classification
+        and not user.groups.exists()
+        and not user.user_permissions.exists()
+        and not AdministratorMFA.objects.filter(authorization=state).exists()
+    )
+
+
+@sensitive_variables()
+@transaction.atomic
+def reactivate_account(
+    *,
+    request: HttpRequest,
+    account_id: int,
+    reason: str,
+    code: str,
+    review_confirmed: bool,
+) -> str:
+    """Reactivate reviewed operational staff using fresh administrator MFA."""
+    _lock_administration()
+    _require_issuer(request)
+
+    reason = validate_reactivation_input(
+        reason=reason,
+        code=code,
+        review_confirmed=review_confirmed,
+    )
+
+    try:
+        user, state = _target(request.user, account_id)
+    except (ValidationError, PermissionDenied):
+        raise ReactivationDenied("target_unavailable") from None
+
+    if not account_reactivation_eligible(user, state):
+        raise ReactivationDenied("target_ineligible", target=user)
+
+    if not verify_administrator_code(
+        account_id=request.user.pk,
+        revision=request.session.get(SESSION_REVISION_KEY),
+        code=code,
+    ):
+        raise ReactivationDenied("mfa_rejected", target=user)
+
+    previous_reason = state.inactive_reason
+    previous_revision = state.revision
+
+    removed_grants, _ = state.capability_grants.all().delete()
+
+    password = secrets.token_urlsafe(32)
+    now = timezone.now()
+
+    user.set_password(password)
+    user.is_active = True
+    user.password_change_required = True
+    user.temporary_password_issued_at = now
+    user.temporary_password_expires_at = now + timedelta(
+        seconds=settings.TEMPORARY_PASSWORD_SECONDS,
+    )
+
+    user.save(
+        update_fields=[
+            "password",
+            "is_active",
+            "password_change_required",
+            "temporary_password_issued_at",
+            "temporary_password_expires_at",
+        ]
+    )
+
+    state.revision += 1
+    state.initial_activation_pending = False
+    state.inactive_reason = None
+    state.inactive_since = None
+
+    state.save(
+        update_fields=[
+            "revision",
+            "initial_activation_pending",
+            "inactive_reason",
+            "inactive_since",
+        ]
+    )
+
+    record_event(
+        action="accounts.admin.reactivate",
+        target=user,
+        actor=request.user,
+        metadata={
+            "reason": reason,
+            "outcome": "success",
+            "previous_inactive_reason": previous_reason,
+            "previous_revision": previous_revision,
+            "revision": state.revision,
+            "role": state.role,
+            "removed_grants": removed_grants,
+            "review_confirmed": True,
+        },
+    )
+
+    record_event(
+        action="accounts.temporary_password_issued",
+        target=user,
+        actor=request.user,
+        metadata={"purpose": "controlled_reactivation"},
+    )
+
+    return password
+
+
 @sensitive_variables("current_password", "new_password")
 @transaction.atomic
 def change_password(
@@ -123,6 +290,7 @@ def change_password(
     state = AccountAuthorization.objects.select_for_update().filter(account=user).first()
     if (
         not user.is_active
+        or (state is not None and not authenticated_access_allowed(user, state))
         or user.password != request.user.password
         or (state and request.session.get(SESSION_REVISION_KEY) != state.revision)
         or temporary_password_expired(user)

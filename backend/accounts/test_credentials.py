@@ -356,7 +356,7 @@ def test_additive_migration_preserves_existing_password_and_status():
             # Validate pending deferred FK checks before test-only schema DDL.
             cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
         executor = MigrationExecutor(connection)
-        executor.migrate([("accounts", "0006_initial_activation_pending")])
+        executor.migrate(executor.loader.graph.leaf_nodes())
     for pk, expected_active in [(active.pk, True), (inactive.pk, False)]:
         user = User.objects.get(pk=pk)
         assert user.password == hashed and user.is_active is expected_active
@@ -365,6 +365,11 @@ def test_additive_migration_preserves_existing_password_and_status():
         assert user.temporary_password_expires_at is None
         assert user.password_changed_at is None
         assert user.authorization_state.initial_activation_pending is False
+        state = user.authorization_state
+        assert state.inactive_reason == (None if expected_active else "review_required")
+        assert state.inactive_since is None
+        assert state.revision == 1
+        assert state.role == Role.BARANGAY_STAFF
 
 
 def test_initial_provisioning_has_explicit_activation_eligibility(issuer):
@@ -430,3 +435,419 @@ def test_pending_marker_cannot_be_supplied_by_api(issuer):
         },
     )
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "requested_role",
+    [
+        Role.BARANGAY_ADMIN,
+        Role.BARANGAY_STAFF,
+        Role.HEALTH_WORKER,
+    ],
+)
+@pytest.mark.parametrize("active", [True, False])
+def test_http_system_administrator_demotion_denied(issuer, requested_role, active):
+    from uuid import UUID
+
+    client, _ = issuer
+
+    user = User.objects.create_user(
+        username="synthetic-protected-admin",
+        password=NEW,
+        is_active=active,
+    )
+    state = AccountAuthorization.objects.create(
+        account=user,
+        role=Role.SYSTEM_ADMIN,
+    )
+
+    original_revision = state.revision
+    original_password = user.password
+
+    events = AuditEvent.objects.filter(
+        action="accounts.admin.role_change",
+        target_type=user._meta.label_lower,
+        target_id=UUID(int=user.pk),
+    )
+    original_count = events.count()
+
+    response = post(
+        client,
+        f"/api/v1/administration/accounts/{user.pk}/role/",
+        {"role": requested_role.value},
+    )
+
+    assert response.status_code == 403
+
+    user.refresh_from_db()
+    state.refresh_from_db()
+
+    assert state.role == Role.SYSTEM_ADMIN
+    assert state.revision == original_revision
+    assert user.is_active == active
+    assert user.password == original_password
+    assert not state.initial_activation_pending
+    assert events.count() == original_count
+
+
+def test_http_operational_role_change_preserves_security(issuer, target):
+    from uuid import UUID
+
+    client, actor_state = issuer
+    state = target.authorization_state
+    original_revision = state.revision
+    original_password = target.password
+
+    response = post(
+        client,
+        f"/api/v1/administration/accounts/{target.pk}/role/",
+        {"role": Role.HEALTH_WORKER.value},
+    )
+
+    assert response.status_code == 200
+
+    target.refresh_from_db()
+    state.refresh_from_db()
+
+    assert state.role == Role.HEALTH_WORKER
+    assert state.revision == original_revision + 1
+    assert not target.is_active
+    assert not state.initial_activation_pending
+    assert target.password == original_password
+
+    event = AuditEvent.objects.get(
+        action="accounts.admin.role_change",
+        target_type=target._meta.label_lower,
+        target_id=UUID(int=target.pk),
+    )
+
+    assert event.actor_id == actor_state.account_id
+    assert event.metadata == {
+        "previous_role": Role.BARANGAY_STAFF.value,
+        "role": Role.HEALTH_WORKER.value,
+    }
+
+    assert issue(client, target).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["deactivated", "role_changed", "review_required"],
+)
+def test_http_recovery_denies_inconsistent_active_account(issuer, target, reason):
+    from django.utils import timezone
+
+    client, _ = issuer
+    state = target.authorization_state
+
+    state.inactive_reason = reason
+    state.inactive_since = None if reason == "review_required" else timezone.now()
+    state.save(update_fields=["inactive_reason", "inactive_since"])
+
+    original_password = target.password
+    original_revision = state.revision
+    original_timestamp = state.inactive_since
+
+    original_audit_count = AuditEvent.objects.filter(
+        action="accounts.temporary_password_issued"
+    ).count()
+
+    assert target.is_active
+
+    response = issue(client, target)
+
+    assert response.status_code == 403
+    assert "temporary_password" not in response.json()
+
+    target.refresh_from_db()
+    state.refresh_from_db()
+
+    assert target.is_active
+    assert target.password == original_password
+    assert not target.password_change_required
+    assert target.temporary_password_issued_at is None
+    assert target.temporary_password_expires_at is None
+
+    assert state.revision == original_revision
+    assert state.inactive_reason == reason
+    assert state.inactive_since == original_timestamp
+    assert not state.initial_activation_pending
+
+    assert (
+        AuditEvent.objects.filter(action="accounts.temporary_password_issued").count()
+        == original_audit_count
+    )
+
+
+@pytest.mark.parametrize(
+    "reason,pending",
+    [
+        ("deactivated", False),
+        ("role_changed", False),
+        ("review_required", False),
+        (None, True),
+    ],
+)
+@pytest.mark.parametrize(
+    "operation",
+    ["new_login", "existing_session"],
+)
+def test_http_authentication_denies_inconsistent_lifecycle(target, reason, pending, operation):
+    client = login_account(target)
+
+    assert client.get("/api/v1/session/").status_code == 200
+
+    state = target.authorization_state
+    original_revision = state.revision
+    original_password = target.password
+
+    state.inactive_reason = reason
+    state.inactive_since = timezone.now() if reason in ("deactivated", "role_changed") else None
+    state.initial_activation_pending = pending
+
+    state.save(
+        update_fields=[
+            "inactive_reason",
+            "inactive_since",
+            "initial_activation_pending",
+        ]
+    )
+
+    if operation == "new_login":
+        rejected_client, response = login_temporary(
+            target,
+            "Synthetic-HTTP-password-2026!",
+        )
+
+        assert response.status_code == 401
+        assert "_auth_user_id" not in rejected_client.session
+    else:
+        response = client.get("/api/v1/session/")
+
+        assert response.status_code == 401
+        assert "no-store" in response["Cache-Control"]
+        assert "_auth_user_id" not in client.session
+        assert client.get("/api/v1/session/").status_code == 403
+
+    target.refresh_from_db()
+    state.refresh_from_db()
+
+    assert target.password == original_password
+    assert target.is_active
+    assert state.revision == original_revision
+    assert state.inactive_reason == reason
+    assert state.initial_activation_pending is pending
+
+
+@pytest.mark.parametrize(
+    "reason,pending",
+    [
+        ("deactivated", False),
+        ("role_changed", False),
+        ("review_required", False),
+        (None, True),
+    ],
+)
+@pytest.mark.parametrize(
+    "operation",
+    ["enrollment", "verification"],
+)
+def test_mfa_service_denies_inconsistent_lifecycle(monkeypatch, reason, pending, operation):
+    from accounts.mfa import verify_administrator_code
+
+    fixed_time = 1800000000
+
+    monkeypatch.setattr(
+        "accounts.mfa.time",
+        lambda: fixed_time,
+    )
+
+    user = User.objects.create_user(
+        username="synthetic-mfa-lifecycle-admin",
+        password="Synthetic-HTTP-password-2026!",
+    )
+
+    state = AccountAuthorization.objects.create(
+        account=user,
+        role=Role.SYSTEM_ADMIN,
+    )
+
+    secret = generate_secret()
+    totp = pyotp.TOTP(secret)
+
+    if operation == "verification":
+        assert enroll_administrator(
+            account_id=user.pk,
+            secret=secret,
+            code=totp.at(fixed_time - 30),
+        )
+
+    state.refresh_from_db()
+
+    state.inactive_reason = reason
+    state.inactive_since = timezone.now() if reason in ("deactivated", "role_changed") else None
+    state.initial_activation_pending = pending
+
+    state.save(
+        update_fields=[
+            "inactive_reason",
+            "inactive_since",
+            "initial_activation_pending",
+        ]
+    )
+
+    original_revision = state.revision
+
+    original_audit_count = AuditEvent.objects.filter(
+        action__in=[
+            "accounts.admin.mfa_enrolled",
+            "accounts.admin.mfa_verified",
+        ]
+    ).count()
+
+    if operation == "enrollment":
+        assert not enroll_administrator(
+            account_id=user.pk,
+            secret=secret,
+            code=totp.at(fixed_time),
+        )
+
+        assert not AdministratorMFA.objects.filter(authorization=state).exists()
+    else:
+        credential = AdministratorMFA.objects.get(authorization=state)
+
+        original_step = credential.last_accepted_step
+
+        assert not verify_administrator_code(
+            account_id=user.pk,
+            revision=state.revision,
+            code=totp.at(fixed_time),
+        )
+
+        credential.refresh_from_db()
+
+        assert credential.last_accepted_step == original_step
+
+    state.refresh_from_db()
+
+    assert state.revision == original_revision
+
+    assert (
+        AuditEvent.objects.filter(
+            action__in=[
+                "accounts.admin.mfa_enrolled",
+                "accounts.admin.mfa_verified",
+            ]
+        ).count()
+        == original_audit_count
+    )
+
+
+@pytest.mark.parametrize(
+    "reason,pending",
+    [
+        ("deactivated", False),
+        ("role_changed", False),
+        ("review_required", False),
+        (None, True),
+    ],
+)
+def test_direct_password_change_denies_inconsistent_lifecycle(issuer, target, reason, pending):
+    password = issue(issuer[0], target).json()["temporary_password"]
+    client, response = login_temporary(target, password)
+    assert response.status_code == 200
+
+    target.refresh_from_db()
+
+    request = RequestFactory().post(CHANGE)
+    request.user = target
+    request.session = client.session
+
+    state = target.authorization_state
+    state.refresh_from_db()
+
+    original_password = target.password
+    original_revision = state.revision
+    original_issued = target.temporary_password_issued_at
+    original_expiry = target.temporary_password_expires_at
+    original_changed = target.password_changed_at
+
+    state.inactive_reason = reason
+    state.inactive_since = timezone.now() if reason in ("deactivated", "role_changed") else None
+    state.initial_activation_pending = pending
+
+    state.save(
+        update_fields=[
+            "inactive_reason",
+            "inactive_since",
+            "initial_activation_pending",
+        ]
+    )
+
+    original_audit_count = AuditEvent.objects.count()
+
+    with pytest.raises(PermissionDenied):
+        change_password(
+            request=request,
+            current_password=password,
+            new_password=NEW,
+        )
+
+    target.refresh_from_db()
+    state.refresh_from_db()
+
+    assert target.password == original_password
+    assert target.password_change_required
+    assert target.is_active
+    assert target.temporary_password_issued_at == original_issued
+    assert target.temporary_password_expires_at == original_expiry
+    assert target.password_changed_at == original_changed
+    assert state.revision == original_revision
+    assert state.inactive_reason == reason
+    assert state.initial_activation_pending is pending
+    assert AuditEvent.objects.count() == original_audit_count
+
+
+def test_legacy_login_remains_compatible():
+    from accounts.session_security import SESSION_REVISION_KEY
+
+    user = User.objects.create_user(
+        username="synthetic-legacy-compatibility",
+        password="Synthetic-HTTP-password-2026!",
+    )
+
+    assert not AccountAuthorization.objects.filter(account=user).exists()
+
+    client = login_account(user)
+
+    response = client.get("/api/v1/session/")
+
+    assert response.status_code == 200
+    assert response.json()["role"] is None
+    assert response.json()["authorization_revision"] is None
+    assert SESSION_REVISION_KEY not in client.session
+
+    assert not AccountAuthorization.objects.filter(account=user).exists()
+
+
+def test_http_recovery_denies_active_pending_account(issuer, target):
+    state = target.authorization_state
+    state.initial_activation_pending = True
+    state.save(update_fields=["initial_activation_pending"])
+
+    original_password = target.password
+    original_revision = state.revision
+
+    response = issue(issuer[0], target)
+
+    assert response.status_code == 403
+    assert "temporary_password" not in response.json()
+
+    target.refresh_from_db()
+    state.refresh_from_db()
+
+    assert target.is_active
+    assert target.password == original_password
+    assert not target.password_change_required
+    assert state.revision == original_revision
+    assert state.initial_activation_pending

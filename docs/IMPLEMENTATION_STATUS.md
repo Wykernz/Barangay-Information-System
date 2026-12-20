@@ -1896,3 +1896,76 @@ trusted ingress, human UAT and production recovery remain open. Final Git: 30
 modified tracked plus 15 untracked source/test/runner/docs files, nothing staged.
 Detailed source map, exact commands/durations, scope deviations, browser matrix,
 manual reproduction and next-batch recommendation: ACCOUNT_SECURITY_BATCH1_1.md.
+
+## BIMS-B01.2-FINAL security acceptance - 2026-12-20
+
+Canonical source: bims-https/approved-sync-20261214, branch
+feature/account-security-finalization, base 8f5c194. All 13 initially modified and
+8 initially untracked implementation files were preserved; no Git publication or
+operational migration was authorized. No Batch 2 work began.
+
+Review confirms controlled operational reactivation with explicit review, fresh
+unused administrator MFA, shared account/IP budgets, exceptional-grant removal,
+atomic success auditing and temporary mandatory-change credentials. A proven
+production exception-report local-variable leak was corrected with a scoped
+credential-path filter and 53 synthetic report/HTTP regressions. Retained the
+private concurrency fixture after the supported-fixture experiment failed safely
+at strict database identity; its upgrade maintenance risk remains documented.
+
+Final full backend acceptance: 1348 passed and 326 subtests passed in 240.15s
+(251.481s wrapper); earlier complete repetition passed in 283.98s.
+Frontend typecheck plus 556 tests/78 files passed (Vitest 240.30s, combined 274.76s).
+Schema/OpenAPI passed both with administration disabled and explicitly enabled;
+the generated schema contains the reactivation POST endpoint. Ruff lint/format,
+targeted Prettier and syntax checks passed. Final production build passed in
+20.20s. Integrated browser acceptance passed in 257.097s, including actual hidden-tab
+and disconnection cleanup, real expiry waits, old credential/session denial,
+mandatory change, MFA replay/rate limits, leakage checks and logout. Source/build
+fingerprints and snapshot identity match. All 15 owned PostgreSQL/Redis runs and
+owned acceptance/probe browsers are stopped. Full evidence and preserved failures:
+[ACCOUNT_SECURITY_BATCH1_2_FINAL.md](ACCOUNT_SECURITY_BATCH1_2_FINAL.md).
+
+Batch 1.2 is ready for independent technical review and an owner-authorized Git
+checkpoint; nothing is staged or committed. No publication or rollout is approved.
+
+Original offline/GIS upgrade completion remains **31/40 (77.5%)**, previous 77.5%,
+delta **0 percentage points**. Security acceptance does not establish production,
+physical-device, trusted-ingress or full operational workflow acceptance. Denied
+reactivation auditing is unchanged and remains an explicit lead/owner decision.
+
+## BIMS-B01.2-CLOSE approved auditing - 2026-12-20
+
+This supersedes the earlier pending denied-audit policy: owner and lead explicitly
+approved sanitized reactivation denial auditing. Expected authorized business
+denials now produce one fixed-schema accounts.admin.reactivate_denied event after
+mutation rollback, with verified actor/target attribution and issuer anchoring for
+unavailable targets. Failed denial persistence rolls back its insert, reports a
+sanitized operational error and returns private 503. Success atomicity, shared
+budgets, credential policy, migration 0007 and accepted reporter/fixture remain.
+Last-administrator consistency is deferred to Batch 3/operational preflight.
+
+Fresh checks: focused 135 passed (60.07s); standalone concurrency 6 passed (11.25s);
+complete backend 1374 passed plus 326 subtests (197.29s). Both ordinary and
+administration-enabled migration/OpenAPI checks passed with inherited W004/W008.
+Ruff lint/format, driver Prettier and syntax checks passed. Frontend inputs/dist
+match the accepted checkpoint; earlier typecheck/556-test/build evidence is reused,
+not rerun. Fresh integrated browser acceptance passed all stages in 438.068s
+including persisted sanitized denial accounting and no rate-denial events.
+Its first attempt passed denial accounting then timed out at the password-change
+completion probe; that failure is preserved, and the final probe requires actual
+POST/UI/session evidence. All 214 final backend files and five runner files match
+the tested snapshots. Final provenance/cleanup/Git results are recorded in the
+closeout section of ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
+
+Post-run source/build/runner fingerprints match; all seven owned closeout
+PostgreSQL/Redis snapshots are stopped/clean, and zero owned acceptance-browser
+processes remain. The accepted private fixture AST is unchanged. Batch 1.2 is
+technically ready for an owner-authorized commit/push checkpoint, with the exact
+34-file inventory/message prepared. Publishing requires a separate approved
+destination and remote-state check; none is performed by this closeout.
+
+Prepared a complete 34-file proposed checkpoint inventory and conventional commit
+message. Nothing is staged, committed, pushed, merged or deployed. Batch 2 has not
+begun. Completion remains original offline/GIS **31/40 (77.5%)**, previous 77.5%,
+delta **0 percentage points**; this is scoped security evidence, not production,
+physical-device, trusted-HTTPS or full offline/operational acceptance.

@@ -72,6 +72,7 @@ DATABASES = {
     }
 }
 AUTH_USER_MODEL = "accounts.User"
+DEFAULT_EXCEPTION_REPORTER_FILTER = "accounts.exception_filter.CredentialExceptionReporterFilter"
 _temporary_lifetime = os.environ.get("BIMS_TEMPORARY_PASSWORD_SECONDS", "86400")
 if (
     not _temporary_lifetime.isascii()

@@ -149,8 +149,15 @@ try {
   });
   let sequence = 0;
   const pending = new Map();
+  const responses = [];
   socket.addEventListener("message", ({ data }) => {
     const result = JSON.parse(data);
+    if (result.method === "Network.responseReceived") {
+      responses.push({
+        sessionId: result.sessionId,
+        ...result.params.response,
+      });
+    }
     if (!result.id) return;
     const handler = pending.get(result.id);
     if (!handler) return;
@@ -163,7 +170,7 @@ try {
     return new Promise((resolveCommand, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new Error("browser command timeout"));
+        reject(new Error(`browser command timeout (${method})`));
       }, 15000);
       pending.set(id, {
         resolve: (value) => {
@@ -240,7 +247,16 @@ try {
         `(() => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}); if (!button || button.disabled) return false; button.click(); return true; })()`,
       );
     await visit();
-    return { sessionId, evaluate, visit, fetchAPI, fill, click };
+    return {
+      sessionId,
+      targetId: target.targetId,
+      browserContextId: context.browserContextId,
+      evaluate,
+      visit,
+      fetchAPI,
+      fill,
+      click,
+    };
   }
   const { accounts } = await control("bootstrap");
   for (const account of Object.values(accounts))
@@ -250,6 +266,7 @@ try {
   const peer = await tab();
   const admin = await tab();
   async function loginUI(page, account, password) {
+    await command("Page.bringToFront", {}, page.sessionId);
     await page.visit();
     await eventually(
       () => page.evaluate("!!document.querySelector('#username')"),
@@ -303,6 +320,331 @@ try {
   );
   await issuer.click("Account recovery");
   await issuer.evaluate(`window.confirm=()=>true`);
+  stage = "controlled-reactivation";
+  const returning = accounts.reactivation;
+  const returningPage = await tab();
+  assert.ok(
+    (
+      await returningPage.fetchAPI("auth/login/", {
+        username: returning.username,
+        password: returning.password,
+      })
+    ).status === 200,
+    "old returning-account session established",
+  );
+  await control("deactivate_reactivation");
+  await command("Page.bringToFront", {}, issuer.sessionId);
+  await issuer.visit();
+  await eventually(
+    () => issuer.evaluate("!!document.querySelector('.bims-admin')"),
+    "issuer workspace after reload",
+  );
+  await issuer.evaluate("window.confirm=()=>true");
+  assert.ok(
+    await issuer.click("Account recovery"),
+    "open reactivation directory",
+  );
+  const rowAction = (account, click = false) =>
+    issuer.evaluate(`(() => {
+    const row=[...document.querySelectorAll('tbody tr')].find(r=>r.querySelector('small')?.textContent.trim()===${JSON.stringify(account.username)});
+    const button=row?.querySelector('button');
+    if(!button)return null;const result={text:button.textContent.trim(),disabled:button.disabled};
+    if(${click}&&!button.disabled)button.click();return result;
+  })()`);
+  await eventually(
+    async () => (await rowAction(returning))?.text === "Reactivate account",
+    "eligible reactivation action",
+  );
+  assert.ok(
+    (await rowAction(accounts.ineligible)).text !== "Reactivate account",
+    "active account has no reactivation action",
+  );
+  const reviewReason =
+    "Synthetic identity and eligibility reviewed for return to duty.";
+  const operationCodes = await control("code", {
+    name: "issuer",
+    advance: true,
+  });
+  const operationCode = remember(operationCodes.code);
+  const reactivatePayload = {
+    reason: reviewReason,
+    code: operationCode,
+    review_confirmed: true,
+  };
+  const reactivatePath = (account) =>
+    `administration/accounts/${account.id}/reactivate/`;
+  async function assertDenialAudit(count, ineligible, mfa) {
+    const audit = await control("denial_audit");
+    assert.ok(
+      audit.count === count &&
+        audit.sanitized &&
+        audit.categories.target_ineligible === ineligible &&
+        audit.categories.mfa_rejected === mfa &&
+        audit.categories.target_unavailable === 0,
+      "durable sanitized denial accounting",
+    );
+  }
+  await assertDenialAudit(0, 0, 0);
+  async function reactivateAPI(account, payload) {
+    const beforeAudit = (await control("denial_audit")).count;
+    let result = await issuer.fetchAPI(reactivatePath(account), payload);
+    if (result.status === 429) {
+      assert.ok(
+        (await control("denial_audit")).count === beforeAudit,
+        "rate denial has no durable audit event",
+      );
+      const seconds = Number(result.retryAfter);
+      assert.ok(
+        Number.isInteger(seconds) &&
+          seconds > 0 &&
+          seconds <= 60 &&
+          result.cache.includes("no-store"),
+        "real MFA admission interval",
+      );
+      console.log(
+        "PASS shared MFA rate limit preserved; reactivation probe honors Retry-After",
+      );
+      await pause((seconds + 1) * 1000);
+      result = await issuer.fetchAPI(reactivatePath(account), payload);
+    }
+    return result;
+  }
+  assert.ok(
+    (await reactivateAPI(accounts.ineligible, reactivatePayload)).status ===
+      403,
+    "ineligible API denied",
+  );
+  await assertDenialAudit(1, 1, 0);
+  for (const overrides of [
+    { reason: "" },
+    { review_confirmed: false },
+    { code: "" },
+  ]) {
+    assert.ok(
+      (await reactivateAPI(returning, { ...reactivatePayload, ...overrides }))
+        .status === 400,
+      "required reactivation input denied",
+    );
+  }
+  await assertDenialAudit(1, 1, 0);
+  const invalidCode = operationCodes.invalid_code;
+  assert.ok(
+    (
+      await reactivateAPI(returning, {
+        ...reactivatePayload,
+        code: invalidCode,
+      })
+    ).status === 403,
+    "invalid operation MFA denied",
+  );
+  await assertDenialAudit(2, 1, 1);
+  await rowAction(returning, true);
+  stage = "reactivation-review-form";
+  assert.ok(
+    !(await issuer.click("Confirm reactivation")),
+    "incomplete review disabled",
+  );
+  await issuer.evaluate(
+    `(() => { const field=document.querySelector('.bims-reactivation textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(reviewReason)});field.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.bims-reactivation input[type=checkbox]').click();})()`,
+  );
+  await issuer.fill(
+    ".bims-reactivation input[inputmode=numeric]",
+    operationCode,
+  );
+  const responseCount = responses.length;
+  assert.ok(
+    await issuer.click("Confirm reactivation"),
+    "reviewed reactivation submitted",
+  );
+  const reactivationResponse = await eventually(
+    () =>
+      responses
+        .slice(responseCount)
+        .find(
+          (result) =>
+            result.sessionId === issuer.sessionId &&
+            result.url.endsWith("/reactivate/"),
+        ),
+    "reactivation HTTP response",
+  );
+  assert.ok(
+    reactivationResponse.status === 200,
+    `reactivation HTTP success (status ${reactivationResponse.status})`,
+  );
+  assert.ok(
+    Object.entries(reactivationResponse.headers).some(
+      ([key, value]) =>
+        key.toLowerCase() === "cache-control" && value.includes("no-store"),
+    ),
+    "private reactivation response",
+  );
+  const reactivatedPassword = remember(
+    await eventually(
+      () =>
+        issuer.evaluate(
+          "document.querySelector('.bims-admin-panel code')?.textContent",
+        ),
+      "reactivation private credential",
+    ),
+  );
+  stage = "reactivation-replay-and-old-session";
+  await assertDenialAudit(2, 1, 1);
+  assert.ok(
+    (await reactivateAPI(accounts.reactivation_peer, reactivatePayload))
+      .status === 403,
+    "operation MFA replay denied on second eligible target",
+  );
+  await assertDenialAudit(3, 1, 2);
+  assert.ok(
+    [401, 403].includes((await returningPage.fetchAPI("session/")).status),
+    "old session rejected after reactivation",
+  );
+  assert.ok(
+    (
+      await returningPage.fetchAPI("auth/login/", {
+        username: returning.username,
+        password: returning.password,
+      })
+    ).status === 401,
+    "old password rejected",
+  );
+  await issuer.click("Dismiss credential");
+  const noDisclosure = () =>
+    issuer.evaluate("!document.querySelector('.bims-admin-panel code')");
+  assert.ok(await noDisclosure(), "reactivation credential dismissed");
+  stage = "reactivation-mandatory-password-change";
+  await loginUI(returningPage, returning, reactivatedPassword);
+  await eventually(
+    () =>
+      returningPage.evaluate("!!document.querySelector('#current-password')"),
+    "reactivated mandatory change",
+  );
+  for (const endpoint of [
+    "residents/",
+    "overview/",
+    "readiness/",
+    "administration/overview/",
+  ]) {
+    assert.ok(
+      (await returningPage.fetchAPI(endpoint)).status === 403,
+      "reactivated operational gate",
+    );
+  }
+  const changeResponseCount = responses.length;
+  await changeUI(returningPage, reactivatedPassword, permanent());
+  const returningChangeResponse = await eventually(
+    () =>
+      responses
+        .slice(changeResponseCount)
+        .find(
+          (result) =>
+            result.sessionId === returningPage.sessionId &&
+            result.url.endsWith("/auth/password-change/"),
+        ),
+    "reactivated password-change HTTP response",
+  );
+  assert.ok(
+    returningChangeResponse.status === 200,
+    `reactivated password-change HTTP success (status ${returningChangeResponse.status})`,
+  );
+  await eventually(
+    () =>
+      returningPage.evaluate(
+        "document.body.textContent.includes('Workspace access pending')",
+      ),
+    "reactivated password-change UI completion",
+  );
+  const returningSession = await returningPage.fetchAPI("session/");
+  assert.ok(
+    returningSession.status === 200 &&
+      returningSession.data.password_change_required === false,
+    "reactivated password-change session completion",
+  );
+  await command("Page.bringToFront", {}, issuer.sessionId);
+  async function discloseAgain() {
+    await issuer.click("Account recovery");
+    await eventually(async () => {
+      const action = await rowAction(returning);
+      return action?.text === "Issue temporary password" && !action.disabled;
+    }, "active recovery action");
+    await rowAction(returning, true);
+    remember(
+      await eventually(
+        () =>
+          issuer.evaluate(
+            "document.querySelector('.bims-admin-panel code')?.textContent",
+          ),
+        "private credential redisclosure",
+      ),
+    );
+  }
+  await discloseAgain();
+  stage = "reactivation-disclosure-navigation";
+  await issuer.click("Overview");
+  assert.ok(await noDisclosure(), "navigation clears credential");
+  await discloseAgain();
+  stage = "reactivation-disclosure-background";
+  // Separate incognito contexts have separate windows; activating one does not
+  // hide the other's document. A second tab in the issuer's context does.
+  const foregroundTab = await command("Target.createTarget", {
+    url: "about:blank",
+    browserContextId: issuer.browserContextId,
+    newWindow: false,
+    background: false,
+  });
+  await command("Target.activateTarget", { targetId: foregroundTab.targetId });
+  await eventually(
+    () => issuer.evaluate("document.hidden"),
+    "actual browser background transition",
+  );
+  assert.ok(await noDisclosure(), "background clears credential");
+  await command("Page.bringToFront", {}, issuer.sessionId);
+  await eventually(
+    () => issuer.evaluate("!document.hidden"),
+    "issuer foreground restored",
+  );
+  await command("Target.closeTarget", { targetId: foregroundTab.targetId });
+  await discloseAgain();
+  stage = "reactivation-disclosure-disconnect";
+  await command(
+    "Network.emulateNetworkConditions",
+    { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 },
+    issuer.sessionId,
+  );
+  await eventually(noDisclosure, "disconnect clears credential");
+  await command(
+    "Network.emulateNetworkConditions",
+    {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    },
+    issuer.sessionId,
+  );
+  await eventually(
+    () => issuer.evaluate("!!document.querySelector('.bims-admin')"),
+    "issuer reconnect",
+  );
+  await discloseAgain();
+  stage = "reactivation-disclosure-timeout-and-query-cache";
+  await pause(61000);
+  assert.ok(await noDisclosure(), "reactivation recovery disclosure timeout");
+  // Inspect the actual QueryClient without serializing secrets into evidence.
+  const queryEvidence = await issuer.evaluate(
+    `(() => {const root=document.getElementById('root');const key=Object.keys(root).find(k=>k.startsWith('__reactContainer$'));const fiber=root[key];const stack=[fiber.stateNode?.current||fiber];while(stack.length){const node=stack.pop();if(node.memoizedProps?.client?.getQueryCache)return JSON.stringify(node.memoizedProps.client.getQueryCache().getAll().map(q=>q.state.data));if(node.child)stack.push(node.child);if(node.sibling)stack.push(node.sibling);}return null;})()`,
+  );
+  assert.ok(
+    typeof queryEvidence === "string" &&
+      [...sensitive].every((value) => !queryEvidence.includes(value)),
+    "query cache has no credentials",
+  );
+  console.log(
+    "PASS controlled reactivation eligibility, review, fresh/replayed MFA, private disclosure lifecycle, old credential/session rejection and mandatory change",
+  );
+
+  stage = "authorized-issuance-and-disclosure";
+
   await eventually(
     () =>
       issuer.evaluate(
@@ -642,7 +984,7 @@ try {
   );
 
   stage = "leakage-and-logout";
-  for (const page of [issuer, staff, peer, admin]) {
+  for (const page of [issuer, staff, peer, admin, returningPage]) {
     const storage = await page.evaluate(
       `(async()=>{const data={url:location.href,local:{...localStorage},session:{...sessionStorage},caches:[],indexed:[]};for(const name of await caches.keys()){const cache=await caches.open(name);for(const req of await cache.keys()){const r=await cache.match(req);const type=r.headers.get('content-type')||'';data.caches.push({url:req.url,body:type.includes('json')||type.includes('text')||type.includes('javascript')?await r.text():''});}}for(const info of await indexedDB.databases()){await new Promise((done,reject)=>{const request=indexedDB.open(info.name);request.onerror=reject;request.onsuccess=()=>{const db=request.result;const stores=[...db.objectStoreNames];if(!stores.length){db.close();done();return;}const tx=db.transaction(stores);for(const name of stores){const read=tx.objectStore(name).getAll();read.onsuccess=()=>data.indexed.push(read.result);}tx.oncomplete=()=>{db.close();done();};};});}return JSON.stringify(data)})()`,
     );

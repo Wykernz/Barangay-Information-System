@@ -13,6 +13,8 @@ from common.rate_limits import Budget, LimiterUnavailable, consume, rejection
 
 from .admin_services import _lock_administration
 from .credentials import temporary_password_expired
+from .lifecycle import authenticated_access_allowed
+from .models import AccountAuthorization
 from .session_security import bind_authorization_session
 
 
@@ -65,6 +67,16 @@ def sign_in(request):
         )
 
         if user is None or temporary_password_expired(user):
+            return JsonResponse(
+                {"detail": "Invalid credentials."},
+                status=401,
+            )
+
+        state = AccountAuthorization.objects.filter(
+            account_id=user.pk,
+        ).first()
+
+        if state is not None and not authenticated_access_allowed(user, state):
             return JsonResponse(
                 {"detail": "Invalid credentials."},
                 status=401,

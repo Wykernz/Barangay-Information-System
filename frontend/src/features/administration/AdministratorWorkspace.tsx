@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import "./administration.css";
@@ -15,6 +21,8 @@ type Account = {
   managed: boolean;
   protected: boolean;
   initial_activation_pending?: boolean;
+  inactive_reason?: "deactivated" | "role_changed" | "review_required" | null;
+  reactivation_eligible?: boolean;
 };
 
 type Directory = {
@@ -82,26 +90,50 @@ export default function AdministratorWorkspace({
     expires: number;
   } | null>(null);
   const pending = useRef<AbortController | null>(null);
+  const [reactivating, setReactivating] = useState<Account | null>(null);
+  const [reason, setReason] = useState("");
+  const [code, setCode] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+
+  function resetReactivation() {
+    setReactivating(null);
+    setReason("");
+    setCode("");
+    setReviewed(false);
+  }
 
   useEffect(() => {
     return () => pending.current?.abort();
   }, []);
 
+  const clearCredentialContext = useCallback(() => {
+    pending.current?.abort();
+    setCredential(null);
+    setReactivating(null);
+    setReason("");
+    setCode("");
+    setReviewed(false);
+  }, []);
+
+  function navigateSection(nextSection: Section) {
+    clearCredentialContext();
+    setSection(nextSection);
+    setCreating(false);
+    setMessage("");
+    setError("");
+  }
+
   useEffect(() => {
-    const clear = () => {
-      pending.current?.abort();
-      setCredential(null);
-    };
     const hidden = () => {
-      if (document.hidden) clear();
+      if (document.hidden) clearCredentialContext();
     };
-    window.addEventListener("offline", clear);
+    window.addEventListener("offline", clearCredentialContext);
     document.addEventListener("visibilitychange", hidden);
     return () => {
-      window.removeEventListener("offline", clear);
+      window.removeEventListener("offline", clearCredentialContext);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, []);
+  }, [clearCredentialContext]);
 
   useEffect(() => {
     if (!credential) return;
@@ -148,11 +180,12 @@ export default function AdministratorWorkspace({
 
   async function mutate(
     endpoint: string,
-    payload: Record<string, string>,
+    payload: Record<string, string | boolean>,
     success: string,
     disclose = false,
   ) {
-    if (busy || pending.current) return false;
+    if (busy || pending.current || !navigator.onLine || document.hidden)
+      return false;
 
     const controller = new AbortController();
     pending.current = controller;
@@ -179,7 +212,10 @@ export default function AdministratorWorkspace({
       if (disclose) {
         if (
           typeof result.data?.temporary_password !== "string" ||
-          typeof result.data?.expires_in_seconds !== "number"
+          !result.data.temporary_password ||
+          typeof result.data?.expires_in_seconds !== "number" ||
+          !Number.isSafeInteger(result.data.expires_in_seconds) ||
+          result.data.expires_in_seconds <= 0
         )
           throw new Error("Invalid credential response.");
         setCredential({
@@ -197,9 +233,55 @@ export default function AdministratorWorkspace({
       );
       return false;
     } finally {
-      pending.current = null;
-      setBusy(false);
+      if (pending.current === controller) {
+        pending.current = null;
+        setBusy(false);
+      }
+      if (controller.signal.aborted && navigator.onLine) {
+        void client.invalidateQueries({
+          queryKey: ["administration", username],
+        });
+      }
     }
+  }
+
+  async function submitReactivation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (
+      !reactivating ||
+      reactivating.reactivation_eligible !== true ||
+      busy ||
+      pending.current ||
+      !navigator.onLine ||
+      document.hidden ||
+      reason.trim().length < 10 ||
+      reason.trim().length > 500 ||
+      Array.from(reason.trim()).some((character) => {
+        const value = character.charCodeAt(0);
+        return value < 32 || value === 127;
+      }) ||
+      !/^[0-9]{6}$/.test(code) ||
+      !reviewed
+    )
+      return;
+
+    const account = reactivating;
+    const submittedCode = code;
+    setCode("");
+
+    const success = await mutate(
+      `administration/accounts/${account.id}/reactivate/`,
+      {
+        reason: reason.trim(),
+        code: submittedCode,
+        review_confirmed: true,
+      },
+      `Account reactivated: ${account.username}.`,
+      true,
+    );
+
+    if (success) resetReactivation();
   }
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
@@ -248,7 +330,14 @@ export default function AdministratorWorkspace({
         </div>
         <div className="bims-admin-identity">
           <span>{displayName}</span>
-          <button onClick={logout}>Sign out</button>
+          <button
+            onClick={() => {
+              clearCredentialContext();
+              logout();
+            }}
+          >
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -259,13 +348,7 @@ export default function AdministratorWorkspace({
             <button
               key={item}
               aria-current={section === item ? "page" : undefined}
-              onClick={() => {
-                setSection(item);
-                setCreating(false);
-                setMessage("");
-                setError("");
-                setCredential(null);
-              }}
+              onClick={() => navigateSection(item)}
             >
               {item}
             </button>
@@ -281,6 +364,88 @@ export default function AdministratorWorkspace({
           {logoutError && <p role="alert">{logoutError}</p>}
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
+          {reactivating && section === "Account recovery" && (
+            <section
+              className="bims-admin-panel bims-reactivation"
+              aria-labelledby="reactivation-heading"
+            >
+              <h2 id="reactivation-heading">Review account reactivation</h2>
+              <strong>{reactivating.display_name}</strong>
+              <p>{reactivating.username}</p>
+              <p>
+                Existing credentials and sessions will be invalidated.
+                Exceptional permissions will be removed. The account identity
+                and role will be preserved.
+              </p>
+              <form className="bims-admin-form" onSubmit={submitReactivation}>
+                <label>
+                  Reason for reactivation
+                  <textarea
+                    required
+                    minLength={10}
+                    maxLength={500}
+                    rows={4}
+                    value={reason}
+                    disabled={busy}
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                </label>
+                <label className="bims-review-confirmation">
+                  <input
+                    type="checkbox"
+                    checked={reviewed}
+                    disabled={busy}
+                    onChange={(event) => setReviewed(event.target.checked)}
+                  />
+                  I have verified the account holder's identity and eligibility
+                  to return to duty.
+                </label>
+                <label>
+                  Authenticator code
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    disabled={busy}
+                    value={code}
+                    onChange={(event) =>
+                      setCode(
+                        event.target.value.replace(/[^0-9]/g, "").slice(0, 6),
+                      )
+                    }
+                  />
+                </label>
+                <small>
+                  Use a fresh authenticator code. A new temporary password will
+                  be issued and must be changed before workspace access.
+                </small>
+                <div className="bims-admin-actions">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={resetReactivation}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="bims-admin-primary"
+                    disabled={
+                      busy ||
+                      !reviewed ||
+                      reason.trim().length < 10 ||
+                      code.length !== 6
+                    }
+                  >
+                    {busy ? "Reactivating..." : "Confirm reactivation"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
           {credential && (
             <section
               className="bims-admin-panel"
@@ -340,7 +505,7 @@ export default function AdministratorWorkspace({
                   {overview.data.managed_accounts} accounts have explicit
                   authorization records.
                 </p>
-                <button onClick={() => setSection("Staff accounts")}>
+                <button onClick={() => navigateSection("Staff accounts")}>
                   Open staff directory
                 </button>
               </section>
@@ -359,6 +524,7 @@ export default function AdministratorWorkspace({
                     value={search}
                     maxLength={150}
                     onChange={(event) => {
+                      clearCredentialContext();
                       setSearch(event.target.value);
                       setPage(1);
                     }}
@@ -475,35 +641,59 @@ export default function AdministratorWorkspace({
                                     ? "Active"
                                     : account.initial_activation_pending
                                       ? "Activation pending"
-                                      : "Inactive: activation review required"}
+                                      : account.inactive_reason ===
+                                          "deactivated"
+                                        ? "Deactivated"
+                                        : account.inactive_reason ===
+                                            "role_changed"
+                                          ? "Role changed — review required"
+                                          : "Inactive: activation review required"}
                                 </td>
                                 <td>
                                   {section === "Account recovery" ? (
-                                    <button
-                                      disabled={
-                                        busy ||
-                                        account.protected ||
-                                        (!account.is_active &&
-                                          !account.initial_activation_pending) ||
-                                        account.username === username
-                                      }
-                                      onClick={() => {
-                                        if (
-                                          window.confirm(
-                                            `Issue a temporary password for ${account.username}? This invalidates existing credentials and sessions.`,
-                                          )
-                                        ) {
-                                          void mutate(
-                                            `administration/accounts/${account.id}/temporary-password/`,
-                                            {},
-                                            `Temporary password issued for ${account.username}.`,
-                                            true,
-                                          );
+                                    account.reactivation_eligible === true &&
+                                    !locked &&
+                                    account.managed &&
+                                    !account.is_active &&
+                                    !account.initial_activation_pending ? (
+                                      <button
+                                        disabled={busy}
+                                        onClick={() => {
+                                          clearCredentialContext();
+                                          setError("");
+                                          setMessage("");
+                                          setReactivating(account);
+                                        }}
+                                      >
+                                        Reactivate account
+                                      </button>
+                                    ) : (
+                                      <button
+                                        disabled={
+                                          busy ||
+                                          account.protected ||
+                                          (!account.is_active &&
+                                            !account.initial_activation_pending) ||
+                                          account.username === username
                                         }
-                                      }}
-                                    >
-                                      Issue temporary password
-                                    </button>
+                                        onClick={() => {
+                                          if (
+                                            window.confirm(
+                                              `Issue a temporary password for ${account.username}? This invalidates existing credentials and sessions.`,
+                                            )
+                                          ) {
+                                            void mutate(
+                                              `administration/accounts/${account.id}/temporary-password/`,
+                                              {},
+                                              `Temporary password issued for ${account.username}.`,
+                                              true,
+                                            );
+                                          }
+                                        }}
+                                      >
+                                        Issue temporary password
+                                      </button>
+                                    )
                                   ) : locked ? (
                                     <span>Protected</span>
                                   ) : (
@@ -548,14 +738,20 @@ export default function AdministratorWorkspace({
                       <div className="bims-admin-actions">
                         <button
                           disabled={!directory.data.previous}
-                          onClick={() => setPage((value) => value - 1)}
+                          onClick={() => {
+                            clearCredentialContext();
+                            setPage((value) => value - 1);
+                          }}
                         >
                           Previous
                         </button>
                         <span>Page {page}</span>
                         <button
                           disabled={!directory.data.next}
-                          onClick={() => setPage((value) => value + 1)}
+                          onClick={() => {
+                            clearCredentialContext();
+                            setPage((value) => value + 1);
+                          }}
                         >
                           Next
                         </button>
