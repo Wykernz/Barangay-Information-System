@@ -9,7 +9,13 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import HealthWorkspace from "./HealthWorkspace";
-import { api, cancelStaffRequests, getSession, signIn } from "./api";
+import {
+  api,
+  cancelStaffRequests,
+  getSession,
+  signIn,
+  validateStaffSession,
+} from "./api";
 import { clearOfflineSnapshot, offlineSnapshotInfo } from "./pwa/offlineVault";
 import { announceLifecycleChange, watchLifecycleChange } from "./pwa/lifecycle";
 import { OfflineRecords } from "./pwa/OfflineRecords";
@@ -104,12 +110,31 @@ export default function App() {
       const previous = client.getQueryData<
         Awaited<ReturnType<typeof getSession>>
       >(["session"]);
-      const current = await getSession(signal);
+      let current: Awaited<ReturnType<typeof getSession>>;
+      try {
+        const response = await getSession(signal);
+        current = response === null ? null : validateStaffSession(response);
+      } catch (failure) {
+        if (
+          failure instanceof Error &&
+          failure.name === "SessionContractError"
+        ) {
+          cancelStaffRequests();
+          const privateQueries = {
+            predicate: (query: { queryKey: readonly unknown[] }) =>
+              query.queryKey[0] !== "session",
+          };
+          await client.cancelQueries(privateQueries);
+          client.removeQueries(privateQueries);
+        }
+        throw failure;
+      }
       signal.throwIfAborted();
       if (
         previous?.username !== current?.username ||
         previous?.health_only !== current?.health_only ||
         previous?.role !== current?.role ||
+        previous?.managed !== current?.managed ||
         previous?.authorization_revision !== current?.authorization_revision ||
         previous?.password_change_required !==
           current?.password_change_required ||
@@ -134,6 +159,25 @@ export default function App() {
   const [checkingIdentity, setCheckingIdentity] = useState(false);
   const identityRequest = useRef(0);
   const [browserOnline, setBrowserOnline] = useState(navigator.onLine);
+  let invalidCachedSession = false;
+  if (session.data) {
+    try {
+      validateStaffSession(session.data);
+    } catch {
+      invalidCachedSession = true;
+    }
+  }
+  useEffect(() => {
+    if (!invalidCachedSession) return;
+    cancelStaffRequests();
+    const privateQueries = {
+      predicate: (query: { queryKey: readonly unknown[] }) =>
+        query.queryKey[0] !== "session",
+    };
+    void client
+      .cancelQueries(privateQueries)
+      .then(() => client.removeQueries(privateQueries));
+  }, [invalidCachedSession, client]);
   useEffect(() => {
     let disposed = false;
     const checkIdentity = () => {
@@ -186,8 +230,11 @@ export default function App() {
       </main>
     );
   if (
-    (session.data?.role || session.data?.password_change_required) &&
-    (session.isError || session.isRefetchError || !browserOnline)
+    invalidCachedSession ||
+    ((session.data?.managed ||
+      session.data?.password_change_required ||
+      session.error?.name === "SessionContractError") &&
+      (session.isError || session.isRefetchError || !browserOnline))
   )
     return (
       <main className="status">
@@ -318,13 +365,13 @@ export default function App() {
       />
     );
 
-  if (session.data.role)
+  if (session.data.managed)
     return (
       <main className="status">
         <h1>Workspace access pending</h1>
         <p>
-          Your account has been assigned a managed role. Operational access
-          requires authorization migration.
+          Your managed account requires approved role and workspace
+          authorization before operational access.
         </p>
         {logoutError && <p role="alert">{logoutError}</p>}
         <button onClick={() => void logout()}>Sign out</button>

@@ -231,6 +231,7 @@ try {
       evaluate(`(async () => {
       let csrfResponse = await fetch('/api/v1/auth/csrf/');
       if (csrfResponse.status === 401) csrfResponse = await fetch('/api/v1/auth/csrf/');
+      if (csrfResponse.status === 429) return {status:429,data:{},cache:csrfResponse.headers.get('cache-control'),retryAfter:csrfResponse.headers.get('retry-after')};
       const csrf = await csrfResponse.json();
       const response = await fetch('/api/v1/' + ${JSON.stringify(path)}, {method:${JSON.stringify(method)}, headers:{'Content-Type':'application/json','X-CSRFToken':csrf.csrfToken}, ${payload === undefined ? "" : `body:JSON.stringify(${JSON.stringify(payload)}),`} cache:'no-store'});
       let data; try { data = await response.json(); } catch { data = {}; }
@@ -317,6 +318,164 @@ try {
   await eventually(
     () => issuer.evaluate("!!document.querySelector('.bims-admin')"),
     "issuer workspace",
+  );
+  stage = "staff-identity-creation-and-first-role";
+  assert.ok(await issuer.click("Staff accounts"), "staff directory");
+  await eventually(() => issuer.click("Add staff"), "new identity form");
+  await eventually(
+    () => issuer.evaluate("!!document.querySelector('input[name=username]')"),
+    "identity fields mounted",
+  );
+  await issuer.fill(
+    'input[name="username"]',
+    "synthetic-browser-created-staff",
+  );
+  await issuer.fill('input[name="display_name"]', "Synthetic Created Staff");
+  assert.ok(
+    await issuer.evaluate("!document.querySelector('select[name=role]')"),
+    "creation has no role input",
+  );
+  assert.ok(await issuer.click("Create staff identity"), "create identity");
+  await eventually(
+    () =>
+      issuer.evaluate(
+        "!!document.getElementById('assign-role-synthetic-browser-created-staff')",
+      ),
+    "created row",
+  );
+  const previousStaff = accounts.staff;
+  accounts.staff = await control("bind_onboarding");
+  const initialPath = `administration/accounts/${accounts.staff.id}/`;
+  assert.equal(
+    (await issuer.fetchAPI(initialPath + "temporary-password/", {})).status,
+    403,
+    "unassigned credential denied",
+  );
+  assert.equal(
+    (await issuer.fetchAPI(initialPath + "deactivate/", {})).status,
+    403,
+    "unassigned deactivation denied",
+  );
+  assert.equal(
+    (
+      await peer.fetchAPI("auth/login/", {
+        username: accounts.staff.username,
+        password: permanent(),
+      })
+    ).status,
+    401,
+    "unassigned login denied",
+  );
+  assert.deepEqual(
+    await control("onboarding_audit"),
+    { created: 1, assigned: 0, denied: 0, issued: 0 },
+    "creation has no role or credential side effect",
+  );
+  assert.ok(
+    await issuer.evaluate(
+      "document.getElementById('assign-role-synthetic-browser-created-staff').click();true",
+    ),
+    "open first assignment",
+  );
+  await eventually(
+    () => issuer.evaluate("!!document.querySelector('form select')"),
+    "first-role panel mounted",
+  );
+  assert.ok(
+    await issuer.evaluate("document.querySelector('form select').value === ''"),
+    "no default role",
+  );
+  await issuer.evaluate(
+    "(() => {const field=document.querySelector('form select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(field,'barangay_staff');field.dispatchEvent(new Event('change',{bubbles:true}));})()",
+  );
+  await issuer.evaluate(
+    "document.querySelector('#role-assignment-title').parentElement.querySelector('input[type=checkbox]').click()",
+  );
+  await eventually(
+    () => issuer.click("Confirm role assignment"),
+    "confirm first assignment",
+  );
+  await eventually(
+    async () => (await control("onboarding_audit")).assigned === 1,
+    "first assignment audit",
+  );
+  assert.deepEqual(
+    await control("onboarding_audit"),
+    { created: 1, assigned: 1, denied: 0, issued: 0 },
+    "assignment issues no credential",
+  );
+  assert.equal(
+    (
+      await issuer.fetchAPI(initialPath + "initial-role/", {
+        role: "health_worker",
+        expected_revision: "1",
+      })
+    ).status,
+    409,
+    "consumed first assignment conflicts",
+  );
+  assert.equal(
+    (await issuer.fetchAPI(initialPath + "activation/", {})).status,
+    403,
+    "new-origin initial token denied",
+  );
+  console.log(
+    "PASS distinct identity creation, first assignment, stale denial audit and initial-token prohibition",
+  );
+  stage = "existing-role-change-review";
+  await eventually(
+    () => issuer.evaluate("!document.getElementById('role-assignment-title')"),
+    "first-role panel completed",
+  );
+  await eventually(
+    () =>
+      issuer.evaluate(
+        `(() => {const row=[...document.querySelectorAll('tbody tr')].find(row=>row.querySelector('small')?.textContent.trim()===${JSON.stringify(previousStaff.username)});const button=[...(row?.querySelectorAll('button')||[])].find(button=>button.textContent.trim()==='Change role');if(!button||button.disabled)return false;button.click();return true;})()`,
+      ),
+    "open existing role change",
+  );
+  await eventually(
+    () => issuer.evaluate("!!document.querySelector('form select')"),
+    "existing role panel mounted",
+  );
+  await issuer.evaluate(
+    "(() => {const field=document.querySelector('form select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(field,'health_worker');field.dispatchEvent(new Event('change',{bubbles:true}));})()",
+  );
+  await issuer.evaluate(
+    "document.querySelector('#role-assignment-title').parentElement.querySelector('input[type=checkbox]').click()",
+  );
+  await eventually(
+    () => issuer.click("Confirm role assignment"),
+    "confirm existing role change",
+  );
+  await eventually(
+    async () => (await control("changed_role_state")).revision === 3,
+    "role change committed",
+  );
+  assert.deepEqual(
+    await control("changed_role_state"),
+    {
+      role: "health_worker",
+      revision: 3,
+      pending: false,
+      active: false,
+      reason: "review_required",
+      audits: 1,
+    },
+    "pending role change requires review and cannot restore initial eligibility",
+  );
+  assert.equal(
+    (
+      await issuer.fetchAPI(
+        `administration/accounts/${previousStaff.id}/temporary-password/`,
+        {},
+      )
+    ).status,
+    403,
+    "role change blocks initial issuance",
+  );
+  console.log(
+    "PASS explicit existing-role change retains inactive review and removes initial eligibility",
   );
   await issuer.click("Account recovery");
   await issuer.evaluate(`window.confirm=()=>true`);
@@ -1001,11 +1160,29 @@ try {
           ),
         "UI logout completes session check",
       );
-    } else
-      assert.ok(
-        (await page.fetchAPI("auth/logout/", {})).status === 200,
-        "secure logout response",
+    } else {
+      let logout = await page.fetchAPI("auth/logout/", {});
+      if (logout.status === 429) {
+        const seconds = Number(logout.retryAfter);
+        assert.ok(
+          Number.isInteger(seconds) &&
+            seconds > 0 &&
+            seconds <= 60 &&
+            logout.cache.includes("no-store"),
+          "real logout admission preserves bounded retry",
+        );
+        console.log(
+          "PASS real logout admission limit preserved; probe honors Retry-After",
+        );
+        await pause((seconds + 1) * 1000);
+        logout = await page.fetchAPI("auth/logout/", {});
+      }
+      assert.equal(
+        logout.status,
+        200,
+        `secure logout response (context ${[issuer, staff, peer, admin, returningPage].indexOf(page)})`,
       );
+    }
     let afterLogout = await page.fetchAPI("session/");
     if (afterLogout.status === 429) {
       const seconds = Number(afterLogout.retryAfter);

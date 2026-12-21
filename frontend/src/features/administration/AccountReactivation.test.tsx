@@ -56,6 +56,9 @@ async function page(overrides = {}) {
                 reactivation_eligible: true,
                 managed: true,
                 protected: false,
+                authorization_revision: "1",
+                temporary_password_eligible: false,
+                initial_role_assignment_eligible: false,
                 ...overrides,
               },
             ],
@@ -129,7 +132,7 @@ function submit() {
 test("eligible inactive account offers controlled reactivation", async () => {
   await page();
 
-  expect(screen.getByText("Deactivated")).toBeTruthy();
+  expect(screen.getByRole("cell", { name: "Deactivated" })).toBeTruthy();
 
   expect(
     screen.getByRole("button", {

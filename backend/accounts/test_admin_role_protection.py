@@ -45,6 +45,7 @@ def test_system_administrator_cannot_be_demoted(django_user_model, requested_rol
         change_account_role(
             actor=actor,
             account_id=target.pk,
+            expected_revision=str(AccountAuthorization.objects.get(account_id=target.pk).revision),
             role=requested_role,
         )
 

@@ -43,6 +43,7 @@ def session(request):
             "username": request.user.username,
             "display_name": request.user.get_full_name().strip() or request.user.username,
             "health_only": health_only(request.user),
+            "managed": state is not None,
             "role": state["role"] if state else None,
             "authorization_revision": (str(state["revision"]) if state else None),
             "password_change_required": request.user.password_change_required,

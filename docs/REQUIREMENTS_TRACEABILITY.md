@@ -1140,3 +1140,63 @@ limits are in the closeout section of ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
 No schema migration or retention policy change; last-administrator consistency
 is explicitly deferred to Batch 3/operational preflight. Offline/GIS completion
 remains 31/40 (77.5%), delta zero. No staging/commit/push/merge/deploy is authorized.
+
+## 2026-12-20 - BIMS-B02-DESIGN (proposal, no implementation)
+
+IAM-001/002/003/004/005/006/007, NFR-SEC-001/PRI-001/ACC-001/MNT-001:
+[STAFF_IDENTITY_BATCH2_DESIGN.md](STAFF_IDENTITY_BATCH2_DESIGN.md) maps inspected
+source constraints to a proposed managed unassigned identity, separate first
+role assignment, initial temporary credentials, mandatory change and preserved
+review/session/audit boundaries. Acceptance cases B02-01..B02-18 are planned,
+not executed or requirement completion credit. The design explicitly separates
+legacy unmanaged users, nullable managed roles and the operational-access gate.
+
+A proposed origin/nullable-role migration, API compatibility/revision contracts,
+new-cohort credential protocol, legacy writer boundaries, cancellation policy,
+denial auditing and Step E scope await owner/technical-lead review (D1-D7).
+No source, migration, dependency, deployed account or operational data change.
+No Batch 3/4, commit, push, merge or deployment. Original offline/GIS remains
+31/40 (77.5%), delta zero; design is not production or functional acceptance.
+
+## 2026-12-21 - BIMS-B02-IMPLEMENT (validation in progress)
+
+The explicit implementation instruction resolves D1-D7 and the five corrections.
+IAM-001/003/006 map to atomic identity creation/first assignment and verified audits;
+IAM-002/005/007 to role/lifecycle/credential/token/revision/race and migration boundaries;
+IAM-004 to preserved explicit sensitive grants and operational isolation;
+NFR-SEC-001/PRI-001 to strict validation, bounded post-rollback denial audits,
+redaction/private disclosure and managed/session/private-cache guards;
+NFR-ACC-001 to separate labelled forms, confirmation/focus/conflict/filter states;
+NFR-MNT-001 to isolated suites, migration worker, schema, build/browser and provenance.
+
+[The B02-01 through B02-18 matrix](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md) names concrete
+test locations and honestly marks final-source acceptance pending. Existing historical
+test counts are not new evidence. No operational endpoint integration, administrator
+provisioning, deployment or unrelated offline/GIS completion is credited. Original
+offline/GIS remains **31/40 = 77.5%**, delta **0 percentage points**.
+
+Final B02 disposition: B02-01..B02-17 passed within approved synthetic A-D acceptance;
+B02-18 tooling passed (1496 backend + 326 subtests, 576 frontend, 21 standalone races,
+both schema modes, Ruff/typecheck/build/format and real HTTP browser). B02-18 final
+provenance/independent native cleanup remain blocked or unexecuted after the tool
+approval service usage-limit failure. Final repository/status and tracked/untracked
+whitespace checks passed using available repository-only operations. The authoritative
+final addendum in STAFF_IDENTITY_BATCH2_ACCEPTANCE.md gives exact evidence and limits.
+No unrelated operational, production, Batch 3/4 or offline/GIS completion is credited.
+
+## Batch 2 final closeout - 2026-12-21
+
+B02-01 through B02-17: passed within approved synthetic local
+A-D scope.
+
+B02-18: passed within the defined local verification scope.
+Final source/build/runner fingerprints, five acceptance snapshot
+comparisons, tracked/untracked inventory checks and targeted
+independent native/Windows cleanup checks passed.
+
+Evidence: docs/STAFF_IDENTITY_BATCH2_ACCEPTANCE.md and retained
+ignored local acceptance manifests/snapshots.
+
+No production, physical-device, trusted HTTPS or operational
+endpoint acceptance is inferred from these results.
+No unrelated requirements receive completion credit.

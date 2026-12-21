@@ -43,20 +43,27 @@ def environment(settings, monkeypatch):
 
 
 @pytest.fixture
-def issuer():
+def issuer(monkeypatch):
     user = User.objects.create_user(
         username="synthetic-credential-issuer",
         password="Synthetic-HTTP-password-2026!",
     )
     state = AccountAuthorization.objects.create(account=user, role=Role.SYSTEM_ADMIN)
     secret = generate_secret()
+    now = int(time.time())
+    monkeypatch.setattr("accounts.mfa.time", lambda: now)
     assert enroll_administrator(
         account_id=user.pk,
         secret=secret,
-        code=pyotp.TOTP(secret).at(int(time.time()) - 30),
+        code=pyotp.TOTP(secret).at(now - 30),
     )
     client = login_account(user)
-    assert verify(client, secret).status_code == 200
+    assert (
+        post(
+            client, "/api/v1/administration/mfa/verify/", {"code": pyotp.TOTP(secret).at(now)}
+        ).status_code
+        == 200
+    )
     return client, state
 
 
@@ -328,59 +335,24 @@ def test_validator_change_hook_called_once(issuer, target, settings):
 
 
 def test_additive_migration_preserves_existing_password_and_status():
-    from django.db import connection
-    from django.db.migrations.executor import MigrationExecutor
+    from accounts.test_staff_identity_migration import (
+        test_staff_identity_migration_in_fresh_cluster,
+    )
 
-    executor = MigrationExecutor(connection)
-    executor.migrate([("accounts", "0004_admin_mfa")])
-    try:
-        old_user = executor.loader.project_state([("accounts", "0004_admin_mfa")]).apps.get_model(
-            "accounts", "User"
-        )
-        from django.contrib.auth.hashers import make_password
-
-        hashed = make_password(NEW)
-        active = old_user.objects.create(
-            username="synthetic-existing-active", password=hashed, is_active=True
-        )
-        inactive = old_user.objects.create(
-            username="synthetic-existing-inactive", password=hashed, is_active=False
-        )
-        old_state = executor.loader.project_state([("accounts", "0004_admin_mfa")]).apps.get_model(
-            "accounts", "AccountAuthorization"
-        )
-        for user in (active, inactive):
-            old_state.objects.create(account_id=user.pk, role=Role.BARANGAY_STAFF)
-    finally:
-        with connection.cursor() as cursor:
-            # Validate pending deferred FK checks before test-only schema DDL.
-            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-    for pk, expected_active in [(active.pk, True), (inactive.pk, False)]:
-        user = User.objects.get(pk=pk)
-        assert user.password == hashed and user.is_active is expected_active
-        assert not user.password_change_required
-        assert user.temporary_password_issued_at is None
-        assert user.temporary_password_expires_at is None
-        assert user.password_changed_at is None
-        assert user.authorization_state.initial_activation_pending is False
-        state = user.authorization_state
-        assert state.inactive_reason == (None if expected_active else "review_required")
-        assert state.inactive_since is None
-        assert state.revision == 1
-        assert state.role == Role.BARANGAY_STAFF
+    test_staff_identity_migration_in_fresh_cluster()
 
 
 def test_initial_provisioning_has_explicit_activation_eligibility(issuer):
-    from accounts.admin_services import provision_account
+    from accounts.staff_identities import assign_initial_staff_role, create_staff_identity
 
     client, state = issuer
-    user = provision_account(
+    user = create_staff_identity(
         actor=state.account,
         username="synthetic-pending",
         display_name="Synthetic Pending",
-        role=Role.BARANGAY_STAFF,
+    )
+    user = assign_initial_staff_role(
+        actor=state.account, account_id=user.pk, role=Role.BARANGAY_STAFF, expected_revision="1"
     )
     assert not user.is_active and user.authorization_state.initial_activation_pending
     response = issue(client, user)
@@ -474,7 +446,7 @@ def test_http_system_administrator_demotion_denied(issuer, requested_role, activ
     response = post(
         client,
         f"/api/v1/administration/accounts/{user.pk}/role/",
-        {"role": requested_role.value},
+        {"role": requested_role.value, "expected_revision": str(user.authorization_state.revision)},
     )
 
     assert response.status_code == 403
@@ -501,7 +473,10 @@ def test_http_operational_role_change_preserves_security(issuer, target):
     response = post(
         client,
         f"/api/v1/administration/accounts/{target.pk}/role/",
-        {"role": Role.HEALTH_WORKER.value},
+        {
+            "role": Role.HEALTH_WORKER.value,
+            "expected_revision": str(target.authorization_state.revision),
+        },
     )
 
     assert response.status_code == 200
@@ -525,6 +500,8 @@ def test_http_operational_role_change_preserves_security(issuer, target):
     assert event.metadata == {
         "previous_role": Role.BARANGAY_STAFF.value,
         "role": Role.HEALTH_WORKER.value,
+        "previous_revision": original_revision,
+        "revision": original_revision + 1,
     }
 
     assert issue(client, target).status_code == 403

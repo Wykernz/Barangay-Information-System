@@ -84,63 +84,36 @@ def _invalidate_authorization(state):
 
 
 @transaction.atomic
-def provision_account(*, actor, username, display_name, role):
-    _lock_administration()
-    _require_actor(actor, Capability.ACCOUNT_CREATE)
-    role = _resolve_role(role)
-
-    if role == Role.SYSTEM_ADMIN:
-        raise PermissionDenied("Administrator provisioning requires operator review.")
-
-    if not isinstance(username, str) or not isinstance(display_name, str):
-        raise ValidationError("Invalid account details.")
-
-    username = User.normalize_username(username.strip())
-    display_name = display_name.strip()
-
-    if not username or not display_name:
-        raise ValidationError("Username and display name are required.")
-
-    if User.objects.filter(username__iexact=username).exists():
-        raise ValidationError("Username is unavailable.")
-
-    user = User(
-        username=username,
-        first_name=display_name,
-        is_active=False,
-        is_staff=False,
-        is_superuser=False,
-    )
-    user.set_unusable_password()
-    user.full_clean()
-    user.save()
-
-    AccountAuthorization.objects.create(
-        account=user,
-        role=role,
-        initial_activation_pending=True,
-    )
-
-    record_event(
-        action="accounts.admin.provision",
-        target=user,
-        actor=actor,
-        metadata={"role": role.value},
-    )
-
-    return user
-
-
-@transaction.atomic
-def change_account_role(*, actor, account_id, role):
+def change_account_role(*, actor, account_id, role, expected_revision):
     _lock_administration()
     _require_actor(actor, Capability.ACCOUNT_ASSIGN_ROLE)
 
     role = _resolve_role(role)
     user, state = _target(actor, account_id)
 
+    from rest_framework.exceptions import APIException
+
+    from .staff_identities import validate_revision
+
+    if state.role is None:
+        raise PermissionDenied("Initial role assignment is required.")
+    if role == Role.SYSTEM_ADMIN and state.role != role:
+        raise PermissionDenied("Administrator promotion requires operator review.")
+    if state.role == Role.SYSTEM_ADMIN and state.role != role:
+        raise PermissionDenied(
+            "System administrator role changes require dedicated administrator management."
+        )
+    revision = validate_revision(expected_revision)
+    if state.revision != revision:
+        error = APIException("Account setup changed. Refresh and review.")
+        error.status_code = 409
+        raise error
+
     if state.role == role:
         return user
+
+    if revision == 9223372036854775807:
+        raise ValidationError("Authorization revision unavailable.")
 
     if role == Role.SYSTEM_ADMIN:
         raise PermissionDenied("Administrator promotion requires operator review.")
@@ -189,7 +162,12 @@ def change_account_role(*, actor, account_id, role):
         action="accounts.admin.role_change",
         target=user,
         actor=actor,
-        metadata={"previous_role": previous, "role": role.value},
+        metadata={
+            "previous_role": previous,
+            "role": role.value,
+            "previous_revision": revision,
+            "revision": revision + 1,
+        },
     )
 
     return user
@@ -202,6 +180,9 @@ def deactivate_account(*, actor, account_id):
 
     user, state = _target(actor, account_id)
     _protect_last_admin(user, state)
+
+    if state.role is None:
+        raise PermissionDenied("Unassigned identity cannot be deactivated.")
 
     was_pending = state.initial_activation_pending
     state.initial_activation_pending = False

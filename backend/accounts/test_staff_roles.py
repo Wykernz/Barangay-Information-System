@@ -11,6 +11,24 @@ from .health_views import health_workspace
 from .management.commands.create_staff_account import Command
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("assigned", [False, True])
+def test_legacy_health_command_rejects_all_managed_targets(assigned):
+    from django.core.management import call_command
+
+    from accounts.models import AccountAuthorization, User
+
+    user = User.objects.create_user(username="synthetic-managed-health-guard", is_active=False)
+    AccountAuthorization.objects.create(
+        account=user,
+        provisioning_origin="staff_identity",
+        role="health_worker" if assigned else None,
+    )
+    with pytest.raises(CommandError):
+        call_command("assign_health_role", user.username, "admin")
+    assert not user.groups.exists()
+
+
 def role_user(names):
     groups = Mock()
 

@@ -37,6 +37,9 @@ def capture_report(request, report_filter):
         "/api/v1/administration/mfa/verify/",
         "/api/v1/administration/accounts/1/reactivate/",
         "/api/v1/administration/accounts/1/temporary-password/",
+        "/api/v1/administration/accounts/",
+        "/api/v1/administration/accounts/1/initial-role/",
+        "/api/v1/administration/accounts/1/role/",
     ],
 )
 @pytest.mark.parametrize("field", ["password", "temporary_password", "code", "secret", "reason"])

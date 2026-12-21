@@ -77,7 +77,15 @@ test.each(["background", "unmount"])(
     });
     vi.stubGlobal("crypto", { subtle: {} });
     vi.mocked(offlineSnapshotInfo).mockResolvedValue(null);
-    vi.mocked(getSession).mockResolvedValue({ username: "synthetic" });
+    vi.mocked(getSession).mockResolvedValue({
+      managed: false,
+      display_name: "synthetic",
+      health_only: false,
+      role: null,
+      authorization_revision: null,
+      password_change_required: false,
+      username: "synthetic",
+    });
     let finish!: (value: []) => void;
     vi.mocked(loadResidents).mockImplementation(
       () =>

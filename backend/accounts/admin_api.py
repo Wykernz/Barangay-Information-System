@@ -5,8 +5,15 @@ import logging
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import BooleanField, Case, CharField, Exists, OuterRef, Q, Value, When
+from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
-from drf_spectacular.utils import extend_schema, extend_schema_field
+from drf_spectacular.utils import (
+    OpenApiExample,
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_field,
+)
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -27,24 +34,81 @@ from .admin_services import (
     _lock_administration,
     change_account_role,
     deactivate_account,
-    provision_account,
     revoke_account_sessions,
 )
 from .api_authorization import require_capability
 from .capabilities import Capability, Role
 from .credentials import (
-    account_reactivation_eligible,
     issue_temporary_password,
     reactivate_account,
     validate_reactivation_input,
 )
+from .initial_role_audit import InitialRoleDenied, record_initial_role_denial
 from .mfa import MFAUnavailable
-from .models import AccountAuthorization, User
+from .models import AccountAuthorization, AdministratorMFA, CapabilityGrant, User
 from .principal_loader import load_principal
 from .reactivation_audit import ReactivationDenied, record_reactivation_denial
 from .session_security import administrator_mfa_is_valid
+from .staff_identities import (
+    assign_initial_staff_role,
+    create_staff_identity,
+    validate_identity_text,
+    validate_revision,
+)
 
 logger = logging.getLogger(__name__)
+
+UNASSIGNED_RESPONSE_EXAMPLE = {
+    "id": 42,
+    "username": "synthetic.staff",
+    "display_name": "Synthetic Staff",
+    "role": None,
+    "managed": True,
+    "protected": False,
+    "is_active": False,
+    "authorization_revision": "1",
+    "provisioning_origin": "staff_identity",
+    "initial_activation_pending": False,
+    "inactive_reason": None,
+    "reactivation_eligible": False,
+    "lifecycle_status": "unassigned",
+    "initial_role_assignment_eligible": True,
+    "initial_credential_eligible": False,
+    "temporary_password_eligible": False,
+    "date_joined": "2026-12-21T00:00:00Z",
+    "last_login": None,
+}
+
+IDENTITY_REQUEST_SCHEMA = {
+    "application/json": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["username", "display_name"],
+        "properties": {
+            "username": {"type": "string", "minLength": 1, "maxLength": 150},
+            "display_name": {"type": "string", "minLength": 1, "maxLength": 150},
+        },
+    }
+}
+ROLE_REQUEST_SCHEMA = {
+    "application/json": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["role", "expected_revision"],
+        "properties": {
+            "role": {
+                "type": "string",
+                "enum": ["barangay_admin", "barangay_staff", "health_worker"],
+            },
+            "expected_revision": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,18}$",
+                "maxLength": 19,
+                "description": "Canonical positive decimal string, at most 9223372036854775807.",
+            },
+        },
+    }
+}
 
 
 class AdministratorPermission(BasePermission):
@@ -77,16 +141,20 @@ class StrictInputSerializer(serializers.Serializer):
 class ProvisionSerializer(StrictInputSerializer):
     username = serializers.CharField(max_length=150)
     display_name = serializers.CharField(max_length=150)
-    role = serializers.ChoiceField(
-        choices=[
-            Role.BARANGAY_ADMIN.value,
-            Role.BARANGAY_STAFF.value,
-            Role.HEALTH_WORKER.value,
-        ]
-    )
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            try:
+                for field in ("username", "display_name"):
+                    if field in data:
+                        validate_identity_text(data[field], username=field == "username")
+            except DjangoValidationError as error:
+                raise ValidationError({"non_field_errors": error.messages}) from None
+        return super().to_internal_value(data)
 
 
 class RoleSerializer(StrictInputSerializer):
+    expected_revision = serializers.CharField(trim_whitespace=False)
     role = serializers.ChoiceField(
         choices=[
             Role.BARANGAY_ADMIN.value,
@@ -94,10 +162,22 @@ class RoleSerializer(StrictInputSerializer):
             Role.HEALTH_WORKER.value,
         ]
     )
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and "expected_revision" in data:
+            try:
+                validate_revision(data["expected_revision"])
+            except DjangoValidationError as error:
+                raise ValidationError({"expected_revision": error.messages}) from None
+        return super().to_internal_value(data)
 
 
 class EmptySerializer(StrictInputSerializer):
     pass
+
+
+class AdministrationErrorSerializer(serializers.Serializer):
+    detail = serializers.CharField()
 
 
 class ReactivationSerializer(StrictInputSerializer):
@@ -133,6 +213,19 @@ class ReactivationSerializer(StrictInputSerializer):
 
 
 class AccountDirectorySerializer(serializers.ModelSerializer):
+    authorization_revision = serializers.CharField(
+        source="authorization_state.revision", default=None, allow_null=True, read_only=True
+    )
+    provisioning_origin = serializers.CharField(
+        source="authorization_state.provisioning_origin",
+        default=None,
+        allow_null=True,
+        read_only=True,
+    )
+    lifecycle_status = serializers.CharField(read_only=True)
+    initial_role_assignment_eligible = serializers.BooleanField(read_only=True)
+    temporary_password_eligible = serializers.BooleanField(read_only=True)
+    initial_credential_eligible = serializers.BooleanField(read_only=True)
     inactive_reason = serializers.SerializerMethodField()
     reactivation_eligible = serializers.SerializerMethodField()
 
@@ -143,8 +236,7 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.BooleanField())
     def get_reactivation_eligible(self, obj):
-        state = getattr(obj, "authorization_state", None)
-        return account_reactivation_eligible(obj, state)
+        return obj.directory_reactivation_eligible
 
     display_name = serializers.SerializerMethodField()
     role = serializers.SerializerMethodField()
@@ -167,6 +259,12 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
             "reactivation_eligible",
             "date_joined",
             "last_login",
+            "authorization_revision",
+            "provisioning_origin",
+            "lifecycle_status",
+            "initial_role_assignment_eligible",
+            "temporary_password_eligible",
+            "initial_credential_eligible",
         )
         read_only_fields = fields
 
@@ -354,9 +452,184 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
         )
 
     def get_queryset(self):
-        return User.objects.select_related(
-            "authorization_state",
-        ).order_by("username", "pk")
+        roles = [Role.BARANGAY_ADMIN, Role.BARANGAY_STAFF, Role.HEALTH_WORKER]
+        state = "authorization_state__"
+        assigned = Q(**{state + "role__in": roles})
+        unclassified = Q(
+            **{state + "inactive_reason__isnull": True, state + "inactive_since__isnull": True}
+        )
+        clean = Q(
+            is_staff=False,
+            is_superuser=False,
+            has_groups=False,
+            has_permissions=False,
+            has_mfa=False,
+        )
+        unassigned = (
+            clean
+            & Q(
+                authorization_state__provisioning_origin="staff_identity",
+                authorization_state__role__isnull=True,
+                is_active=False,
+                password__startswith="!",
+                password_change_required=False,
+                temporary_password_issued_at__isnull=True,
+                temporary_password_expires_at__isnull=True,
+                password_changed_at__isnull=True,
+                authorization_state__initial_activation_pending=False,
+                has_grants=False,
+            )
+            & unclassified
+        )
+        pending = (
+            assigned
+            & unclassified
+            & Q(
+                is_active=False,
+                authorization_state__initial_activation_pending=True,
+                password__startswith="!",
+                password_change_required=False,
+            )
+        )
+        active = (
+            assigned
+            & unclassified
+            & Q(
+                is_active=True,
+                authorization_state__initial_activation_pending=False,
+            )
+        )
+        classified = Q(
+            authorization_state__inactive_reason__in=["deactivated", "role_changed"],
+            authorization_state__inactive_since__isnull=False,
+        ) | Q(
+            authorization_state__inactive_reason="review_required",
+            authorization_state__inactive_since__isnull=True,
+        )
+        reactivation = (
+            clean
+            & assigned
+            & classified
+            & Q(is_active=False, authorization_state__initial_activation_pending=False)
+        )
+        administrator_recovery = (
+            Q(
+                authorization_state__role=Role.SYSTEM_ADMIN,
+                authorization_state__initial_activation_pending=False,
+                is_active=True,
+                is_staff=False,
+                is_superuser=False,
+                has_groups=False,
+                has_permissions=False,
+                has_confirmed_mfa=True,
+            )
+            & unclassified
+        )
+        # Correlated EXISTS keeps filtering/counting/pagination in SQL with no per-row queries.
+        query = (
+            User.objects.select_related("authorization_state")
+            .annotate(
+                has_groups=Exists(User.groups.through.objects.filter(user_id=OuterRef("pk"))),
+                has_permissions=Exists(
+                    User.user_permissions.through.objects.filter(user_id=OuterRef("pk"))
+                ),
+                has_mfa=Exists(
+                    AdministratorMFA.objects.filter(authorization__account_id=OuterRef("pk"))
+                ),
+                has_confirmed_mfa=Exists(
+                    AdministratorMFA.objects.filter(
+                        authorization__account_id=OuterRef("pk"), confirmed_at__isnull=False
+                    )
+                ),
+                has_grants=Exists(
+                    CapabilityGrant.objects.filter(authorization__account_id=OuterRef("pk"))
+                ),
+            )
+            .annotate(
+                initial_role_assignment_eligible=Case(
+                    When(unassigned, then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+                temporary_password_eligible=Case(
+                    When((clean & (pending | active)) | administrator_recovery, then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+                initial_credential_eligible=Case(
+                    When(
+                        clean
+                        & pending
+                        & Q(
+                            authorization_state__provisioning_origin="staff_identity",
+                            password_changed_at__isnull=True,
+                        ),
+                        then=Value(True),
+                    ),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+                directory_reactivation_eligible=Case(
+                    When(reactivation, then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+                lifecycle_status=Case(
+                    When(authorization_state__isnull=True, then=Value("legacy")),
+                    When(
+                        authorization_state__role=Role.SYSTEM_ADMIN,
+                        then=Value("system_administrator"),
+                    ),
+                    When(unassigned, then=Value("unassigned")),
+                    When(
+                        clean
+                        & pending
+                        & Q(
+                            authorization_state__provisioning_origin="staff_identity",
+                            password_changed_at__isnull=True,
+                        ),
+                        then=Value("initial_credentials_pending"),
+                    ),
+                    When(clean & pending, then=Value("recovery_pending")),
+                    When(
+                        clean
+                        & active
+                        & Q(
+                            password_change_required=True,
+                            temporary_password_expires_at__lte=timezone.now(),
+                        ),
+                        then=Value("temporary_expired"),
+                    ),
+                    When(
+                        clean
+                        & active
+                        & Q(
+                            password_change_required=True,
+                            temporary_password_issued_at__isnull=False,
+                            temporary_password_expires_at__gt=timezone.now(),
+                        ),
+                        then=Value("password_change_required"),
+                    ),
+                    When(
+                        clean
+                        & active
+                        & Q(password_change_required=False, password_changed_at__isnull=False),
+                        then=Value("active"),
+                    ),
+                    When(
+                        reactivation & Q(authorization_state__inactive_reason="deactivated"),
+                        then=Value("deactivated"),
+                    ),
+                    When(
+                        reactivation & Q(authorization_state__inactive_reason="role_changed"),
+                        then=Value("role_changed"),
+                    ),
+                    default=Value("review_required"),
+                    output_field=CharField(),
+                ),
+            )
+        )
+        return query.order_by("username", "pk")
 
     def account_response(self, user, response_status=200):
         current = self.get_queryset().get(pk=user.pk)
@@ -366,6 +639,36 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
             response_status,
         )
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "search", str, description="Username or display name; at most 150 characters."
+            ),
+            OpenApiParameter(
+                "role",
+                str,
+                enum=[role.value for role in Role] + ["unassigned"],
+                description="Assigned role, or unassigned managed identities only.",
+            ),
+            OpenApiParameter(
+                "status",
+                str,
+                enum=[
+                    "legacy",
+                    "system_administrator",
+                    "unassigned",
+                    "initial_credentials_pending",
+                    "recovery_pending",
+                    "temporary_expired",
+                    "password_change_required",
+                    "active",
+                    "deactivated",
+                    "role_changed",
+                    "review_required",
+                ],
+            ),
+        ]
+    )
     def list(self, request):
         require_capability(
             request,
@@ -379,7 +682,39 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
             raise ValidationError("Search is too long.")
 
         if search:
-            queryset = queryset.filter(username__icontains=search)
+            queryset = queryset.filter(
+                Q(username__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+            )
+        role = request.query_params.get("role", "")
+        if role:
+            if role == "unassigned":
+                queryset = queryset.filter(
+                    authorization_state__provisioning_origin="staff_identity",
+                    authorization_state__role__isnull=True,
+                )
+            elif role in [item.value for item in Role]:
+                queryset = queryset.filter(authorization_state__role=role)
+            else:
+                raise ValidationError("Invalid role filter.")
+        lifecycle = request.query_params.get("status", "")
+        if lifecycle:
+            if lifecycle not in {
+                "legacy",
+                "system_administrator",
+                "unassigned",
+                "initial_credentials_pending",
+                "recovery_pending",
+                "temporary_expired",
+                "password_change_required",
+                "active",
+                "deactivated",
+                "role_changed",
+                "review_required",
+            }:
+                raise ValidationError("Invalid status filter.")
+            queryset = queryset.filter(lifecycle_status=lifecycle)
 
         page = self.paginate_queryset(queryset)
 
@@ -389,8 +724,21 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
         return response
 
     @extend_schema(
-        request=ProvisionSerializer,
-        responses={201: AccountDirectorySerializer},
+        request=IDENTITY_REQUEST_SCHEMA,
+        examples=[
+            OpenApiExample(
+                "Unassigned staff identity",
+                value=UNASSIGNED_RESPONSE_EXAMPLE,
+                response_only=True,
+                status_codes=["201"],
+            )
+        ],
+        responses={
+            201: AccountDirectorySerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+        },
     )
     def create(self, request):
         require_capability(request, Capability.ACCOUNT_CREATE)
@@ -400,7 +748,7 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
 
         user = execute_service(
             request,
-            provision_account,
+            create_staff_identity,
             actor=request.user,
             **serializer.validated_data,
         )
@@ -425,8 +773,64 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
         return account_id
 
     @extend_schema(
-        request=RoleSerializer,
-        responses=AccountDirectorySerializer,
+        request=ROLE_REQUEST_SCHEMA,
+        examples=[
+            OpenApiExample(
+                "Role assigned; no password issued",
+                value={
+                    **UNASSIGNED_RESPONSE_EXAMPLE,
+                    "role": "barangay_staff",
+                    "authorization_revision": "2",
+                    "initial_activation_pending": True,
+                    "lifecycle_status": "initial_credentials_pending",
+                    "initial_role_assignment_eligible": False,
+                    "initial_credential_eligible": True,
+                    "temporary_password_eligible": True,
+                },
+                response_only=True,
+                status_codes=["200"],
+            )
+        ],
+        responses={
+            200: AccountDirectorySerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(detail=True, methods=["post"], url_path="initial-role")
+    def initial_role(self, request, pk=None):
+        require_capability(request, Capability.ACCOUNT_ASSIGN_ROLE)
+        serializer = RoleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user = execute_service(
+                request,
+                assign_initial_staff_role,
+                actor=request.user,
+                account_id=self.target_id(pk, allow_self=True),
+                **serializer.validated_data,
+            )
+        except InitialRoleDenied as denial:
+            try:
+                record_initial_role_denial(actor=request.user, denial=denial)
+            except Exception:
+                logger.error("Initial role denial audit unavailable.")
+                return private_response({"detail": "Security auditing unavailable."}, 503)
+            return private_response({"detail": str(denial.detail)}, denial.status_code)
+        return self.account_response(user)
+
+    @extend_schema(
+        request=ROLE_REQUEST_SCHEMA,
+        responses={
+            200: AccountDirectorySerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+        },
     )
     @action(detail=True, methods=["post"], url_path="role")
     def assign_role(self, request, pk=None):

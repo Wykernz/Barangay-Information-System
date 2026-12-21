@@ -15,7 +15,6 @@ from .activation import (
 from .admin_services import (
     change_account_role,
     deactivate_account,
-    provision_account,
     revoke_account_sessions,
 )
 from .capabilities import Role
@@ -24,6 +23,7 @@ from .session_security import (
     authorization_session_is_valid,
     bind_authorization_session,
 )
+from .staff_identities import assign_initial_staff_role, create_staff_identity
 
 
 class SyntheticSession(dict):
@@ -53,12 +53,24 @@ class AdministratorSecurityTests(TestCase):
         )
 
     def provision(self, actor=None, role=Role.BARANGAY_STAFF):
-        return provision_account(
+        user = create_staff_identity(
             actor=actor or self.admin,
             username="synthetic_new_staff",
             display_name="Synthetic Staff",
-            role=role,
         )
+        return assign_initial_staff_role(
+            actor=actor or self.admin, account_id=user.pk, role=role, expected_revision="1"
+        )
+
+    def existing_pending(self):
+        user = User.objects.create_user(username="synthetic-existing-pending", is_active=False)
+        AccountAuthorization.objects.create(
+            account=user,
+            role=Role.BARANGAY_STAFF,
+            provisioning_origin="existing",
+            initial_activation_pending=True,
+        )
+        return user
 
     def test_provision_creates_inactive_account(self):
         user = self.provision()
@@ -73,7 +85,7 @@ class AdministratorSecurityTests(TestCase):
             self.provision(actor=self.staff)
 
     def test_admin_promotion_blocked(self):
-        with self.assertRaises(PermissionDenied):
+        with self.assertRaises(ValidationError):
             self.provision(role=Role.SYSTEM_ADMIN)
 
     def test_self_deactivation_blocked(self):
@@ -88,6 +100,9 @@ class AdministratorSecurityTests(TestCase):
             change_account_role(
                 actor=self.admin,
                 account_id=self.admin.pk,
+                expected_revision=str(
+                    AccountAuthorization.objects.get(account_id=self.admin.pk).revision
+                ),
                 role=Role.BARANGAY_STAFF,
             )
 
@@ -95,6 +110,9 @@ class AdministratorSecurityTests(TestCase):
         change_account_role(
             actor=self.admin,
             account_id=self.staff.pk,
+            expected_revision=str(
+                AccountAuthorization.objects.get(account_id=self.staff.pk).revision
+            ),
             role=Role.HEALTH_WORKER,
         )
 
@@ -125,7 +143,7 @@ class AdministratorSecurityTests(TestCase):
         self.assertEqual(state.revision, 2)
 
     def test_activation_establishes_password(self):
-        user = self.provision()
+        user = self.existing_pending()
 
         token = issue_activation(
             actor=self.admin,
@@ -144,7 +162,7 @@ class AdministratorSecurityTests(TestCase):
         self.assertTrue(user.check_password("Synthetic-Activation!9274"))
 
     def test_activation_token_cannot_be_reused(self):
-        user = self.provision()
+        user = self.existing_pending()
 
         token = issue_activation(
             actor=self.admin,
@@ -165,7 +183,7 @@ class AdministratorSecurityTests(TestCase):
             )
 
     def test_reissued_token_invalidates_previous_token(self):
-        user = self.provision()
+        user = self.existing_pending()
 
         previous = issue_activation(
             actor=self.admin,
@@ -183,7 +201,7 @@ class AdministratorSecurityTests(TestCase):
         self.assertTrue(activation_tokens.check_token(user, current))
 
     def test_activation_expires(self):
-        user = self.provision()
+        user = self.existing_pending()
 
         token = issue_activation(
             actor=self.admin,

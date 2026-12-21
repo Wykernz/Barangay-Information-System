@@ -577,3 +577,44 @@ wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-202
 The current frontend source and build are verified against the accepted checkpoint;
 frontend test/build results are explicitly reused when fingerprints match, not
 claimed rerun. Integrated browser acceptance still runs against the final backend.
+
+## Batch 2 staff identity workflow and disposable acceptance
+
+The approved new administration flow is Add staff (username/display label only),
+then Assign role with explicit selection/review/confirmation, then separate Account
+recovery temporary issuance. Changing a select sends no mutation. A conflict requires
+refresh and a new review. Awaiting initial password does not mean usable credentials
+exist. NULL-role accounts cannot be deactivated or receive credentials. Assigned
+managed accounts retain the operational access gate after mandatory password change.
+
+Controlled API callers must remove role from collection creation and send role plus
+expected_revision string to the distinct initial-role or existing role-change action.
+No combined compatibility helper exists. Backend/client rollout must be coordinated;
+an old/malformed session response fails closed. Staff management cannot create an
+administrator or assign legacy groups to bypass managed isolation.
+
+The new migration is source only until separately authorized rollout. Reversal is
+blocked after staff-origin use, including assigned identities; review roll-forward.
+Never change/delete identities or flush protected tables to permit reversal.
+
+PowerShell entry points below use the existing owned disposable native runner, not
+an operational database. They require the established Debian/native environment.
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh -q --tb=short'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh --staff-identity-migrations'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh --schema'
+Set-Location .\frontend
+npm.cmd run typecheck
+npm.cmd test -- --run --maxWorkers=1
+npm.cmd run build
+Set-Location ..
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 BIMS_SECURITY_BROWSER_ROOT=/mnt/c/Users/ASUS/bims-https/approved-sync-20261214 bash scripts/run-native-acceptance.sh --account-security-browser'
+```
+
+The ordinary pytest suite also invokes the migration worker in its own fresh cluster;
+historical preservation assertions use that worker to avoid retained-race conflicts.
+Browser acceptance serves the built client against a real isolated HTTP fixture and
+protected Redis with unchanged budgets. Private fixture controls are absent from app
+URLs. See [actual results and limits](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md); these commands
+are repeatable instructions, not a claim every check has passed on the current source.

@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
+import axios from "axios";
 import "./administration.css";
 
 type Role =
@@ -23,6 +24,10 @@ type Account = {
   initial_activation_pending?: boolean;
   inactive_reason?: "deactivated" | "role_changed" | "review_required" | null;
   reactivation_eligible?: boolean;
+  authorization_revision?: string;
+  lifecycle_status?: string;
+  initial_role_assignment_eligible?: boolean;
+  temporary_password_eligible?: boolean;
 };
 
 type Directory = {
@@ -53,6 +58,20 @@ const assignableRoles = [
   "health_worker",
 ] as const;
 
+const statusLabels: Record<string, string> = {
+  unassigned: "Role not assigned",
+  initial_credentials_pending: "Awaiting initial password",
+  recovery_pending: "Recovery pending",
+  password_change_required: "Password change required",
+  temporary_expired: "Temporary password expired",
+  active: "Active",
+  deactivated: "Deactivated",
+  role_changed: "Reactivation review required",
+  review_required: "Account review required",
+  legacy: "Legacy account",
+  system_administrator: "Protected administrator",
+};
+
 const sections = [
   "Overview",
   "Staff accounts",
@@ -81,6 +100,13 @@ export default function AdministratorWorkspace({
   const [section, setSection] = useState<Section>("Overview");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [assigning, setAssigning] = useState<Account | null>(null);
+  const [selectedRole, setSelectedRole] = useState("");
+  const [confirmedRole, setConfirmedRole] = useState(false);
+  const roleButton = useRef<HTMLButtonElement | null>(null);
+  const [createdUsername, setCreatedUsername] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -100,6 +126,9 @@ export default function AdministratorWorkspace({
     setReason("");
     setCode("");
     setReviewed(false);
+    setAssigning(null);
+    setSelectedRole("");
+    setConfirmedRole(false);
   }
 
   useEffect(() => {
@@ -113,6 +142,9 @@ export default function AdministratorWorkspace({
     setReason("");
     setCode("");
     setReviewed(false);
+    setAssigning(null);
+    setSelectedRole("");
+    setConfirmedRole(false);
   }, []);
 
   function navigateSection(nextSection: Section) {
@@ -157,12 +189,20 @@ export default function AdministratorWorkspace({
   });
 
   const directory = useQuery({
-    queryKey: ["administration", username, "accounts", search, page],
+    queryKey: [
+      "administration",
+      username,
+      "accounts",
+      search,
+      page,
+      roleFilter,
+      statusFilter,
+    ],
     queryFn: async ({ signal }) =>
       (
         await api.get<Directory>("administration/accounts/", {
           signal,
-          params: { search, page },
+          params: { search, page, role: roleFilter, status: statusFilter },
         })
       ).data,
     enabled: overview.isSuccess && !overview.isError,
@@ -224,8 +264,21 @@ export default function AdministratorWorkspace({
         });
       }
       return true;
-    } catch {
+    } catch (failure) {
       if (controller.signal.aborted) return false;
+
+      if (axios.isAxiosError(failure) && failure.response?.status === 409) {
+        setAssigning(null);
+        setSelectedRole("");
+        setConfirmedRole(false);
+        await client.invalidateQueries({
+          queryKey: ["administration", username, "accounts"],
+        });
+        setError(
+          "Account setup changed. Review the refreshed account and select its role again.",
+        );
+        return false;
+      }
 
       revalidateAccess();
       setError(
@@ -292,14 +345,47 @@ export default function AdministratorWorkspace({
       {
         username: String(data.get("username")),
         display_name: String(data.get("display_name")),
-        role: String(data.get("role")),
       },
-      "Account created. Use Account recovery to issue its initial temporary password.",
+      "Staff identity created. Assign a role before issuing an initial password. Active filters may hide the new identity.",
     );
     if (success) {
       setCreating(false);
-      setSearch("");
-      setPage(1);
+      setCreatedUsername(String(data.get("username")).trim());
+    }
+  }
+
+  useEffect(() => {
+    if (!createdUsername || !directory.data) return;
+    const action = document.getElementById(`assign-role-${createdUsername}`);
+    if (action) action.focus();
+    setCreatedUsername(null);
+  }, [createdUsername, directory.data]);
+
+  async function submitRole(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      !assigning ||
+      !selectedRole ||
+      !confirmedRole ||
+      !assigning.authorization_revision
+    )
+      return;
+    const initial = assigning.role === null;
+    const success = await mutate(
+      `administration/accounts/${assigning.id}/${initial ? "initial-role" : "role"}/`,
+      {
+        role: selectedRole,
+        expected_revision: assigning.authorization_revision,
+      },
+      initial
+        ? "Role assigned. Separately issue the initial temporary password in Account recovery."
+        : "Role updated. Reactivation review is required.",
+    );
+    if (success) {
+      setAssigning(null);
+      setSelectedRole("");
+      setConfirmedRole(false);
+      roleButton.current?.focus();
     }
   }
 
@@ -364,6 +450,75 @@ export default function AdministratorWorkspace({
           {logoutError && <p role="alert">{logoutError}</p>}
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
+          {assigning && (
+            <section
+              className="bims-admin-panel"
+              aria-labelledby="role-assignment-title"
+            >
+              <h2 id="role-assignment-title">
+                {assigning.role === null
+                  ? "Assign initial role"
+                  : "Change role"}
+              </h2>
+              <p>
+                {assigning.display_name} ({assigning.username})
+              </p>
+              <p>
+                {assigning.role === null
+                  ? "This assigns a role only. No password is issued."
+                  : "Changing role disables access and requires reviewed reactivation."}
+              </p>
+              <form className="bims-admin-form" onSubmit={submitRole}>
+                <label>
+                  Operational role
+                  <select
+                    required
+                    autoFocus
+                    value={selectedRole}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setSelectedRole(event.target.value);
+                      setConfirmedRole(false);
+                    }}
+                  >
+                    <option value="">Select a role</option>
+                    {assignableRoles.map((role) => (
+                      <option key={role} value={role}>
+                        {roles[role]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="bims-review-confirmation">
+                  <input
+                    type="checkbox"
+                    checked={confirmedRole}
+                    disabled={busy}
+                    onChange={(event) => setConfirmedRole(event.target.checked)}
+                  />
+                  I have reviewed this account and selected role.
+                </label>
+                <div className="bims-admin-actions">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setAssigning(null);
+                      roleButton.current?.focus();
+                    }}
+                  >
+                    Cancel role assignment
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy || !selectedRole || !confirmedRole}
+                  >
+                    {busy ? "Saving role..." : "Confirm role assignment"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
           {reactivating && section === "Account recovery" && (
             <section
               className="bims-admin-panel bims-reactivation"
@@ -529,6 +684,51 @@ export default function AdministratorWorkspace({
                       setPage(1);
                     }}
                   />
+                  <select
+                    aria-label="Filter by role"
+                    value={roleFilter}
+                    onChange={(event) => {
+                      clearCredentialContext();
+                      setRoleFilter(event.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">All roles</option>
+                    <option value="unassigned">Role not assigned</option>
+                    {Object.entries(roles).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Filter by status"
+                    value={statusFilter}
+                    onChange={(event) => {
+                      clearCredentialContext();
+                      setStatusFilter(event.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">All statuses</option>
+                    {[
+                      "unassigned",
+                      "initial_credentials_pending",
+                      "recovery_pending",
+                      "password_change_required",
+                      "temporary_expired",
+                      "active",
+                      "deactivated",
+                      "role_changed",
+                      "review_required",
+                      "legacy",
+                      "system_administrator",
+                    ].map((value) => (
+                      <option key={value} value={value}>
+                        {statusLabels[value]}
+                      </option>
+                    ))}
+                  </select>
                   {section === "Staff accounts" && (
                     <button
                       className="bims-admin-primary"
@@ -541,7 +741,7 @@ export default function AdministratorWorkspace({
 
                 {creating && (
                   <form className="bims-admin-form" onSubmit={createAccount}>
-                    <h2>New staff account</h2>
+                    <h2>New staff identity</h2>
                     <label>
                       Username
                       <input name="username" required maxLength={150} />
@@ -550,18 +750,8 @@ export default function AdministratorWorkspace({
                       Display name
                       <input name="display_name" required maxLength={150} />
                     </label>
-                    <label>
-                      Role
-                      <select name="role" defaultValue="barangay_staff">
-                        {assignableRoles.map((role) => (
-                          <option key={role} value={role}>
-                            {roles[role]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
                     <button className="bims-admin-primary" disabled={busy}>
-                      Create inactive account
+                      Create staff identity
                     </button>
                   </form>
                 )}
@@ -580,6 +770,9 @@ export default function AdministratorWorkspace({
 
                 {directory.isSuccess && !directory.isError && (
                   <>
+                    {directory.data.count === 0 && (
+                      <p role="status">No accounts match these filters.</p>
+                    )}
                     <div className="bims-admin-table-wrap">
                       <table>
                         <thead>
@@ -604,50 +797,27 @@ export default function AdministratorWorkspace({
                                   <small>{account.username}</small>
                                 </td>
                                 <td>
-                                  {section === "Staff accounts" && !locked ? (
-                                    <select
-                                      aria-label={`Role for ${account.username}`}
-                                      value={account.role ?? ""}
-                                      disabled={busy}
-                                      onChange={(event) => {
-                                        const role = event.target.value;
-                                        if (
-                                          window.confirm(
-                                            "Change role? This disables the account until reactivation.",
-                                          )
-                                        ) {
-                                          void mutate(
-                                            `administration/accounts/${account.id}/role/`,
-                                            { role },
-                                            "Role updated.",
-                                          );
-                                        }
-                                      }}
-                                    >
-                                      {assignableRoles.map((role) => (
-                                        <option key={role} value={role}>
-                                          {roles[role]}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  ) : account.role ? (
-                                    roles[account.role]
-                                  ) : (
-                                    "Legacy account"
-                                  )}
+                                  {account.role
+                                    ? roles[account.role]
+                                    : account.managed
+                                      ? "Role not assigned"
+                                      : "Legacy account"}{" "}
                                 </td>
                                 <td>
-                                  {account.is_active
-                                    ? "Active"
-                                    : account.initial_activation_pending
-                                      ? "Activation pending"
-                                      : account.inactive_reason ===
-                                          "deactivated"
-                                        ? "Deactivated"
+                                  {account.lifecycle_status
+                                    ? (statusLabels[account.lifecycle_status] ??
+                                      "Account review required")
+                                    : account.is_active
+                                      ? "Active"
+                                      : account.initial_activation_pending
+                                        ? "Activation pending"
                                         : account.inactive_reason ===
-                                            "role_changed"
-                                          ? "Role changed — review required"
-                                          : "Inactive: activation review required"}
+                                            "deactivated"
+                                          ? "Deactivated"
+                                          : account.inactive_reason ===
+                                              "role_changed"
+                                            ? "Role changed — review required"
+                                            : "Inactive: activation review required"}
                                 </td>
                                 <td>
                                   {section === "Account recovery" ? (
@@ -672,8 +842,8 @@ export default function AdministratorWorkspace({
                                         disabled={
                                           busy ||
                                           account.protected ||
-                                          (!account.is_active &&
-                                            !account.initial_activation_pending) ||
+                                          account.temporary_password_eligible !==
+                                            true ||
                                           account.username === username
                                         }
                                         onClick={() => {
@@ -698,6 +868,30 @@ export default function AdministratorWorkspace({
                                     <span>Protected</span>
                                   ) : (
                                     <div className="bims-admin-actions">
+                                      {section === "Staff accounts" &&
+                                        (account.role !== null ||
+                                          account.initial_role_assignment_eligible ===
+                                            true) && (
+                                          <button
+                                            id={`assign-role-${account.username}`}
+                                            disabled={
+                                              busy ||
+                                              !account.authorization_revision
+                                            }
+                                            onClick={(event) => {
+                                              clearCredentialContext();
+                                              roleButton.current =
+                                                event.currentTarget;
+                                              setAssigning(account);
+                                              setSelectedRole("");
+                                              setConfirmedRole(false);
+                                            }}
+                                          >
+                                            {account.role === null
+                                              ? "Assign role"
+                                              : "Change role"}
+                                          </button>
+                                        )}{" "}
                                       {section === "Staff accounts" && (
                                         <button
                                           disabled={busy || !account.is_active}

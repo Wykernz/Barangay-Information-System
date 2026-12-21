@@ -18,9 +18,12 @@ def run_acceptance(location: Path) -> None:
     import pyotp
     from accounts import mfa
     from accounts.activation import activation_tokens, complete_activation
-    from accounts.admin_services import provision_account
     from accounts.capabilities import Role
     from accounts.models import AccountAuthorization, User
+    from accounts.staff_identities import (
+        assign_initial_staff_role,
+        create_staff_identity,
+    )
     from audit.models import AuditEvent
     from cryptography.fernet import Fernet
     from django.core.exceptions import ValidationError
@@ -64,12 +67,29 @@ def run_acceptance(location: Path) -> None:
         }
     issuer = User.objects.get(pk=accounts["issuer"]["id"])
     for name in ("staff", "activation"):
-        user = provision_account(
-            actor=issuer,
-            username=f"synthetic-browser-{name}",
-            display_name=f"Synthetic {name}",
-            role=Role.BARANGAY_STAFF,
-        )
+        if name == "activation":
+            # Explicit historical cohort for accepted token compatibility checks.
+            user = User.objects.create_user(
+                username=f"synthetic-browser-{name}", is_active=False
+            )
+            AccountAuthorization.objects.create(
+                account=user,
+                provisioning_origin="existing",
+                role=Role.BARANGAY_STAFF,
+                initial_activation_pending=True,
+            )
+        else:
+            user = create_staff_identity(
+                actor=issuer,
+                username=f"synthetic-browser-{name}",
+                display_name=f"Synthetic {name}",
+            )
+            assign_initial_staff_role(
+                actor=issuer,
+                account_id=user.pk,
+                role=Role.BARANGAY_STAFF,
+                expected_revision="1",
+            )
         accounts[name] = {"id": user.pk, "username": user.username}
 
     for name in ("reactivation", "reactivation_peer", "ineligible"):
@@ -111,6 +131,52 @@ def run_acceptance(location: Path) -> None:
             operation = payload["operation"]
             if operation == "bootstrap":
                 result = {"accounts": accounts}
+            elif operation == "bind_onboarding":
+                user = User.objects.get(username="synthetic-browser-created-staff")
+                state = user.authorization_state
+                if (
+                    state.role is not None
+                    or state.provisioning_origin != "staff_identity"
+                ):
+                    raise RuntimeError("Unexpected onboarding fixture state.")
+                accounts["previous_staff"] = accounts["staff"]
+                accounts["staff"] = {"id": user.pk, "username": user.username}
+                result = accounts["staff"]
+            elif operation == "onboarding_audit":
+                from uuid import UUID
+
+                events = AuditEvent.objects.filter(
+                    target_id=UUID(int=accounts["staff"]["id"])
+                )
+                result = {
+                    "created": events.filter(
+                        action="accounts.admin.identity_created"
+                    ).count(),
+                    "assigned": events.filter(
+                        action="accounts.admin.initial_role_assigned"
+                    ).count(),
+                    "denied": events.filter(
+                        action="accounts.admin.initial_role_assignment_denied"
+                    ).count(),
+                    "issued": events.filter(
+                        action="accounts.temporary_password_issued"
+                    ).count(),
+                }
+            elif operation == "changed_role_state":
+                from uuid import UUID
+
+                user = User.objects.get(pk=accounts["previous_staff"]["id"])
+                state = user.authorization_state
+                result = {
+                    "role": state.role,
+                    "revision": state.revision,
+                    "pending": state.initial_activation_pending,
+                    "active": user.is_active,
+                    "reason": state.inactive_reason,
+                    "audits": AuditEvent.objects.filter(
+                        action="accounts.admin.role_change", target_id=UUID(int=user.pk)
+                    ).count(),
+                }
             elif operation == "code":
                 if payload.get("advance"):
                     clock[0] += 30

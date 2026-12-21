@@ -60,6 +60,15 @@ class AccountAuthorization(models.Model):
     role = models.CharField(
         max_length=32,
         choices=[(role.value, role.value) for role in Role],
+        null=True,
+        blank=True,
+        default=None,
+    )
+    provisioning_origin = models.CharField(
+        max_length=32,
+        choices=[("existing", "existing"), ("staff_identity", "staff_identity")],
+        default="existing",
+        editable=False,
     )
     revision = models.PositiveBigIntegerField(default=1)
     initial_activation_pending = models.BooleanField(default=False)
@@ -84,8 +93,37 @@ class AccountAuthorization(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(role__in=[role.value for role in Role]),
+                condition=models.Q(role__isnull=True)
+                | models.Q(role__in=[role.value for role in Role]),
                 name="account_auth_valid_role",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        provisioning_origin="existing",
+                        role__isnull=False,
+                        role__in=[role.value for role in Role],
+                    )
+                    | (
+                        models.Q(provisioning_origin="staff_identity")
+                        & (
+                            models.Q(role__isnull=True)
+                            | models.Q(
+                                role__isnull=False,
+                                role__in=[
+                                    Role.BARANGAY_ADMIN,
+                                    Role.BARANGAY_STAFF,
+                                    Role.HEALTH_WORKER,
+                                ],
+                            )
+                        )
+                    )
+                ),
+                name="account_auth_origin_role",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(role__isnull=False) | models.Q(initial_activation_pending=False),
+                name="account_auth_unassigned_not_pending",
             ),
             models.CheckConstraint(
                 condition=models.Q(revision__gte=1),

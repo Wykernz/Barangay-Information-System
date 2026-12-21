@@ -1,6 +1,6 @@
 .bims-admin {
   min-height: 100vh;
-  background: #f5f5f3;
+  background: #f4f4f1;
   color: #202124;
   font-size: 14px;
 }
@@ -34,7 +34,7 @@
 
 .bims-admin-nav {
   padding: 24px 16px;
-  border-right: 1px solid #e4e5e7;
+  border-right: 1px solid #e2e3e1;
   background: #fff;
 }
 
@@ -42,7 +42,7 @@
   padding: 0 10px;
   font-size: 11px;
   letter-spacing: 0.07em;
-  color: #73777f;
+  color: #686c70;
 }
 
 .bims-admin-nav button {
@@ -50,12 +50,12 @@
   text-align: left;
   border: 0;
   background: transparent;
-  color: #41454b;
+  color: #686c70;
   margin: 2px 0;
 }
 
 .bims-admin-nav button[aria-current="page"] {
-  background: #e4e5e7;
+  background: #e2e3e1;
   color: #202124;
   font-weight: 600;
 }
@@ -76,13 +76,13 @@
 }
 
 .bims-admin-muted {
-  color: #73777f;
+  color: #686c70;
   margin-bottom: 24px;
 }
 
 .bims-admin-panel {
   background: #fff;
-  border: 1px solid #e4e5e7;
+  border: 1px solid #e2e3e1;
   border-radius: 6px;
   padding: 18px;
   margin-bottom: 16px;
@@ -115,7 +115,7 @@
 .bims-admin select {
   background: #fff;
   color: #202124;
-  border: 1px solid #e4e5e7;
+  border: 1px solid #e2e3e1;
 }
 
 .bims-admin button:disabled {
@@ -126,7 +126,7 @@
 .bims-admin button:focus-visible,
 .bims-admin input:focus-visible,
 .bims-admin select:focus-visible {
-  outline: 2px solid #45647c;
+  outline: 2px solid #202124;
   outline-offset: 2px;
 }
 
@@ -167,19 +167,19 @@
 .bims-admin th,
 .bims-admin td {
   padding: 12px;
-  border-bottom: 1px solid #e4e5e7;
+  border-bottom: 1px solid #e2e3e1;
   vertical-align: middle;
 }
 
 .bims-admin th {
-  background: #f5f5f3;
-  color: #41454b;
+  background: #f4f4f1;
+  color: #686c70;
   font-weight: 600;
 }
 
 .bims-admin td small {
   display: block;
-  color: #73777f;
+  color: #686c70;
   margin-top: 4px;
 }
 
@@ -203,7 +203,7 @@
     overflow-x: auto;
     padding: 8px;
     border-right: 0;
-    border-bottom: 1px solid #e4e5e7;
+    border-bottom: 1px solid #e2e3e1;
   }
 
   .bims-admin-nav p {
@@ -247,7 +247,7 @@
 }
 
 .bims-reactivation textarea:focus-visible {
-  outline: 2px solid #45647c;
+  outline: 2px solid #202124;
   outline-offset: 2px;
 }
 

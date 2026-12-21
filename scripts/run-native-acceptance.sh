@@ -15,7 +15,7 @@ cd "$project_root"
 tar --null -T "$acceptance_root/source-files.list" -cf - | tar -xf - -C "$acceptance_root"
 cd "$acceptance_root"
 export POSTGRES_BIN="${POSTGRES_BIN:-/usr/lib/postgresql/18/bin}"
-if [[ "${1:-}" == "--schema" || "${1:-}" == "--multi-device" || "${1:-}" == "--account-security-browser" ]]; then
+if [[ "${1:-}" == "--schema" || "${1:-}" == "--multi-device" || "${1:-}" == "--account-security-browser" || "${1:-}" == "--staff-identity-migrations" ]]; then
     export BIMS_ISOLATED_CONCURRENCY=1
 fi
 echo "Isolated source workspace: $acceptance_root"

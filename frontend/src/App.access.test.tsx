@@ -18,7 +18,8 @@ vi.mock("./pwa/offlineVault", () => ({
   offlineSnapshotInfo: vi.fn(),
   clearOfflineSnapshot: vi.fn(),
 }));
-vi.mock("./api", () => ({
+vi.mock("./api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api")>()),
   getSession: vi.fn(),
   signIn: vi.fn(),
   cancelStaffRequests: vi.fn(),
@@ -62,10 +63,83 @@ function page(
   );
   return client;
 }
+
+test("an invalid managed response purges private queries and blocks the offline field fallback", async () => {
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    username: "synthetic-before",
+    display_name: "Synthetic Before",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+  });
+  const client = page("/field/map");
+  await screen.findByText("Dedicated authenticated field interface");
+  client.setQueryData(["private-registry"], ["synthetic-private"]);
+  vi.mocked(getSession).mockResolvedValue({
+    username: "synthetic-unknown",
+    role: null,
+  } as never);
+  act(() => announceLifecycleChange("session"));
+  await screen.findByText("Online connection required");
+  expect(client.getQueryData(["private-registry"])).toBeUndefined();
+  expect(screen.queryByText("PIN-gated offline field interface")).toBeNull();
+});
+
+test("malformed cached managed state cannot briefly enter a legacy workspace", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(["session"], {
+    username: "synthetic-cached",
+    role: null,
+  });
+  client.setQueryData(["private-registry"], ["synthetic-private"]);
+  vi.mocked(getSession).mockResolvedValue({
+    username: "synthetic-unknown",
+    role: null,
+  } as never);
+  page("/field/map", client);
+  await screen.findByText("Online connection required");
+  expect(screen.queryByText("Main barangay workspace")).toBeNull();
+  expect(
+    screen.queryByText("Dedicated authenticated field interface"),
+  ).toBeNull();
+  await waitFor(() =>
+    expect(client.getQueryData(["private-registry"])).toBeUndefined(),
+  );
+});
+
+test.each(["/residents", "/field/map", "/field/offline"])(
+  "managed identity without a role cannot enter a legacy workspace at %s",
+  async (path) => {
+    vi.mocked(getSession).mockResolvedValue({
+      username: "synthetic-unassigned",
+      display_name: "Synthetic Unassigned",
+      managed: true,
+      health_only: false,
+      role: null,
+      authorization_revision: "1",
+      password_change_required: false,
+    });
+    page(path);
+    await screen.findByText("Workspace access pending");
+    expect(screen.queryByText("Main barangay workspace")).toBeNull();
+    expect(
+      screen.queryByText("Dedicated authenticated field interface"),
+    ).toBeNull();
+    expect(screen.queryByText("PIN-gated offline field interface")).toBeNull();
+  },
+);
 test.each(["/residents", "/field", "/gis/properties", "/field/map"])(
   "healthcare-only login cannot render the main workspace at %s",
   async (path) => {
     vi.mocked(getSession).mockResolvedValue({
+      managed: false,
+      role: null,
+      authorization_revision: null,
+      password_change_required: false,
       username: "synthetic-healthcare",
       display_name: "Health Center Admin",
       health_only: true,
@@ -79,6 +153,11 @@ test.each(["/residents", "/field", "/gis/properties", "/field/map"])(
 );
 test("barangay administrator lands in the main workspace", async () => {
   vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "synthetic-barangay",
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
     username: "synthetic-barangay",
     health_only: false,
   });
@@ -91,6 +170,11 @@ test.each(["/residents", "/field/map", "/field/offline"])(
   "temporary credential gates workspace and offline route %s",
   async (path) => {
     vi.mocked(getSession).mockResolvedValue({
+      managed: true,
+      display_name: "synthetic-restricted",
+      health_only: false,
+      role: "barangay_staff",
+      authorization_revision: "1",
       username: "synthetic-restricted",
       password_change_required: true,
     });
@@ -112,6 +196,11 @@ test.each(["/residents", "/field/map", "/field/offline"])(
 
 test("authorized field route opens dedicated UI while desktop GIS keeps the full workspace", async () => {
   vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "synthetic-field",
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
     username: "synthetic-field",
     health_only: false,
   });
@@ -148,13 +237,21 @@ test("anonymous online field navigation still requires staff login", async () =>
 });
 
 test("account switching removes previous private query data before reopening the workspace", async () => {
-  vi.mocked(getSession).mockResolvedValue({ username: "staff-a" });
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "staff-a",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "staff-a",
+  });
   const client = page();
   await screen.findByText("staff-a");
   client.setQueryData(["private-registry"], {
     confidential: "previous account",
   });
-  let finish!: (value: { username: string }) => void;
+  let finish!: (value: Awaited<ReturnType<typeof getSession>>) => void;
   vi.mocked(getSession).mockImplementation(
     () =>
       new Promise((resolve) => {
@@ -164,13 +261,31 @@ test("account switching removes previous private query data before reopening the
   act(() => announceLifecycleChange("session"));
   await screen.findByText("Checking staff session...");
   expect(screen.queryByText("Main barangay workspace")).toBeNull();
-  await act(async () => finish({ username: "staff-b" }));
+  await act(async () =>
+    finish({
+      managed: false,
+      display_name: "staff-b",
+      health_only: false,
+      role: null,
+      authorization_revision: null,
+      password_change_required: false,
+      username: "staff-b",
+    }),
+  );
   await screen.findByText("staff-b");
   expect(client.getQueryData(["private-registry"])).toBeUndefined();
 });
 
 test("session expiration removes cached records and returns to login", async () => {
-  vi.mocked(getSession).mockResolvedValue({ username: "staff-a" });
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "staff-a",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "staff-a",
+  });
   const client = page();
   await screen.findByText("staff-a");
   client.setQueryData(["private-registry"], ["synthetic-private"]);
@@ -181,7 +296,15 @@ test("session expiration removes cached records and returns to login", async () 
 });
 
 test("sign-out warns about offline loss and cancellation keeps encrypted work", async () => {
-  vi.mocked(getSession).mockResolvedValue({ username: "staff-a" });
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "staff-a",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "staff-a",
+  });
   vi.mocked(offlineSnapshotInfo).mockResolvedValue({
     owner: "staff-a",
     expiresAt: Date.now() + 60000,
@@ -198,7 +321,15 @@ test("sign-out warns about offline loss and cancellation keeps encrypted work", 
 });
 
 test("confirmed sign-out removes the offline copy and calls protected logout", async () => {
-  vi.mocked(getSession).mockResolvedValue({ username: "staff-a" });
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "staff-a",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "staff-a",
+  });
   vi.mocked(offlineSnapshotInfo).mockResolvedValue({
     owner: "staff-a",
     expiresAt: Date.now() + 60000,

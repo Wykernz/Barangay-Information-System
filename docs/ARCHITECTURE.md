@@ -570,3 +570,36 @@ use the existing authenticated request and audit context. Denial-audit write
 failure rolls back its insert, logs a fixed credential-free operational message
 and returns private/no-store 503. Other infrastructure failures are not denials.
 No new audit model, retention policy, dependency, API payload or migration.
+
+## Staff identity onboarding - BIMS-B02-IMPLEMENT
+
+The approved staff workflow now separates identity creation, first operational-role
+assignment and temporary credential issuance. User is canonical. Managed status is
+AccountAuthorization existence, not role truthiness; role may be NULL only for the
+staff_identity provisioning cohort. Existing rows receive compatibility origin
+existing. Supported subsequent writers preserve origin. Migration 0008 checks the
+role/origin combinations and NULL-role pending prohibition without changing 0001-0007.
+Its first reverse operation refuses after any staff-origin or NULL-role use.
+
+staff_identities owns atomic identity/first-role services. Both serialize through
+the established administration lock, validate trusted actor/capability and lock
+targets before mutation. First assignment and existing role change require canonical
+decimal-string target revisions. Identity creation never assigns a role; assignment
+never creates credentials. NULL-role deactivation and legacy group mutation deny.
+
+Shared lifecycle Python/SQL predicates require assigned recognized roles for managed
+authentication/recovery. New-origin activation-token issue/completion is unavailable
+before first password change; existing token and administrator recovery remain.
+An explicit validated managed session contract prevents NULL-role legacy/frontend
+offline fallback. No operational endpoint/capability policy or legacy conversion is
+introduced; managed operational isolation remains after mandatory password change.
+
+Directory status/action predicates use SQL CASE/EXISTS before filters/counts/pages.
+New initial_credential_eligible is distinct from ordinary temporary reissue/recovery.
+First-role success audit is atomic with state; its bounded denial signal exits the
+mutation transaction before one API writer records a separate durable audit. Audit
+outage produces fixed private/no-store 503. Existing reactivation auditing is intact.
+
+See [Batch 2 implementation/acceptance](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md) for actual
+test status, API contracts, migration limits and final provenance. No operational
+migration or deployment is implied by implementation source or disposable validation.

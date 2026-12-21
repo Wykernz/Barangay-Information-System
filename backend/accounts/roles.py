@@ -8,7 +8,8 @@ from django.db import transaction
 
 from audit.services import record_event
 
-from .models import User
+from .admin_services import _lock_administration
+from .models import AccountAuthorization, User
 
 StaffRole = Literal["healthcare_admin", "barangay_admin"]
 MANAGED_GROUPS = (
@@ -22,7 +23,10 @@ MANAGED_GROUPS = (
 @transaction.atomic
 def assign_staff_role(*, user: User, role: StaffRole, actor: User | None = None) -> User:
     """Replace only managed role groups, retaining unrelated permissions/history."""
+    _lock_administration()
     user = User.objects.select_for_update().get(pk=user.pk)
+    if AccountAuthorization.objects.filter(account=user).exists():
+        raise ValidationError("Managed accounts require managed role administration.")
     if role not in ("healthcare_admin", "barangay_admin"):
         raise ValidationError("Choose healthcare_admin or barangay_admin.")
     if role == "healthcare_admin" and (user.is_superuser or user.is_staff):

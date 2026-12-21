@@ -1969,3 +1969,81 @@ message. Nothing is staged, committed, pushed, merged or deployed. Batch 2 has n
 begun. Completion remains original offline/GIS **31/40 (77.5%)**, previous 77.5%,
 delta **0 percentage points**; this is scoped security evidence, not production,
 physical-device, trusted-HTTPS or full offline/operational acceptance.
+
+## BIMS-B02-DESIGN - 2026-12-20
+
+Batch 1.2 is published at f0e51d496ece6274889d6a418639c75d1ee759dd on
+feature/account-security-finalization. Initial worktree/index were clean, upstream
+0/0, and live origin feature HEAD matched. The new task authorizes design/source
+inspection only. No application, test or migration source has been changed.
+
+[Staff identity technical design](STAFF_IDENTITY_BATCH2_DESIGN.md) compares three
+representations, recommends a managed nullable role plus explicit onboarding
+provenance, and defines separate creation/first-assignment/credential actions,
+lifecycle/state/eligibility, migration compatibility, API/audit/UI behavior,
+requirements-based tests, exact future file inventory and consolidated order.
+It identifies the existing legacy fallback, alternate token completion and managed
+operational-isolation constraints rather than promising access after password change.
+
+The recommendations and D1-D7 decisions await owner/lead review. No proposed
+feature is implemented or newly tested. No functional suite/build/DDL, dependency
+installation, commit/push/merge/deployment or operational account/data access.
+Only design/decision/traceability/status documents are changed for this task.
+Original offline/GIS completion stays **31/40 (77.5%)**, previous 77.5%, change
+**0 percentage points**. No design credit is treated as mobile/offline/production
+or operational workflow acceptance. Batch 3 and the Batch 4 redesign remain deferred.
+
+## BIMS-B02-IMPLEMENT - 2026-12-21 (acceptance in progress)
+
+The subsequent explicit owner instruction approves D1-D7 and five corrections.
+Source now separates managed identity creation, first-role assignment and existing
+temporary issuance. Nullable managed role, immutable-through-supported-writers origin,
+revision contracts, NULL-role denials, initial token cohort guards, legacy mutator
+guards, explicit managed session validation/routing, SQL directory filters and bounded
+durable first-role denial auditing are implemented. Managed operational isolation,
+sensitive grants, reactivation and administrator recovery remain separate controls.
+
+See [consolidated implementation and actual evidence](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md).
+Final full suites, real browser acceptance and provenance remain in progress. Earlier
+diagnostic failures and corrections are recorded; no final acceptance is claimed yet.
+Migration DDL ran only in owned disposable clusters. Nothing staged/committed/pushed,
+merged/deployed or changed in operational accounts/data. Batch 3/4 remain deferred.
+Original offline/GIS remains **31/40 (77.5%)**, previous **77.5%**, delta **0 points**.
+
+Final handover update: implementation and functional acceptance completed:
+**1496 backend passed + 326 subtests (207.97s)**; **576 frontend passed / 79 files
+(260.81s)**; build/typecheck/scoped formatting/Ruff passed; **21 standalone
+concurrency cases (19.24s)**, both isolated schema modes and the final built real-HTTP
+browser passed. Normal owned-runner shutdown was reported. Full acceptance details,
+failures/corrections and the 52-path unstaged inventory are in the consolidated report.
+
+Checkpoint verification remains partially blocked: automatic approval review could
+not execute the last native fingerprint/snapshot/independent-cleanup verification
+because its service usage limit was reached. The blocked command was the native
+fingerprint/snapshot check; independent native cleanup remains unexecuted. Available
+repository-only checks verified branch/HEAD/upstream, 41 modified + 11 untracked,
+zero staged, unchanged local Main and tracked/untracked whitespace. Do not claim final provenance or checkpoint
+readiness until these checks run. No commit/push/merge/deployment or operational
+data mutation occurred. Offline/GIS remains 77.5%, delta zero; Batch 3 is outstanding.
+
+## Batch 2 final closeout - 2026-12-21
+
+Batch 2 staff identity creation, separate role assignment and
+initial credential integration are technically accepted within
+synthetic local A-D scope.
+
+Final functional acceptance: 1496 backend tests plus 326 subtests,
+576 frontend tests and 21 standalone concurrency tests passed.
+Schema, migration, build and real-HTTP browser checks passed.
+
+Final source/build/runner provenance and targeted independent
+native/Windows cleanup checks passed.
+
+Batch 2 implementation and isolated acceptance are complete.
+Feature-branch checkpoint publication is owner-authorized.
+Publication itself is verified through Git after the push.
+
+Batch 3 administrator provisioning remains outstanding.
+Managed operational isolation remains enabled.
+No production readiness or deployment acceptance is claimed.
+Offline/GIS remains 31/40 (77.5 percent).

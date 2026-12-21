@@ -44,6 +44,9 @@ async function disclose({ active = true, pending = false, issue = true } = {}) {
                 initial_activation_pending: pending,
                 managed: true,
                 protected: false,
+                temporary_password_eligible: active || pending,
+                authorization_revision: "1",
+                initial_role_assignment_eligible: false,
               },
             ],
           }

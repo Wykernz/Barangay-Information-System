@@ -9,11 +9,22 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-test("restricted legacy sessions purge their own previously prepared offline copy", async () => {
+test("restricted managed sessions purge their own previously prepared offline copy", async () => {
   vi.spyOn(api, "get").mockResolvedValue({
-    data: { username: "synthetic-staff", password_change_required: true },
+    data: {
+      username: "synthetic-staff",
+      display_name: "Synthetic Staff",
+      managed: true,
+      health_only: false,
+      role: "barangay_staff",
+      authorization_revision: "1",
+      password_change_required: true,
+    },
   });
   const result = await getSession();
   expect(result?.password_change_required).toBe(true);
-  expect(reconcileOfflineOwner).toHaveBeenCalledWith(null, undefined);
+  expect(reconcileOfflineOwner).toHaveBeenCalledWith(
+    null,
+    expect.any(AbortSignal),
+  );
 });

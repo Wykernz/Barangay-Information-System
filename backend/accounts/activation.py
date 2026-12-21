@@ -17,6 +17,7 @@ from .admin_services import (
 from .capabilities import Capability, Role
 from .lifecycle import (
     has_inactive_classification,
+    initial_token_allowed,
     require_ordinary_recovery_eligibility,
 )
 from .models import AccountAuthorization, User
@@ -58,6 +59,8 @@ def issue_activation(*, actor, account_id):
 
     user, state = _target(actor, account_id)
     require_ordinary_recovery_eligibility(user, state)
+    if not initial_token_allowed(user, state):
+        raise PermissionDenied("Initial onboarding requires a temporary password.")
 
     if state.role == Role.SYSTEM_ADMIN:
         raise PermissionDenied("Administrator recovery requires operator review.")
@@ -120,6 +123,7 @@ def complete_activation(*, account_id, token, password):
 
     if (
         state is None
+        or not initial_token_allowed(user, state)
         or not state.initial_activation_pending
         or has_inactive_classification(state)
         or state.role == Role.SYSTEM_ADMIN

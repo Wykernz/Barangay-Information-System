@@ -88,6 +88,7 @@ def test_role_change_records_lifecycle_reason(actor, target):
     change_account_role(
         actor=actor,
         account_id=target.pk,
+        expected_revision=str(AccountAuthorization.objects.get(account_id=target.pk).revision),
         role=Role.HEALTH_WORKER,
     )
 
@@ -131,6 +132,7 @@ def test_same_role_preserves_lifecycle_state(actor, target):
     change_account_role(
         actor=actor,
         account_id=target.pk,
+        expected_revision=str(AccountAuthorization.objects.get(account_id=target.pk).revision),
         role=Role.BARANGAY_STAFF,
     )
 
@@ -198,136 +200,11 @@ def test_lifecycle_database_constraints(target, reason, has_timestamp, pending, 
 
 
 def test_lifecycle_migration_preserves_existing_accounts():
-    from django.contrib.auth.hashers import make_password
-    from django.db import connection
-    from django.db.migrations.executor import MigrationExecutor
+    from accounts.test_staff_identity_migration import (
+        test_staff_identity_migration_in_fresh_cluster,
+    )
 
-    previous = [("accounts", "0006_initial_activation_pending")]
-
-    executor = MigrationExecutor(connection)
-    executor.migrate(previous)
-
-    records = []
-
-    try:
-        apps = executor.loader.project_state(previous).apps
-
-        old_user = apps.get_model("accounts", "User")
-        old_state = apps.get_model("accounts", "AccountAuthorization")
-
-        scenarios = [
-            (
-                "active-staff",
-                True,
-                Role.BARANGAY_STAFF,
-                False,
-                7,
-                None,
-            ),
-            (
-                "inactive-staff",
-                False,
-                Role.BARANGAY_STAFF,
-                False,
-                12,
-                "review_required",
-            ),
-            (
-                "pending-staff",
-                False,
-                Role.HEALTH_WORKER,
-                True,
-                3,
-                None,
-            ),
-            (
-                "inactive-admin",
-                False,
-                Role.SYSTEM_ADMIN,
-                False,
-                9,
-                "review_required",
-            ),
-            (
-                "legacy-active",
-                True,
-                None,
-                False,
-                None,
-                None,
-            ),
-            (
-                "legacy-inactive",
-                False,
-                None,
-                False,
-                None,
-                None,
-            ),
-        ]
-
-        for name, active, role, pending, revision, reason in scenarios:
-            password = make_password(None if pending else "Synthetic-Migration-Passphrase-2026!")
-
-            user = old_user.objects.create(
-                username=f"synthetic-migration-{name}",
-                password=password,
-                is_active=active,
-            )
-
-            if role is not None:
-                old_state.objects.create(
-                    account_id=user.pk,
-                    role=role,
-                    revision=revision,
-                    initial_activation_pending=pending,
-                )
-
-            records.append(
-                (
-                    user.pk,
-                    password,
-                    active,
-                    role,
-                    pending,
-                    revision,
-                    reason,
-                )
-            )
-
-    finally:
-        with connection.cursor() as cursor:
-            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
-
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-
-    assert len(records) == 6
-
-    for pk, password, active, role, pending, revision, reason in records:
-        user = User.objects.get(pk=pk)
-
-        assert user.password == password
-        assert user.is_active is active
-        assert not user.password_change_required
-        assert user.temporary_password_issued_at is None
-        assert user.temporary_password_expires_at is None
-        assert user.password_changed_at is None
-
-        if role is None:
-            assert not AccountAuthorization.objects.filter(account_id=pk).exists()
-            continue
-
-        state = AccountAuthorization.objects.get(account_id=pk)
-
-        assert state.role == role
-        assert state.revision == revision
-        assert state.initial_activation_pending is pending
-        assert state.inactive_reason == reason
-        assert state.inactive_since is None
-
-        if pending:
-            assert not user.has_usable_password()
+    test_staff_identity_migration_in_fresh_cluster()
 
 
 @pytest.mark.parametrize(
@@ -349,6 +226,7 @@ def test_historical_inactive_account_remains_under_review(actor, target, operati
         change_account_role(
             actor=actor,
             account_id=target.pk,
+            expected_revision=str(AccountAuthorization.objects.get(account_id=target.pk).revision),
             role=Role.HEALTH_WORKER,
         )
     else:

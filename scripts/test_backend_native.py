@@ -108,16 +108,22 @@ def main(arguments: list[str]) -> int:
         os.chdir(ROOT / "backend")
         # The workspace may deny writes to backend/.pytest_cache. Test results
         # do not require that optional cache.
-        if arguments in (["--multi-device"], ["--schema"], ["--account-security-browser"]):
+        if arguments in (
+            ["--multi-device"],
+            ["--schema"],
+            ["--account-security-browser"],
+            ["--staff-identity-migrations"],
+        ):
             if os.environ.get("BIMS_ISOLATED_CONCURRENCY") != "1":
                 raise RuntimeError("Isolated acceptance opt-in required.")
 
             if port in (5432, 55432):
                 raise RuntimeError("Reserved operational port selected.")
 
-            os.environ["DJANGO_SETTINGS_MODULE"] = 'config.settings'
+            os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
 
             import django
+
             django.setup()
 
             from django.core.management import call_command
@@ -132,14 +138,10 @@ def main(arguments: list[str]) -> int:
 
                 with connections["default"].cursor() as cursor:
                     cursor.execute("SHOW data_directory")
-                    actual_directory = Path(
-                        cursor.fetchone()[0]
-                    ).resolve()
+                    actual_directory = Path(cursor.fetchone()[0]).resolve()
 
                 if actual_directory != data.resolve():
-                    raise RuntimeError(
-                        "Connected cluster identity mismatch."
-                    )
+                    raise RuntimeError("Connected cluster identity mismatch.")
 
                 print(
                     "PASS: Fresh isolated cluster verified.",
@@ -157,8 +159,17 @@ def main(arguments: list[str]) -> int:
                     verbosity=0,
                 )
 
+                if arguments == ["--staff-identity-migrations"]:
+                    worker = runpy.run_path(
+                        str(ROOT / "scripts" / "staff_identity_migration_acceptance.py")
+                    )
+                    worker["run_acceptance"]()
+                    return 0
+
                 if arguments == ["--account-security-browser"]:
-                    browser_acceptance = runpy.run_path(str(ROOT / "scripts" / "account_security_browser.py"))
+                    browser_acceptance = runpy.run_path(
+                        str(ROOT / "scripts" / "account_security_browser.py")
+                    )
                     browser_acceptance["run_acceptance"](location)
                     return 0
 

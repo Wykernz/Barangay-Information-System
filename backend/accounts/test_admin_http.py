@@ -73,6 +73,7 @@ def test_managed_session_returns_role_and_revision(managed_account):
         "username": user.username,
         "display_name": user.username,
         "health_only": False,
+        "managed": True,
         "role": Role.SYSTEM_ADMIN.value,
         "authorization_revision": str(state.revision),
     }

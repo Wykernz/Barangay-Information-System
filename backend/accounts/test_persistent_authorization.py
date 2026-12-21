@@ -31,6 +31,17 @@ class PersistentAuthorizationTests(TestCase):
     def test_unassigned_account_denied(self):
         self.assertIsNone(load_principal(self.user))
 
+    def test_managed_null_role_denied_even_with_active_legacy_privileges(self):
+        from django.contrib.auth.models import Group
+
+        AccountAuthorization.objects.create(
+            account=self.user, role=None, provisioning_origin="staff_identity"
+        )
+        self.user.groups.add(Group.objects.create(name="Barangay Administrators"))
+        self.user.is_active = True
+        self.user.save(update_fields=["is_active"])
+        self.assertIsNone(load_principal(self.user))
+
     def test_superuser_does_not_inherit_authorization(self):
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])

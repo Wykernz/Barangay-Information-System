@@ -3,8 +3,14 @@
 import pytest
 from django.utils import timezone
 
-from accounts.admin_api import AccountDirectorySerializer
+from accounts.admin_api import AccountDirectorySerializer, AdministratorAccountViewSet
 from accounts.models import AccountAuthorization, User
+
+
+def directory_data(user):
+    # Exercise the same bounded SQL projection used by the real directory.
+    current = AdministratorAccountViewSet().get_queryset().get(pk=user.pk)
+    return AccountDirectorySerializer(current).data
 
 
 @pytest.mark.django_db
@@ -40,7 +46,7 @@ def test_directory_reactivation_eligibility(role, active, pending, reason, has_t
     )
 
     user = User.objects.get(pk=user.pk)
-    data = AccountDirectorySerializer(user).data
+    data = directory_data(user)
 
     assert data["managed"] is True
     assert data["inactive_reason"] == reason
@@ -55,7 +61,7 @@ def test_unmanaged_directory_account_is_not_eligible():
         is_active=False,
     )
 
-    data = AccountDirectorySerializer(user).data
+    data = directory_data(user)
 
     assert data["managed"] is False
     assert data["protected"] is True
@@ -80,7 +86,7 @@ def test_legacy_privileged_directory_account_is_not_eligible(privilege):
     )
 
     user = User.objects.get(pk=user.pk)
-    data = AccountDirectorySerializer(user).data
+    data = directory_data(user)
 
     assert data["protected"] is True
     assert data["reactivation_eligible"] is False
@@ -108,10 +114,7 @@ def test_directory_security_exclusions(restriction):
         inactive_since=timezone.now(),
     )
 
-    assert (
-        AccountDirectorySerializer(User.objects.get(pk=user.pk)).data["reactivation_eligible"]
-        is True
-    )
+    assert directory_data(user)["reactivation_eligible"] is True
 
     if restriction == "group":
         group = Group.objects.create(name="Synthetic legacy group")
@@ -126,7 +129,7 @@ def test_directory_security_exclusions(restriction):
             encrypted_secret=b"synthetic-test-placeholder",
         )
 
-    data = AccountDirectorySerializer(User.objects.get(pk=user.pk)).data
+    data = directory_data(user)
 
     assert data["reactivation_eligible"] is False
     assert data["inactive_reason"] == "deactivated"
