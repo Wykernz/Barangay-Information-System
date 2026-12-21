@@ -9,6 +9,7 @@ import pyotp
 from cryptography.fernet import Fernet, InvalidToken
 from django.db import transaction
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from audit.services import record_event
 
@@ -178,6 +179,7 @@ def verify_administrator_code(*, account_id, revision, code):
     return True
 
 
+@sensitive_variables()
 @transaction.atomic
 def enroll_administrator(*, account_id, secret, code, expected_revision=None):
     """Trusted operator enrollment after authenticator confirmation.
@@ -191,7 +193,6 @@ def enroll_administrator(*, account_id, secret, code, expected_revision=None):
         AccountAuthorization.objects.select_for_update()
         .filter(
             account_id=account_id,
-            **authenticated_lifecycle_filters(),
             role=Role.SYSTEM_ADMIN,
         )
         .first()
@@ -200,7 +201,22 @@ def enroll_administrator(*, account_id, secret, code, expected_revision=None):
     if state is None:
         return False
 
-    if not state.account.has_usable_password():
+    from .administrator_identities import administrator_enrollment_eligible
+    from .lifecycle import authenticated_access_allowed
+
+    user = state.account
+
+    existing_eligible = authenticated_access_allowed(user, state) and user.has_usable_password()
+
+    pending_eligible = administrator_enrollment_eligible(user, state)
+
+    if not (existing_eligible or pending_eligible):
+        return False
+
+    if pending_eligible and expected_revision is None:
+        return False
+
+    if state.revision >= 9223372036854775807:
         return False
 
     if expected_revision is not None and (

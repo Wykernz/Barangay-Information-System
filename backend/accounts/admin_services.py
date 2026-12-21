@@ -64,16 +64,77 @@ def _target(actor, account_id):
     return user, state
 
 
+def administrator_is_ready(user, state):
+    """Conservatively identify administrators eligible for normal access."""
+    from django.contrib.auth.hashers import identify_hasher
+
+    from .lifecycle import authenticated_access_allowed
+    from .mfa import MFAUnavailable, decrypt_secret
+    from .models import AdministratorMFA
+
+    if (
+        state.role != Role.SYSTEM_ADMIN
+        or not authenticated_access_allowed(user, state)
+        or not user.has_usable_password()
+        or user.password_change_required
+        or user.is_staff
+        or user.is_superuser
+        or user.groups.exists()
+        or user.user_permissions.exists()
+    ):
+        return False
+
+    # Newly provisioned administrators must complete password replacement
+    # before they count as usable administrators.
+    if state.provisioning_origin == "administrator_identity" and (
+        user.password_changed_at is None
+        or user.temporary_password_issued_at is not None
+        or user.temporary_password_expires_at is not None
+        or state.capability_grants.exists()
+    ):
+        return False
+
+    try:
+        identify_hasher(user.password)
+    except ValueError:
+        return False
+
+    credential = AdministratorMFA.objects.filter(
+        authorization=state,
+        confirmed_at__isnull=False,
+        last_accepted_step__isnull=False,
+    ).first()
+
+    if credential is None:
+        return False
+
+    try:
+        decrypt_secret(state.pk, credential.encrypted_secret)
+    except MFAUnavailable:
+        return False
+
+    return True
+
+
 def _protect_last_admin(user, state):
+    """Caller must hold the administration transaction lock."""
     if state.role != Role.SYSTEM_ADMIN or not user.is_active:
         return
 
-    remaining = AccountAuthorization.objects.filter(
-        role=Role.SYSTEM_ADMIN,
-        account__is_active=True,
-    ).exclude(account=user)
+    remaining = (
+        AccountAuthorization.objects.filter(
+            role=Role.SYSTEM_ADMIN,
+            account__is_active=True,
+            account__password_change_required=False,
+            initial_activation_pending=False,
+            inactive_reason__isnull=True,
+            inactive_since__isnull=True,
+        )
+        .exclude(account=user)
+        .select_related("account")
+    )
 
-    if not remaining.exists():
+    if not any(administrator_is_ready(candidate.account, candidate) for candidate in remaining):
         raise ValidationError("The last active system administrator is protected.")
 
 

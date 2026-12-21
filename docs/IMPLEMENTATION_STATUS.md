@@ -2047,3 +2047,36 @@ Batch 3 administrator provisioning remains outstanding.
 Managed operational isolation remains enabled.
 No production readiness or deployment acceptance is claimed.
 Offline/GIS remains 31/40 (77.5 percent).
+
+## Batch 3 final closeout - 2026-12-21
+
+Dedicated system administrator identity creation, trusted
+MFA enrollment and separate initial credential issuance
+are implemented within the approved local scope.
+
+Fresh issuer MFA, documented justification, revision checks,
+mandatory password replacement, last usable administrator
+protection, transactional auditing and dedicated disclosure
+safeguards are implemented.
+
+Final acceptance: 1599 backend tests plus 326 subtests,
+619 frontend tests across 80 files and 8 standalone
+administrator concurrency tests passed.
+
+Both schema modes, migration consistency, OpenAPI, Ruff,
+scoped Prettier, TypeScript and production build passed.
+Existing real HTTP browser acceptance passed as reported
+by Codex after Windows-to-WSL connectivity recovered.
+
+All 13 selected source snapshot comparisons passed.
+Targeted native and Windows cleanup checks passed.
+
+Detailed evidence and limitations:
+[ADMINISTRATOR_PROVISIONING_BATCH3_ACCEPTANCE.md](ADMINISTRATOR_PROVISIONING_BATCH3_ACCEPTANCE.md).
+
+Implementation and planned executable acceptance are complete.
+Final Git inventory review and publication remain pending.
+
+Batch 4 redesign and subsequent security/operational work
+remain separate. No production readiness is established.
+Original offline/GIS remains 31/40 (77.5 percent), delta zero.

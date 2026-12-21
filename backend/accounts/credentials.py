@@ -16,7 +16,12 @@ from rest_framework.exceptions import PermissionDenied
 
 from audit.services import record_event
 
-from .admin_services import _lock_administration, _require_actor, _target
+from .admin_services import (
+    _lock_administration,
+    _protect_last_admin,
+    _require_actor,
+    _target,
+)
 from .capabilities import Capability, Role
 from .lifecycle import (
     authenticated_access_allowed,
@@ -67,15 +72,39 @@ def issue_temporary_password(*, request: HttpRequest, account_id: int) -> str:
     _lock_administration()
     _require_issuer(request)
     user, state = _target(request.user, account_id)
+    if state.provisioning_origin == "administrator_identity" and user.password_changed_at is None:
+        raise PermissionDenied("Dedicated administrator credential issuance required.")
+
+    return _issue_locked_password(request=request, user=user, state=state)
+
+
+@sensitive_variables()
+def _issue_locked_password(*, request, user, state):
+    """Internal issuance helper; caller holds lock and authorizes operation."""
     require_ordinary_recovery_eligibility(user, state)
     if user.groups.exists() or user.user_permissions.exists():
         raise ValidationError("Legacy permissions require reviewed migration.")
     if state.role == Role.SYSTEM_ADMIN:
+        from .administrator_identities import pending_administrator_identity
+
+        if (
+            state.provisioning_origin == "administrator_identity"
+            and state.initial_activation_pending
+            and not pending_administrator_identity(user, state)
+        ):
+            raise PermissionDenied("Administrator onboarding requires review.")
+
+        if state.revision >= 9223372036854775807:
+            raise PermissionDenied("Authorization revision unavailable.")
+
+        _protect_last_admin(user, state)
+
         credential = (
             AdministratorMFA.objects.select_for_update()
             .filter(
                 authorization=state,
                 confirmed_at__isnull=False,
+                last_accepted_step__isnull=False,
             )
             .first()
         )
@@ -113,6 +142,67 @@ def issue_temporary_password(*, request: HttpRequest, account_id: int) -> str:
         actor=request.user,
         metadata={"purpose": "initial_activation" if initial_activation else "active_recovery"},
     )
+    return password
+
+
+@sensitive_variables()
+@transaction.atomic
+def issue_administrator_credentials(*, request, account_id, reason, code, expected_revision):
+    from .administrator_identities import administrator_credential_eligible
+    from .administrator_onboarding_audit import AdministratorOnboardingDenied
+    from .staff_identities import validate_revision
+
+    _lock_administration()
+    _require_issuer(request)
+
+    reason = validate_reactivation_input(
+        reason=reason,
+        code=code,
+        review_confirmed=True,
+    )
+    revision = validate_revision(expected_revision)
+
+    try:
+        user, state = _target(request.user, account_id)
+    except (ValidationError, PermissionDenied):
+        raise AdministratorOnboardingDenied("target_unavailable") from None
+
+    if state.role != Role.SYSTEM_ADMIN:
+        raise AdministratorOnboardingDenied("target_unavailable")
+
+    if not administrator_credential_eligible(user, state):
+        raise AdministratorOnboardingDenied("target_ineligible", target=user)
+
+    if state.revision != revision:
+        raise AdministratorOnboardingDenied("stale_revision", target=user)
+
+    if not verify_administrator_code(
+        account_id=request.user.pk,
+        revision=request.session.get(SESSION_REVISION_KEY),
+        code=code,
+    ):
+        raise AdministratorOnboardingDenied("mfa_rejected", target=user)
+
+    previous_revision = state.revision
+
+    password = _issue_locked_password(
+        request=request,
+        user=user,
+        state=state,
+    )
+
+    record_event(
+        action="accounts.admin.administrator_credentials_issued",
+        target=user,
+        actor=request.user,
+        metadata={
+            "reason": reason,
+            "previous_revision": previous_revision,
+            "revision": state.revision,
+            "outcome": "success",
+        },
+    )
+
     return password
 
 

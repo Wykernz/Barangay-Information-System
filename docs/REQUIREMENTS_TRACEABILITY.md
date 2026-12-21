@@ -1200,3 +1200,37 @@ ignored local acceptance manifests/snapshots.
 No production, physical-device, trusted HTTPS or operational
 endpoint acceptance is inferred from these results.
 No unrelated requirements receive completion credit.
+
+## Batch 3 final closeout - 2026-12-21
+
+IAM-001/003/006: dedicated administrator identity creation,
+trusted MFA enrollment, separate credential issuance and
+transactional accountability.
+
+IAM-002/005/007: lifecycle eligibility, canonical revisions,
+fresh MFA, replay protection, mandatory password replacement,
+session boundaries and last usable administrator protection.
+
+IAM-004: preserved role separation, exceptional-grant
+boundaries and managed operational isolation.
+
+NFR-SEC-001/PRI-001: strict validation, bounded denial audits,
+private credential disclosure, rollback and cancellation
+safeguards.
+
+NFR-ACC-001: dedicated administrator directory, explicit
+review and confirmation, conflict and eligibility states.
+Full administration redesign and human UAT remain pending.
+
+NFR-MNT-001: additive migration, reverse guard, dedicated
+regression/concurrency coverage, schema/build validation,
+source provenance and targeted cleanup.
+
+Evidence: ADMINISTRATOR_PROVISIONING_BATCH3_ACCEPTANCE.md.
+
+These mappings record scoped implementation and synthetic
+acceptance evidence, not complete requirement certification.
+
+No production, physical-device, trusted HTTPS or operational
+endpoint acceptance is inferred. No additional offline/GIS
+completion credit is awarded.

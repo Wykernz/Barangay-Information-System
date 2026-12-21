@@ -66,7 +66,11 @@ class AccountAuthorization(models.Model):
     )
     provisioning_origin = models.CharField(
         max_length=32,
-        choices=[("existing", "existing"), ("staff_identity", "staff_identity")],
+        choices=[
+            ("existing", "existing"),
+            ("staff_identity", "staff_identity"),
+            ("administrator_identity", "administrator_identity"),
+        ],
         default="existing",
         editable=False,
     )
@@ -117,6 +121,11 @@ class AccountAuthorization(models.Model):
                                 ],
                             )
                         )
+                    )
+                    | models.Q(
+                        provisioning_origin="administrator_identity",
+                        role__isnull=False,
+                        role=Role.SYSTEM_ADMIN,
                     )
                 ),
                 name="account_auth_origin_role",

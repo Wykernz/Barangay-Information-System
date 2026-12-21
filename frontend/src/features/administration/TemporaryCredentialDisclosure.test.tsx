@@ -217,3 +217,50 @@ test("pending credential is discarded when signing out", async () => {
   expect(request.signal?.aborted).toBe(true);
   expect(screen.queryByText("Synthetic-Delayed-Credential!")).toBeNull();
 });
+
+test.each([
+  { expires_in_seconds: 86400 },
+  { temporary_password: "", expires_in_seconds: 86400 },
+  {
+    temporary_password: "Synthetic-Invalid-Credential!",
+    expires_in_seconds: 0,
+  },
+  {
+    temporary_password: "Synthetic-Invalid-Credential!",
+    expires_in_seconds: "86400",
+  },
+  {
+    temporary_password: "Synthetic-Invalid-Credential!",
+  },
+])(
+  "malformed staff credential response shows uncertainty without disclosure: %j",
+  async (data) => {
+    await disclose({ issue: false });
+
+    vi.mocked(api.post).mockResolvedValueOnce({ data });
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Issue temporary password",
+      }),
+    );
+
+    const alert = await screen.findByRole("alert");
+
+    expect(alert.textContent).toBe(
+      "The credential response could not be verified. The password may already have been issued. Refresh and review the account before taking further action.",
+    );
+
+    expect(screen.queryByRole("status")).toBeNull();
+
+    expect(screen.queryByText("Synthetic-Invalid-Credential!")).toBeNull();
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Dismiss credential",
+      }),
+    ).toBeNull();
+
+    expect(api.post).toHaveBeenCalledTimes(1);
+  },
+);

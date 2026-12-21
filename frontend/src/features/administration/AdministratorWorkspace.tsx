@@ -28,6 +28,8 @@ type Account = {
   lifecycle_status?: string;
   initial_role_assignment_eligible?: boolean;
   temporary_password_eligible?: boolean;
+  administrator_onboarding_status?: string | null;
+  administrator_credential_eligible?: boolean;
 };
 
 type Directory = {
@@ -72,10 +74,17 @@ const statusLabels: Record<string, string> = {
   system_administrator: "Protected administrator",
 };
 
+const administratorStatuses: Record<string, string> = {
+  ...statusLabels,
+  mfa_enrollment_pending: "Awaiting MFA enrollment",
+  credentials_pending: "Ready for initial password",
+};
+
 const sections = [
   "Overview",
   "Staff accounts",
   "Roles & permissions",
+  "System administrators",
   "Account recovery",
   "Active sessions",
   "Security events",
@@ -108,6 +117,9 @@ export default function AdministratorWorkspace({
   const roleButton = useRef<HTMLButtonElement | null>(null);
   const [createdUsername, setCreatedUsername] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [creatingAdministrator, setCreatingAdministrator] = useState(false);
+  const [issuingAdministrator, setIssuingAdministrator] =
+    useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -137,6 +149,8 @@ export default function AdministratorWorkspace({
 
   const clearCredentialContext = useCallback(() => {
     pending.current?.abort();
+    setCreatingAdministrator(false);
+    setIssuingAdministrator(null);
     setCredential(null);
     setReactivating(null);
     setReason("");
@@ -149,6 +163,15 @@ export default function AdministratorWorkspace({
 
   function navigateSection(nextSection: Section) {
     clearCredentialContext();
+    if (
+      nextSection === "System administrators" ||
+      section === "System administrators"
+    ) {
+      setSearch("");
+      setPage(1);
+      setRoleFilter("");
+      setStatusFilter("");
+    }
     setSection(nextSection);
     setCreating(false);
     setMessage("");
@@ -188,6 +211,8 @@ export default function AdministratorWorkspace({
     gcTime: 0,
   });
 
+  const effectiveRole =
+    section === "System administrators" ? "system_admin" : roleFilter;
   const directory = useQuery({
     queryKey: [
       "administration",
@@ -195,14 +220,14 @@ export default function AdministratorWorkspace({
       "accounts",
       search,
       page,
-      roleFilter,
+      effectiveRole,
       statusFilter,
     ],
     queryFn: async ({ signal }) =>
       (
         await api.get<Directory>("administration/accounts/", {
           signal,
-          params: { search, page, role: roleFilter, status: statusFilter },
+          params: { search, page, role: effectiveRole, status: statusFilter },
         })
       ).data,
     enabled: overview.isSuccess && !overview.isError,
@@ -248,7 +273,6 @@ export default function AdministratorWorkspace({
         queryKey: ["administration", username],
       });
       controller.signal.throwIfAborted();
-      setMessage(success);
       if (disclose) {
         if (
           typeof result.data?.temporary_password !== "string" ||
@@ -256,13 +280,18 @@ export default function AdministratorWorkspace({
           typeof result.data?.expires_in_seconds !== "number" ||
           !Number.isSafeInteger(result.data.expires_in_seconds) ||
           result.data.expires_in_seconds <= 0
-        )
-          throw new Error("Invalid credential response.");
+        ) {
+          setError(
+            "The credential response could not be verified. The password may already have been issued. Refresh and review the account before taking further action.",
+          );
+          return false;
+        }
         setCredential({
           password: result.data.temporary_password,
           expires: result.data.expires_in_seconds,
         });
       }
+      setMessage(success);
       return true;
     } catch (failure) {
       if (controller.signal.aborted) return false;
@@ -274,8 +303,11 @@ export default function AdministratorWorkspace({
         await client.invalidateQueries({
           queryKey: ["administration", username, "accounts"],
         });
+        if (controller.signal.aborted) return false;
         setError(
-          "Account setup changed. Review the refreshed account and select its role again.",
+          endpoint.endsWith("/administrator-credentials/")
+            ? "Administrator state changed. Review the refreshed account before issuing credentials."
+            : "Account setup changed. Review the refreshed account and select its role again.",
         );
         return false;
       }
@@ -335,6 +367,129 @@ export default function AdministratorWorkspace({
     );
 
     if (success) resetReactivation();
+  }
+
+  function canIssueAdministrator(account: Account) {
+    const revision = account.authorization_revision;
+
+    return (
+      account.role === "system_admin" &&
+      account.managed === true &&
+      account.protected === false &&
+      account.username !== username &&
+      account.administrator_credential_eligible === true &&
+      (account.administrator_onboarding_status === "credentials_pending" ||
+        account.administrator_onboarding_status === "temporary_expired") &&
+      typeof revision === "string" &&
+      /^[1-9][0-9]{0,18}$/.test(revision) &&
+      (revision.length < 19 || revision <= "9223372036854775807")
+    );
+  }
+
+  async function submitAdministratorCredentials(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+
+    const account = issuingAdministrator;
+
+    if (
+      section !== "System administrators" ||
+      !account ||
+      !canIssueAdministrator(account) ||
+      !account.authorization_revision ||
+      busy ||
+      pending.current ||
+      directory.isFetching ||
+      directory.isError ||
+      !navigator.onLine ||
+      document.hidden ||
+      !reviewed ||
+      reason.trim().length < 10 ||
+      reason.trim().length > 500 ||
+      Array.from(reason.trim()).some((character) => {
+        const value = character.charCodeAt(0);
+        return value < 32 || value === 127;
+      }) ||
+      !/^[0-9]{6}$/.test(code)
+    )
+      return;
+
+    const current = directory.data?.results.find(
+      (item) => item.id === account.id,
+    );
+
+    if (
+      !current ||
+      !canIssueAdministrator(current) ||
+      current.authorization_revision !== account.authorization_revision ||
+      current.administrator_onboarding_status !==
+        account.administrator_onboarding_status
+    ) {
+      clearCredentialContext();
+      setError(
+        "Administrator state changed. Refresh and review the account again.",
+      );
+      return;
+    }
+
+    const payload = {
+      reason: reason.trim(),
+      code,
+      expected_revision: account.authorization_revision,
+    };
+
+    setIssuingAdministrator(null);
+    setReason("");
+    setCode("");
+    setReviewed(false);
+
+    await mutate(
+      `administration/accounts/${account.id}/administrator-credentials/`,
+      payload,
+      `Temporary password issued for ${account.username}. MFA and password replacement are required before administration access.`,
+      true,
+    );
+  }
+
+  async function createAdministrator(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (
+      section !== "System administrators" ||
+      !creatingAdministrator ||
+      busy ||
+      pending.current ||
+      !navigator.onLine ||
+      document.hidden ||
+      reason.trim().length < 10 ||
+      reason.trim().length > 500 ||
+      Array.from(reason.trim()).some((character) => {
+        const value = character.charCodeAt(0);
+        return value < 32 || value === 127;
+      }) ||
+      !/^[0-9]{6}$/.test(code)
+    )
+      return;
+
+    const data = new FormData(event.currentTarget);
+    const submittedCode = code;
+    const justification = reason.trim();
+
+    setCode("");
+    setReason("");
+    setCreatingAdministrator(false);
+
+    await mutate(
+      "administration/accounts/administrator-identity/",
+      {
+        username: String(data.get("username")),
+        display_name: String(data.get("display_name")),
+        reason: justification,
+        code: submittedCode,
+      },
+      "Administrator identity created. Trusted-operator MFA enrollment is required before issuing credentials. Active filters may hide the new identity.",
+    );
   }
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
@@ -669,6 +824,7 @@ export default function AdministratorWorkspace({
 
           {canManage &&
             (section === "Staff accounts" ||
+              section === "System administrators" ||
               section === "Active sessions" ||
               section === "Account recovery") && (
               <section className="bims-admin-panel">
@@ -684,51 +840,72 @@ export default function AdministratorWorkspace({
                       setPage(1);
                     }}
                   />
-                  <select
-                    aria-label="Filter by role"
-                    value={roleFilter}
-                    onChange={(event) => {
-                      clearCredentialContext();
-                      setRoleFilter(event.target.value);
-                      setPage(1);
-                    }}
-                  >
-                    <option value="">All roles</option>
-                    <option value="unassigned">Role not assigned</option>
-                    {Object.entries(roles).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Filter by status"
-                    value={statusFilter}
-                    onChange={(event) => {
-                      clearCredentialContext();
-                      setStatusFilter(event.target.value);
-                      setPage(1);
-                    }}
-                  >
-                    <option value="">All statuses</option>
-                    {[
-                      "unassigned",
-                      "initial_credentials_pending",
-                      "recovery_pending",
-                      "password_change_required",
-                      "temporary_expired",
-                      "active",
-                      "deactivated",
-                      "role_changed",
-                      "review_required",
-                      "legacy",
-                      "system_administrator",
-                    ].map((value) => (
-                      <option key={value} value={value}>
-                        {statusLabels[value]}
-                      </option>
-                    ))}
-                  </select>
+                  {section !== "System administrators" && (
+                    <>
+                      <select
+                        aria-label="Filter by role"
+                        value={roleFilter}
+                        onChange={(event) => {
+                          clearCredentialContext();
+                          setRoleFilter(event.target.value);
+                          setPage(1);
+                        }}
+                      >
+                        <option value="">All roles</option>
+                        <option value="unassigned">Role not assigned</option>
+                        {Object.entries(roles).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Filter by status"
+                        value={statusFilter}
+                        onChange={(event) => {
+                          clearCredentialContext();
+                          setStatusFilter(event.target.value);
+                          setPage(1);
+                        }}
+                      >
+                        <option value="">All statuses</option>
+                        {[
+                          "unassigned",
+                          "initial_credentials_pending",
+                          "recovery_pending",
+                          "password_change_required",
+                          "temporary_expired",
+                          "active",
+                          "deactivated",
+                          "role_changed",
+                          "review_required",
+                          "legacy",
+                          "system_administrator",
+                        ].map((value) => (
+                          <option key={value} value={value}>
+                            {statusLabels[value]}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+                  {section === "System administrators" && (
+                    <button
+                      type="button"
+                      className="bims-admin-primary"
+                      disabled={busy}
+                      onClick={() => {
+                        const opening = !creatingAdministrator;
+                        clearCredentialContext();
+                        setCreating(false);
+                        setMessage("");
+                        setError("");
+                        setCreatingAdministrator(opening);
+                      }}
+                    >
+                      {creatingAdministrator ? "Cancel" : "Add administrator"}
+                    </button>
+                  )}
                   {section === "Staff accounts" && (
                     <button
                       className="bims-admin-primary"
@@ -738,6 +915,220 @@ export default function AdministratorWorkspace({
                     </button>
                   )}
                 </div>
+
+                {section === "System administrators" && (
+                  <div className="bims-admin-panel">
+                    <h2>Administrator onboarding</h2>
+                    <p>
+                      Create an identity, complete trusted-operator MFA
+                      enrollment, then issue its initial temporary password.
+                    </p>
+                    <details>
+                      <summary>
+                        Trusted-operator enrollment instructions
+                      </summary>
+                      <p>
+                        An authorized deployment operator must verify the
+                        account holder and use a private interactive terminal
+                        connected to the intended BIMS environment.
+                      </p>
+                      <p>From the configured backend environment, run:</p>
+                      <p>
+                        <code>python manage.py enroll_admin_mfa USERNAME</code>
+                      </p>
+                      <p>
+                        Replace USERNAME with the reviewed account username.
+                        Complete authenticator setup and confirmation privately.
+                        Never share the enrollment secret or confirmation code
+                        through chat, email, screenshots, or audit notes.
+                      </p>
+                      <p>
+                        After successful enrollment, refresh onboarding status.
+                        Credential issuance requires a fresh code from your own
+                        administrator authenticator.
+                      </p>
+                    </details>
+                    <button
+                      type="button"
+                      disabled={busy || directory.isFetching}
+                      onClick={() => {
+                        clearCredentialContext();
+                        void directory.refetch();
+                      }}
+                    >
+                      Refresh onboarding status
+                    </button>
+                  </div>
+                )}
+
+                {section === "System administrators" &&
+                  issuingAdministrator && (
+                    <form
+                      className="bims-admin-form bims-reactivation"
+                      onSubmit={submitAdministratorCredentials}
+                      autoComplete="off"
+                    >
+                      <h2>
+                        {issuingAdministrator.administrator_onboarding_status ===
+                        "temporary_expired"
+                          ? "Reissue temporary password"
+                          : "Issue initial password"}
+                      </h2>
+                      <p>
+                        Administrator:{" "}
+                        <strong>{issuingAdministrator.display_name}</strong> (
+                        {issuingAdministrator.username})
+                      </p>
+                      <p>
+                        Existing authenticator enrollment is preserved. The
+                        temporary password is disclosed once and must be
+                        replaced by the account holder after signing in and
+                        verifying MFA.
+                      </p>
+                      <label>
+                        Issuance justification
+                        <textarea
+                          value={reason}
+                          onChange={(event) => setReason(event.target.value)}
+                          minLength={10}
+                          maxLength={500}
+                          rows={3}
+                          required
+                          disabled={busy}
+                        />
+                      </label>
+                      <label>
+                        Your authenticator code
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          value={code}
+                          onChange={(event) =>
+                            setCode(
+                              event.target.value
+                                .replace(/[^0-9]/g, "")
+                                .slice(0, 6),
+                            )
+                          }
+                          required
+                          disabled={busy}
+                        />
+                      </label>
+                      <label className="bims-review-confirmation">
+                        <input
+                          type="checkbox"
+                          checked={reviewed}
+                          onChange={(event) =>
+                            setReviewed(event.target.checked)
+                          }
+                          required
+                          disabled={busy}
+                        />
+                        I reviewed this administrator identity and its
+                        credential eligibility.
+                      </label>
+                      <div className="bims-admin-actions">
+                        <button
+                          type="button"
+                          onClick={clearCredentialContext}
+                          disabled={busy}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="bims-admin-primary"
+                          disabled={
+                            busy ||
+                            directory.isFetching ||
+                            directory.isError ||
+                            !reviewed ||
+                            reason.trim().length < 10 ||
+                            code.length !== 6
+                          }
+                        >
+                          Confirm password issuance
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                {section === "System administrators" &&
+                  creatingAdministrator && (
+                    <form
+                      className="bims-admin-form bims-reactivation"
+                      onSubmit={createAdministrator}
+                      autoComplete="off"
+                    >
+                      <h2>New administrator identity</h2>
+                      <p>
+                        Create a privileged identity without issuing a password.
+                        Trusted-operator MFA enrollment must be completed first.
+                      </p>
+                      <label>
+                        Username
+                        <input
+                          name="username"
+                          required
+                          maxLength={150}
+                          disabled={busy}
+                        />
+                      </label>
+                      <label>
+                        Display name
+                        <input
+                          name="display_name"
+                          required
+                          maxLength={150}
+                          disabled={busy}
+                        />
+                      </label>
+                      <label>
+                        Provisioning justification
+                        <textarea
+                          value={reason}
+                          onChange={(event) => setReason(event.target.value)}
+                          minLength={10}
+                          maxLength={500}
+                          rows={3}
+                          required
+                          disabled={busy}
+                        />
+                      </label>
+                      <label>
+                        Your authenticator code
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          value={code}
+                          onChange={(event) =>
+                            setCode(
+                              event.target.value
+                                .replace(/[^0-9]/g, "")
+                                .slice(0, 6),
+                            )
+                          }
+                          required
+                          disabled={busy}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="bims-admin-primary"
+                        disabled={
+                          busy || reason.trim().length < 10 || code.length !== 6
+                        }
+                      >
+                        Create administrator
+                      </button>
+                    </form>
+                  )}
 
                 {creating && (
                   <form className="bims-admin-form" onSubmit={createAccount}>
@@ -765,7 +1156,11 @@ export default function AdministratorWorkspace({
 
                 {directory.isPending && <p>Loading accounts...</p>}
                 {directory.isError && (
-                  <p role="alert">Unable to load the staff directory.</p>
+                  <p role="alert">
+                    {section === "System administrators"
+                      ? "Unable to load the administrator directory."
+                      : "Unable to load the staff directory."}
+                  </p>
                 )}
 
                 {directory.isSuccess && !directory.isError && (
@@ -777,7 +1172,11 @@ export default function AdministratorWorkspace({
                       <table>
                         <thead>
                           <tr>
-                            <th>Staff member</th>
+                            <th>
+                              {section === "System administrators"
+                                ? "Administrator"
+                                : "Staff member"}
+                            </th>
                             <th>Role</th>
                             <th>Status</th>
                             <th>Actions</th>
@@ -804,23 +1203,72 @@ export default function AdministratorWorkspace({
                                       : "Legacy account"}{" "}
                                 </td>
                                 <td>
-                                  {account.lifecycle_status
-                                    ? (statusLabels[account.lifecycle_status] ??
-                                      "Account review required")
-                                    : account.is_active
-                                      ? "Active"
-                                      : account.initial_activation_pending
-                                        ? "Activation pending"
-                                        : account.inactive_reason ===
-                                            "deactivated"
-                                          ? "Deactivated"
+                                  {section === "System administrators"
+                                    ? (administratorStatuses[
+                                        account.administrator_onboarding_status ??
+                                          ""
+                                      ] ?? "Account review required")
+                                    : account.lifecycle_status
+                                      ? (statusLabels[
+                                          account.lifecycle_status
+                                        ] ?? "Account review required")
+                                      : account.is_active
+                                        ? "Active"
+                                        : account.initial_activation_pending
+                                          ? "Activation pending"
                                           : account.inactive_reason ===
-                                              "role_changed"
-                                            ? "Role changed — review required"
-                                            : "Inactive: activation review required"}
+                                              "deactivated"
+                                            ? "Deactivated"
+                                            : account.inactive_reason ===
+                                                "role_changed"
+                                              ? "Role changed — review required"
+                                              : "Inactive: activation review required"}
                                 </td>
                                 <td>
-                                  {section === "Account recovery" ? (
+                                  {section === "System administrators" ? (
+                                    account.username === username ? (
+                                      <span>Current account</span>
+                                    ) : account.protected ? (
+                                      <span>Protected account</span>
+                                    ) : canIssueAdministrator(account) ? (
+                                      <button
+                                        type="button"
+                                        disabled={
+                                          busy ||
+                                          directory.isFetching ||
+                                          directory.isError
+                                        }
+                                        onClick={() => {
+                                          clearCredentialContext();
+                                          setCreating(false);
+                                          setMessage("");
+                                          setError("");
+                                          setIssuingAdministrator(account);
+                                        }}
+                                      >
+                                        {account.administrator_onboarding_status ===
+                                        "temporary_expired"
+                                          ? "Reissue temporary password"
+                                          : "Issue initial password"}
+                                      </button>
+                                    ) : account.administrator_onboarding_status ===
+                                      "mfa_enrollment_pending" ? (
+                                      <span>
+                                        Trusted operator enrollment required
+                                      </span>
+                                    ) : account.administrator_onboarding_status ===
+                                      "password_change_required" ? (
+                                      <span>Awaiting account holder</span>
+                                    ) : account.administrator_onboarding_status ===
+                                      "active" ? (
+                                      <span>Onboarding complete</span>
+                                    ) : account.administrator_onboarding_status ===
+                                      "deactivated" ? (
+                                      <span>No onboarding action</span>
+                                    ) : (
+                                      <span>Operator review required</span>
+                                    )
+                                  ) : section === "Account recovery" ? (
                                     account.reactivation_eligible === true &&
                                     !locked &&
                                     account.managed &&

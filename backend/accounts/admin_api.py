@@ -36,9 +36,20 @@ from .admin_services import (
     deactivate_account,
     revoke_account_sessions,
 )
+from .administrator_identities import (
+    administrator_credential_eligible,
+    administrator_onboarding_status,
+    create_administrator_identity,
+    validate_administrator_creation,
+)
+from .administrator_onboarding_audit import (
+    AdministratorOnboardingDenied,
+    record_administrator_onboarding_denial,
+)
 from .api_authorization import require_capability
 from .capabilities import Capability, Role
 from .credentials import (
+    issue_administrator_credentials,
     issue_temporary_password,
     reactivate_account,
     validate_reactivation_input,
@@ -213,6 +224,23 @@ class ReactivationSerializer(StrictInputSerializer):
 
 
 class AccountDirectorySerializer(serializers.ModelSerializer):
+    administrator_onboarding_status = serializers.SerializerMethodField()
+    administrator_credential_eligible = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_administrator_onboarding_status(self, obj):
+        state = getattr(obj, "authorization_state", None)
+        return administrator_onboarding_status(obj, state)
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_administrator_credential_eligible(self, obj):
+        state = getattr(obj, "authorization_state", None)
+        return bool(
+            state is not None
+            and state.role == Role.SYSTEM_ADMIN
+            and administrator_credential_eligible(obj, state)
+        )
+
     authorization_revision = serializers.CharField(
         source="authorization_state.revision", default=None, allow_null=True, read_only=True
     )
@@ -265,6 +293,8 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
             "initial_role_assignment_eligible",
             "temporary_password_eligible",
             "initial_credential_eligible",
+            "administrator_onboarding_status",
+            "administrator_credential_eligible",
         )
         read_only_fields = fields
 
@@ -356,6 +386,66 @@ class AdministratorOverview(APIView):
         )
 
 
+class AdministratorIdentitySerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=150)
+    display_name = serializers.CharField(max_length=150)
+    reason = serializers.CharField(min_length=10, max_length=500)
+    code = serializers.RegexField(r"^[0-9]{6}$", write_only=True)
+
+    @sensitive_variables()
+    def to_internal_value(self, data):
+        fields = {"username", "display_name", "reason", "code"}
+
+        if not isinstance(data, dict) or set(data) != fields:
+            raise ValidationError({"non_field_errors": ["Invalid administrator identity fields."]})
+
+        try:
+            username, display_name, reason = validate_administrator_creation(
+                username=data["username"],
+                display_name=data["display_name"],
+                reason=data["reason"],
+                code=data["code"],
+            )
+        except DjangoValidationError as error:
+            raise ValidationError({"non_field_errors": error.messages}) from None
+
+        return {
+            "username": username,
+            "display_name": display_name,
+            "reason": reason,
+            "code": data["code"],
+        }
+
+
+class AdministratorCredentialsSerializer(serializers.Serializer):
+    reason = serializers.CharField(min_length=10, max_length=500)
+    code = serializers.RegexField(r"^[0-9]{6}$", write_only=True)
+    expected_revision = serializers.CharField(max_length=19)
+
+    @sensitive_variables()
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) != {"reason", "code", "expected_revision"}:
+            raise ValidationError(
+                {"non_field_errors": ["Invalid administrator credential fields."]}
+            )
+
+        try:
+            reason = validate_reactivation_input(
+                reason=data["reason"],
+                code=data["code"],
+                review_confirmed=True,
+            )
+            validate_revision(data["expected_revision"])
+        except DjangoValidationError as error:
+            raise ValidationError({"non_field_errors": error.messages}) from None
+
+        return {
+            "reason": reason,
+            "code": data["code"],
+            "expected_revision": data["expected_revision"],
+        }
+
+
 class AdministratorPagination(PageNumberPagination):
     page_size = 25
 
@@ -365,6 +455,86 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
     serializer_class = AccountDirectorySerializer
     pagination_class = AdministratorPagination
     http_method_names = ["get", "post", "head", "options"]
+
+    @extend_schema(
+        request=AdministratorCredentialsSerializer,
+        responses={
+            200: TemporaryPasswordResponseSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="administrator-credentials",
+    )
+    @sensitive_variables()
+    def administrator_credentials(self, request, pk=None):
+        require_capability(request, Capability.ACCOUNT_RECOVER)
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            return rejection()
+
+        if wait:
+            return rejection(wait)
+
+        serializer = AdministratorCredentialsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        account_id = self.target_id(pk, allow_self=True)
+
+        try:
+            password = execute_service(
+                request,
+                issue_administrator_credentials,
+                request=request,
+                account_id=account_id,
+                **serializer.validated_data,
+            )
+        except AdministratorOnboardingDenied as denial:
+            # Mutation transaction has exited and rolled back.
+            try:
+                record_administrator_onboarding_denial(
+                    actor=request.user,
+                    denial=denial,
+                    operation="credentials",
+                )
+            except Exception:
+                logger.error("Administrator onboarding denial audit unavailable.")
+                return private_response(
+                    {"detail": "Security auditing unavailable."},
+                    503,
+                )
+
+            return private_response(
+                {"detail": str(denial.detail)},
+                denial.status_code,
+            )
+        except MFAUnavailable:
+            logger.error("Administrator credential authenticator unavailable.")
+            return private_response(
+                {"detail": "Authenticator verification unavailable."},
+                503,
+            )
+
+        return private_response(
+            {
+                "account_id": account_id,
+                "temporary_password": password,
+                "expires_in_seconds": settings.TEMPORARY_PASSWORD_SECONDS,
+            }
+        )
 
     @extend_schema(request=EmptySerializer, responses=TemporaryPasswordResponseSerializer)
     @action(detail=True, methods=["post"], url_path="temporary-password")
@@ -524,6 +694,10 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
                 has_confirmed_mfa=True,
             )
             & unclassified
+        )
+        administrator_recovery &= ~Q(
+            authorization_state__provisioning_origin="administrator_identity",
+            password_changed_at__isnull=True,
         )
         # Correlated EXISTS keeps filtering/counting/pagination in SQL with no per-row queries.
         query = (
@@ -752,6 +926,80 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
             actor=request.user,
             **serializer.validated_data,
         )
+
+        return self.account_response(
+            user,
+            status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        request=AdministratorIdentitySerializer,
+        responses={
+            201: AccountDirectorySerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="administrator-identity",
+    )
+    @sensitive_variables()
+    def administrator_identity(self, request):
+        require_capability(request, Capability.ACCOUNT_CREATE)
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            return rejection()
+
+        if wait:
+            return rejection(wait)
+
+        serializer = AdministratorIdentitySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            user = execute_service(
+                request,
+                create_administrator_identity,
+                request=request,
+                **serializer.validated_data,
+            )
+        except AdministratorOnboardingDenied as denial:
+            # Mutation transaction has exited and rolled back.
+            try:
+                record_administrator_onboarding_denial(
+                    actor=request.user,
+                    denial=denial,
+                    operation="identity",
+                )
+            except Exception:
+                logger.error("Administrator onboarding denial audit unavailable.")
+                return private_response(
+                    {"detail": "Security auditing unavailable."},
+                    503,
+                )
+
+            return private_response(
+                {"detail": str(denial.detail)},
+                denial.status_code,
+            )
+        except MFAUnavailable:
+            logger.error("Administrator provisioning authenticator unavailable.")
+            return private_response(
+                {"detail": "Authenticator verification unavailable."},
+                503,
+            )
 
         return self.account_response(
             user,

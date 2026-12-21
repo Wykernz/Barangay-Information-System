@@ -11,6 +11,10 @@ def assigned_role(state) -> bool:
     return state.role in set(Role) and (
         state.provisioning_origin == "existing"
         or (state.provisioning_origin == "staff_identity" and state.role in OPERATIONAL_ROLES)
+        or (
+            state.provisioning_origin == "administrator_identity"
+            and state.role == Role.SYSTEM_ADMIN
+        )
     )
 
 
@@ -50,7 +54,11 @@ def authenticated_lifecycle_filters():
     """Database predicates for consistent active managed accounts."""
     return {
         "role__in": list(Role),
-        "provisioning_origin__in": ["existing", "staff_identity"],
+        "provisioning_origin__in": [
+            "existing",
+            "staff_identity",
+            "administrator_identity",
+        ],
         "account__is_active": True,
         "initial_activation_pending": False,
         "inactive_reason__isnull": True,
