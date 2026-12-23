@@ -266,6 +266,70 @@ try {
   const staff = await tab();
   const peer = await tab();
   const admin = await tab();
+  async function navigateAdministration(page, section, shortcut) {
+    await eventually(
+      () => page.evaluate(`(() => {
+        const section = ${JSON.stringify(section)};
+        const shortcut = ${JSON.stringify(shortcut)};
+
+        const visible = (button) =>
+          button && !button.disabled &&
+          button.getClientRects().length > 0;
+
+        const navigation = document.querySelector(
+          'nav[aria-label="Administration"]'
+        );
+
+        if (!navigation) return false;
+
+        const buttons = [...navigation.querySelectorAll('button')];
+
+        const current = buttons.find(button =>
+          button.getAttribute('aria-current') === 'page' &&
+          button.textContent.trim() === section
+        );
+
+        if (visible(current)) return true;
+
+        const direct = buttons.find(button =>
+          button.textContent.trim() === section && visible(button)
+        );
+
+        if (direct) {
+          direct.click();
+          return false;
+        }
+
+        const shortcutButton = [...document.querySelectorAll(
+          'button[aria-label]'
+        )].find(button =>
+          button.getAttribute('aria-label') === shortcut &&
+          visible(button)
+        );
+
+        if (shortcutButton) {
+          shortcutButton.click();
+          return false;
+        }
+
+        const overview = buttons.find(button =>
+          button.textContent.trim() === 'Overview' &&
+          visible(button)
+        );
+
+        if (
+          overview &&
+          overview.getAttribute('aria-current') !== 'page'
+        ) {
+          overview.click();
+        }
+
+        return false;
+      })()`),
+      "administration navigation: " + section,
+    );
+  }
+
   async function loginUI(page, account, password) {
     await command("Page.bringToFront", {}, page.sessionId);
     await page.visit();
@@ -320,7 +384,21 @@ try {
     "issuer workspace",
   );
   stage = "staff-identity-creation-and-first-role";
-  assert.ok(await issuer.click("Staff accounts"), "staff directory");
+  await eventually(
+    () => issuer.evaluate(
+      `(() => {
+        const button = document.querySelector(
+          'button[aria-label="Open staff directory"]'
+        );
+        if (!button || button.disabled || !button.getClientRects().length) {
+          return false;
+        }
+        button.click();
+        return true;
+      })()`,
+    ),
+    "staff directory navigation",
+  );
   await eventually(() => issuer.click("Add staff"), "new identity form");
   await eventually(
     () => issuer.evaluate("!!document.querySelector('input[name=username]')"),
@@ -477,7 +555,11 @@ try {
   console.log(
     "PASS explicit existing-role change retains inactive review and removes initial eligibility",
   );
-  await issuer.click("Account recovery");
+  await navigateAdministration(
+      issuer,
+      "Account recovery",
+      "Open account recovery",
+    );
   await issuer.evaluate(`window.confirm=()=>true`);
   stage = "controlled-reactivation";
   const returning = accounts.reactivation;
@@ -499,9 +581,10 @@ try {
     "issuer workspace after reload",
   );
   await issuer.evaluate("window.confirm=()=>true");
-  assert.ok(
-    await issuer.click("Account recovery"),
-    "open reactivation directory",
+  await navigateAdministration(
+    issuer,
+    "Account recovery",
+    "Open account recovery",
   );
   const rowAction = (account, click = false) =>
     issuer.evaluate(`(() => {
@@ -721,7 +804,11 @@ try {
   );
   await command("Page.bringToFront", {}, issuer.sessionId);
   async function discloseAgain() {
-    await issuer.click("Account recovery");
+    await navigateAdministration(
+      issuer,
+      "Account recovery",
+      "Open account recovery",
+    );
     await eventually(async () => {
       const action = await rowAction(returning);
       return action?.text === "Issue temporary password" && !action.disabled;
@@ -739,7 +826,11 @@ try {
   }
   await discloseAgain();
   stage = "reactivation-disclosure-navigation";
-  await issuer.click("Overview");
+  await navigateAdministration(
+    issuer,
+    "Overview",
+    "Overview",
+  );
   assert.ok(await noDisclosure(), "navigation clears credential");
   await discloseAgain();
   stage = "reactivation-disclosure-background";
