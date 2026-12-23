@@ -6,6 +6,38 @@ from .lifecycle import authenticated_access_allowed
 from .models import AccountAuthorization
 
 
+def validate_stored_grant(role: Role, row) -> Grant:
+    """Validate a stored grant using the principal loader's rules."""
+    capability = Capability(row.capability)
+
+    if policy_decision(role, capability) != Decision.RESTRICTED:
+        raise ValueError("Grant is incompatible with the role policy.")
+
+    if row.record_id is None:
+        if row.resource:
+            raise ValueError("Global grant has an invalid resource.")
+        scope = None
+    else:
+        if not row.resource:
+            raise ValueError("Record grant requires a resource.")
+        scope = RecordScope(row.resource, row.record_id)
+
+    return Grant(capability, scope)
+
+
+def stored_grant_is_compatible(role: Role | None, row) -> bool:
+    """Inspect structural compatibility without authorizing access."""
+    if role is None:
+        return False
+
+    try:
+        validate_stored_grant(role, row)
+    except (TypeError, ValueError):
+        return False
+
+    return True
+
+
 def load_principal(user) -> Principal | None:
     """Load current account state without inheriting Django permissions."""
     if getattr(user, "is_authenticated", False) is not True:
@@ -39,21 +71,7 @@ def load_principal(user) -> Principal | None:
         grants = set()
 
         for row in state.capability_grants.all():
-            capability = Capability(row.capability)
-
-            if policy_decision(role, capability) != Decision.RESTRICTED:
-                return None
-
-            if row.record_id is None:
-                if row.resource:
-                    return None
-                scope = None
-            else:
-                if not row.resource:
-                    return None
-                scope = RecordScope(row.resource, row.record_id)
-
-            grants.add(Grant(capability, scope))
+            grants.add(validate_stored_grant(role, row))
 
     except (TypeError, ValueError):
         return None

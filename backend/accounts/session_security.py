@@ -42,6 +42,8 @@ def _credential_fingerprint(request):
         authorization__role=Role.SYSTEM_ADMIN,
         authorization__revision=request.session.get(SESSION_REVISION_KEY),
         confirmed_at__isnull=False,
+        last_accepted_step__isnull=False,
+        recovery_requested_at__isnull=True,
     ).first()
 
     if credential is None:

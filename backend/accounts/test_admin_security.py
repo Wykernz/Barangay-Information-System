@@ -220,6 +220,10 @@ class AdministratorSecurityTests(TestCase):
             self.assertFalse(activation_tokens.check_token(user, token))
 
     def test_session_revision_binding_and_revocation(self):
+        self.staff.set_password("Synthetic-Session-Test!9274")
+        self.staff.save(update_fields=["password"])
+        self.assertTrue(self.staff.has_usable_password())
+
         request = RequestFactory().get("/synthetic/")
         request.user = self.staff
         request.session = SyntheticSession()

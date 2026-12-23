@@ -71,6 +71,7 @@ async function disclose({ active = true, pending = false, issue = true } = {}) {
       />
     </QueryClientProvider>,
   );
+  fireEvent.click(screen.getByRole("button", { name: "Security" }));
   fireEvent.click(screen.getByRole("button", { name: "Account recovery" }));
   if (!issue) return client;
   fireEvent.click(
@@ -189,6 +190,7 @@ test("pending credential is discarded after leaving and returning", async () => 
   const request = await beginDelayedDisclosure();
 
   fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+  fireEvent.click(screen.getByRole("button", { name: "Security" }));
   fireEvent.click(screen.getByRole("button", { name: "Account recovery" }));
 
   await request.finish();
@@ -264,3 +266,121 @@ test.each([
     expect(api.post).toHaveBeenCalledTimes(1);
   },
 );
+
+test("switching to Accounts clears the disclosed credential", async () => {
+  await disclose();
+
+  expect(screen.getByText("Synthetic-Once-Only-2026!")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Accounts" }));
+
+  expect(screen.queryByText("Synthetic-Once-Only-2026!")).toBeNull();
+
+  expect(screen.getByRole("heading", { name: "Staff accounts" })).toBeTruthy();
+});
+
+test("reselecting recovery clears the disclosed credential", async () => {
+  await disclose();
+
+  expect(screen.getByText("Synthetic-Once-Only-2026!")).toBeTruthy();
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Account recovery",
+    }),
+  );
+
+  expect(screen.queryByText("Synthetic-Once-Only-2026!")).toBeNull();
+});
+
+test.each([
+  ["Open staff directory", "Staff accounts"],
+  ["Open administrator directory", "System administrators"],
+  ["Open account recovery", "Account recovery"],
+  ["Manage account sessions", "Active sessions"],
+])("dashboard shortcut opens %s", async (shortcut, destination) => {
+  await disclose();
+
+  expect(screen.getByText("Synthetic-Once-Only-2026!")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+
+  expect(screen.queryByText("Synthetic-Once-Only-2026!")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: shortcut }));
+
+  expect(
+    screen.getByRole("heading", {
+      name: destination,
+      level: 1,
+    }),
+  ).toBeTruthy();
+
+  expect(screen.queryByText("Synthetic-Once-Only-2026!")).toBeNull();
+});
+
+test("all administrator sections remain accessible", async () => {
+  await disclose();
+
+  const destinations = [
+    ["Overview", "Overview"],
+    ["Accounts", "Staff accounts"],
+    ["Accounts", "Roles & permissions"],
+    ["Accounts", "System administrators"],
+    ["Security", "Account recovery"],
+    ["Security", "Active sessions"],
+    ["Security", "Security events"],
+    ["Audit", "Audit trail"],
+    ["Settings", "System settings"],
+  ];
+
+  for (const [group, destination] of destinations) {
+    fireEvent.click(screen.getByRole("button", { name: group }));
+
+    if (group === "Accounts" || group === "Security") {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: destination,
+        }),
+      );
+    }
+
+    expect(
+      screen.getByRole("heading", {
+        name: destination,
+        level: 1,
+      }),
+    ).toBeTruthy();
+
+    expect(screen.queryByText("Synthetic-Once-Only-2026!")).toBeNull();
+  }
+});
+
+test("temporary credential is scoped to its disclosure panel and removed on dismissal", async () => {
+  await disclose();
+
+  const panel = screen.getByLabelText("One-time temporary password");
+  const secret = screen.getByText("Synthetic-Once-Only-2026!");
+
+  expect(panel.contains(secret)).toBe(true);
+  expect(secret.tagName).toBe("CODE");
+  expect(panel.querySelector(".bims-admin-credential-value")).toBeTruthy();
+
+  expect(screen.getAllByText("Synthetic-Once-Only-2026!")).toHaveLength(1);
+
+  expect(JSON.stringify(sessionStorage)).not.toContain(
+    "Synthetic-Once-Only-2026!",
+  );
+
+  const dismiss = screen.getByRole("button", {
+    name: "Dismiss credential",
+  });
+
+  expect(panel.contains(dismiss)).toBe(true);
+  fireEvent.click(dismiss);
+
+  expect(screen.queryByLabelText("One-time temporary password")).toBeNull();
+  expect(screen.queryByText("Synthetic-Once-Only-2026!")).toBeNull();
+  expect(document.body.textContent).not.toContain("Synthetic-Once-Only-2026!");
+  expect(api.post).toHaveBeenCalledTimes(1);
+});

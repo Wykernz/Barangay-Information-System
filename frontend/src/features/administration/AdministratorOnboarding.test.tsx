@@ -108,6 +108,7 @@ async function page(overrides: Partial<typeof identity> = {}) {
     </QueryClientProvider>,
   );
 
+  fireEvent.click(screen.getByRole("button", { name: "Accounts" }));
   fireEvent.click(
     screen.getByRole("button", {
       name: "System administrators",
@@ -555,6 +556,7 @@ test("leaving an unfinished administrator issuance review does not issue credent
 
   expect(api.post).not.toHaveBeenCalled();
 
+  fireEvent.click(screen.getByRole("button", { name: "Accounts" }));
   fireEvent.click(
     screen.getByRole("button", {
       name: "System administrators",
@@ -625,6 +627,7 @@ test.each(["signout", "offline", "background", "leave-and-return"])(
       fireEvent(document, new Event("visibilitychange"));
     } else {
       fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Accounts" }));
       fireEvent.click(
         screen.getByRole("button", {
           name: "System administrators",
@@ -680,3 +683,83 @@ test.each([
     expect(api.post).not.toHaveBeenCalled();
   },
 );
+
+test("administrator creation explains privileged identity provisioning", async () => {
+  await page();
+
+  fireEvent.click(screen.getByRole("button", { name: "Add administrator" }));
+
+  const mfa = screen.getByLabelText(
+    "Your authenticator code",
+  ) as HTMLInputElement;
+
+  const form = mfa.closest("form")!;
+  expect(form).toBeTruthy();
+
+  expect(form.textContent).toContain(
+    "Create a privileged identity without issuing a password.",
+  );
+
+  expect(withinFormField(form, "Username")).toBeTruthy();
+  expect(withinFormField(form, "Display name")).toBeTruthy();
+
+  expect(mfa.type).toBe("password");
+  expect(mfa.inputMode).toBe("numeric");
+  expect(mfa.autocomplete).toBe("one-time-code");
+  expect(mfa.maxLength).toBe(6);
+
+  expect(screen.queryByLabelText("Operational role")).toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "Create administrator" })
+      .matches(":disabled"),
+  ).toBe(true);
+
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+function withinFormField(form: HTMLFormElement, label: string) {
+  const field = screen.getByLabelText(label);
+  expect(form.contains(field)).toBe(true);
+  return field;
+}
+
+test("administrator issuance identifies the target and preserves explicit review", async () => {
+  await page();
+
+  const submit = await openIssuance();
+
+  const mfa = screen.getByLabelText(
+    "Your authenticator code",
+  ) as HTMLInputElement;
+
+  const form = mfa.closest("form")!;
+  expect(form).toBeTruthy();
+
+  const account = form.querySelector(".bims-admin-form-identity")!;
+  expect(account).toBeTruthy();
+
+  expect(account.textContent).toContain(identity.display_name);
+  expect(account.textContent).toContain(identity.username);
+  expect(account.textContent).toContain("System Administrator");
+
+  expect(form.textContent).toContain(
+    "Existing authenticator enrollment is preserved.",
+  );
+
+  expect(mfa.type).toBe("password");
+  expect(mfa.inputMode).toBe("numeric");
+  expect(mfa.autocomplete).toBe("one-time-code");
+  expect(mfa.maxLength).toBe(6);
+  expect(mfa.pattern).toBe("[0-9]{6}");
+
+  expect(submit.matches(":disabled")).toBe(true);
+
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(submit.matches(":disabled")).toBe(false);
+
+  fireEvent.change(mfa, { target: { value: "12345" } });
+  expect(submit.matches(":disabled")).toBe(true);
+
+  expect(api.post).not.toHaveBeenCalled();
+});

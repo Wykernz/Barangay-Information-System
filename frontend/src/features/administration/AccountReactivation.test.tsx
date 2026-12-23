@@ -90,6 +90,7 @@ async function page(overrides = {}) {
     </QueryClientProvider>,
   );
 
+  fireEvent.click(screen.getByRole("button", { name: "Security" }));
   fireEvent.click(
     screen.getByRole("button", {
       name: "Account recovery",
@@ -303,4 +304,48 @@ test("search changes clear disclosed credentials", async () => {
   });
 
   expect(screen.queryByText(password)).toBeNull();
+});
+
+test("reactivation review presents account identity and constrained authenticator input", async () => {
+  await page();
+  await openReview();
+
+  const panel = screen
+    .getByRole("heading", { name: "Review account reactivation" })
+    .closest(".bims-admin-form-panel")!;
+
+  expect(panel).toBeTruthy();
+
+  const identity = panel.querySelector(".bims-admin-form-identity")!;
+  expect(identity).toBeTruthy();
+  expect(identity.textContent).toContain("Synthetic Staff");
+  expect(identity.textContent).toContain("synthetic-staff");
+  expect(identity.textContent).toContain("Current role");
+
+  expect(panel.querySelector(".bims-admin-security-note")).toBeTruthy();
+
+  const reasonField = screen.getByLabelText(
+    "Reason for reactivation",
+  ) as HTMLTextAreaElement;
+
+  const mfa = screen.getByLabelText("Authenticator code") as HTMLInputElement;
+
+  expect(reasonField.minLength).toBe(10);
+  expect(reasonField.maxLength).toBe(500);
+  expect(mfa.inputMode).toBe("numeric");
+  expect(mfa.autocomplete).toBe("one-time-code");
+  expect(mfa.maxLength).toBe(6);
+  expect(mfa.pattern).toBe("[0-9]{6}");
+
+  const submit = screen.getByRole("button", {
+    name: "Confirm reactivation",
+  });
+
+  fillReview();
+  expect(submit.matches(":disabled")).toBe(false);
+
+  fireEvent.change(mfa, { target: { value: "12345" } });
+  expect(submit.matches(":disabled")).toBe(true);
+
+  expect(api.post).not.toHaveBeenCalled();
 });

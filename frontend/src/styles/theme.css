@@ -1,46 +1,46 @@
 :root {
   color-scheme: light;
-  /* Adult-friendly warm alabaster & calm civic slate-teal palette */
-  --canvas: #f4f3ef;
+  /* BIMS Ash & Pencil light theme */
+  --canvas: #f4f4f1;
   --surface: #ffffff;
-  --surface-raised: #f8f7f4;
-  --surface-hover: #eaeef0;
-  --border: #d5dce0;
-  --border-strong: #b8c4cb;
+  --surface-raised: #fafaf9;
+  --surface-hover: #ebebe8;
+  --border: #e2e3e1;
+  --border-strong: #a0a3a6;
 
-  /* High-contrast readable ink (WCAG AAA) */
-  --text: #18232c;
-  --muted: #4a5964;
+  /* Primary and secondary text */
+  --text: #202124;
+  --muted: #686c70;
 
-  /* Dignified civic primary & botanical teal accent */
-  --primary: #183642;
+  /* Primary actions and legacy navigation compatibility */
+  --primary: #202124;
   --sidebar: #142c37;
   --sidebar-hover: rgb(255 255 255 / 9%);
   --sidebar-active: rgb(46 196 182 / 18%);
   --sidebar-text: #d7e3e8;
   --sidebar-muted: #9eb3bd;
 
-  --accent: #136f63;
-  --accent-hover: #0e584e;
-  --accent-strong-hover: #0a443d;
-  --accent-soft: rgb(19 111 99 / 11%);
+  --accent: #202124;
+  --accent-hover: #41454b;
+  --accent-strong-hover: #303236;
+  --accent-soft: rgb(32 33 36 / 10%);
 
   --brass: #9e6b21;
   --brass-soft: rgb(158 107 33 / 13%);
 
-  --success: #0f7654;
-  --info: #1d5bbf;
-  --warning: #b45309;
-  --danger: #b91c1c;
+  --success: #356345;
+  --info: #45647c;
+  --warning: #94621b;
+  --danger: #a33b36;
 
-  --shadow: 0 2px 8px rgb(24 35 44 / 5%);
-  --shadow-sm: 0 1px 3px rgb(24 35 44 / 5%), 0 4px 14px rgb(24 35 44 / 4%);
-  --shadow-md: 0 8px 22px rgb(24 35 44 / 8%), 0 2px 6px rgb(24 35 44 / 5%);
-  --shadow-lg: 0 18px 40px rgb(24 35 44 / 12%), 0 5px 14px rgb(24 35 44 / 6%);
+  --shadow: none;
+  --shadow-sm: none;
+  --shadow-md: 0 4px 12px rgb(32 33 36 / 8%);
+  --shadow-lg: 0 8px 24px rgb(32 33 36 / 12%);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
 
   --error-text: #991b1b;
   --error-bg: #fef2f2;
@@ -62,16 +62,27 @@
   --ui-accent-hover: var(--accent-hover);
   --ui-soft: var(--accent-soft);
 
+  /* Shared BIMS typography and spacing */
+  --bims-space-1: 4px;
+  --bims-space-2: 8px;
+  --bims-space-3: 12px;
+  --bims-space-4: 16px;
+  --bims-space-5: 24px;
+  --bims-space-6: 32px;
+
+  --bims-heading-size: 26px;
+  --bims-section-size: 18px;
+  --bims-body-size: 14px;
+  --bims-caption-size: 12px;
+
   font-family:
-    "Plus Jakarta Sans",
-    Inter,
     "Segoe UI",
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     sans-serif;
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 :root[data-theme="dark"] {
@@ -335,10 +346,23 @@ textarea::placeholder {
   background-image:
     linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
     linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px),
-    radial-gradient(circle at 18% 15%, rgb(19 111 99 / 30%) 0%, transparent 48%),
-    radial-gradient(circle at 85% 85%, rgb(158 107 33 / 18%) 0%, transparent 44%),
+    radial-gradient(
+      circle at 18% 15%,
+      rgb(19 111 99 / 30%) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      rgb(158 107 33 / 18%) 0%,
+      transparent 44%
+    ),
     linear-gradient(155deg, #102530 0%, var(--primary) 54%, #134a49 100%);
-  background-size: 36px 36px, 36px 36px, auto, auto, auto;
+  background-size:
+    36px 36px,
+    36px 36px,
+    auto,
+    auto,
+    auto;
   color: #f8fafc;
 }
 
@@ -895,7 +919,8 @@ textarea::placeholder {
   border: 1px solid var(--border-strong);
 }
 
-.staff-shell :is(button.secondary, .secondary, .text-button):hover:not(:disabled) {
+.staff-shell
+  :is(button.secondary, .secondary, .text-button):hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: var(--accent);
 }

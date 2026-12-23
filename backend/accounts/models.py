@@ -4,7 +4,7 @@ from django.db import models
 
 from common.models import RecordedByModel
 
-from .capabilities import Capability, Role
+from .capabilities import GRANT_STORAGE_CAPABILITIES, Role
 
 
 class User(AbstractUser):
@@ -183,7 +183,7 @@ class CapabilityGrant(models.Model):
     )
     capability = models.CharField(
         max_length=64,
-        choices=[(capability.value, capability.value) for capability in Capability],
+        choices=[(capability.value, capability.value) for capability in GRANT_STORAGE_CAPABILITIES],
     )
     resource = models.CharField(max_length=64, blank=True, default="")
     record_id = models.UUIDField(null=True, blank=True)
@@ -191,7 +191,9 @@ class CapabilityGrant(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(capability__in=[capability.value for capability in Capability]),
+                condition=models.Q(
+                    capability__in=[capability.value for capability in GRANT_STORAGE_CAPABILITIES]
+                ),
                 name="account_grant_valid_capability",
             ),
             models.CheckConstraint(
@@ -229,6 +231,12 @@ class AdministratorMFA(models.Model):
     )
     encrypted_secret = models.BinaryField(editable=False)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    recovery_requested_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
     last_accepted_step = models.PositiveBigIntegerField(
         null=True,
         blank=True,
@@ -250,5 +258,15 @@ class AdministratorMFA(models.Model):
                     )
                 ),
                 name="admin_mfa_confirmation_consistent",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(recovery_requested_at__isnull=True)
+                    | models.Q(
+                        confirmed_at__isnull=True,
+                        last_accepted_step__isnull=True,
+                    )
+                ),
+                name="admin_mfa_recovery_consistent",
             ),
         ]

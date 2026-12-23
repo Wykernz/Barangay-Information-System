@@ -81,7 +81,13 @@ def run_acceptance() -> None:
     before_grants = list(grant_model.objects.values())
     before_audit = list(audit_model.objects.values())
     MigrationExecutor(connection).migrate(current)
-    apps = MigrationExecutor(connection).loader.project_state().apps
+    apps = MigrationExecutor(connection).loader.project_state(
+        current + [
+            node
+            for node in MigrationExecutor(connection).loader.graph.leaf_nodes()
+            if node[0] != "accounts"
+        ]
+    ).apps
     user_model = apps.get_model("accounts", "User")
     state_model = apps.get_model("accounts", "AccountAuthorization")
     assert list(user_model.objects.order_by("pk").values()) == before_users
@@ -107,7 +113,13 @@ def run_acceptance() -> None:
     # Clean reversal is allowed before any new workflow use, then forward again.
     MigrationExecutor(connection).migrate(previous)
     MigrationExecutor(connection).migrate(current)
-    apps = MigrationExecutor(connection).loader.project_state().apps
+    apps = MigrationExecutor(connection).loader.project_state(
+        current + [
+            node
+            for node in MigrationExecutor(connection).loader.graph.leaf_nodes()
+            if node[0] != "accounts"
+        ]
+    ).apps
     state_model = apps.get_model("accounts", "AccountAuthorization")
     state_model.objects.filter(account_id=records[0]).update(
         provisioning_origin="staff_identity"

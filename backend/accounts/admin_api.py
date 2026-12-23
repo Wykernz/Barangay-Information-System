@@ -1,6 +1,8 @@
 """Dedicated administrator API; not registered for public access."""
 
 import logging
+import re
+from uuid import UUID
 
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -22,6 +24,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.services import record_event
 from common.rate_limits import (
     Budget,
     LimiterUnavailable,
@@ -34,8 +37,8 @@ from .admin_services import (
     _lock_administration,
     change_account_role,
     deactivate_account,
-    revoke_account_sessions,
 )
+from .admin_services import revoke_sessions_reviewed as execute_reviewed_revocation
 from .administrator_identities import (
     administrator_credential_eligible,
     administrator_onboarding_status,
@@ -47,20 +50,36 @@ from .administrator_onboarding_audit import (
     record_administrator_onboarding_denial,
 )
 from .api_authorization import require_capability
-from .capabilities import Capability, Role
+from .capabilities import Capability, Decision, Role, policy_decision
 from .credentials import (
     issue_administrator_credentials,
     issue_temporary_password,
     reactivate_account,
     validate_reactivation_input,
 )
+from .grant_audit import (
+    GrantDenied,
+    record_grant_denial,
+    record_resident_lookup,
+)
+from .grant_policy import (
+    ASSIGNABLE_RECORD_RESOURCES,
+    require_assignable_grant,
+    require_grant_target_eligibility,
+)
+from .grant_services import change_individual_grant
 from .initial_role_audit import InitialRoleDenied, record_initial_role_denial
 from .mfa import MFAUnavailable
+from .mfa_recovery import (
+    MFARecoveryConflict,
+    authorize_authenticator_recovery,
+)
 from .models import AccountAuthorization, AdministratorMFA, CapabilityGrant, User
-from .principal_loader import load_principal
+from .principal_loader import load_principal, stored_grant_is_compatible
 from .reactivation_audit import ReactivationDenied, record_reactivation_denial
 from .session_security import administrator_mfa_is_valid
 from .staff_identities import (
+    MAX_REVISION,
     assign_initial_staff_role,
     create_staff_identity,
     validate_identity_text,
@@ -224,6 +243,83 @@ class ReactivationSerializer(StrictInputSerializer):
 
 
 class AccountDirectorySerializer(serializers.ModelSerializer):
+    session_revocation_eligible = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_session_revocation_eligible(self, obj):
+        from .lifecycle import authenticated_access_allowed
+
+        request = self.context.get("request")
+        state = getattr(obj, "authorization_state", None)
+
+        if (
+            request is None
+            or not request.user.is_authenticated
+            or request.user.pk == obj.pk
+            or state is None
+            or obj.is_staff
+            or obj.is_superuser
+            or not authenticated_access_allowed(obj, state)
+            or not obj.has_usable_password()
+            or not 0 < state.revision < 9223372036854775807
+            or obj.has_groups
+            or obj.has_permissions
+        ):
+            return False
+
+        return not AdministratorMFA.objects.filter(
+            authorization=state,
+            recovery_requested_at__isnull=False,
+        ).exists()
+
+    authenticator_recovery_eligible = serializers.SerializerMethodField()
+    authenticator_recovery_pending = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_authenticator_recovery_pending(self, obj):
+        state = getattr(obj, "authorization_state", None)
+        return bool(
+            state is not None
+            and state.role == Role.SYSTEM_ADMIN
+            and AdministratorMFA.objects.filter(
+                authorization=state,
+                recovery_requested_at__isnull=False,
+                confirmed_at__isnull=True,
+                last_accepted_step__isnull=True,
+            ).exists()
+        )
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_authenticator_recovery_eligible(self, obj):
+        from .lifecycle import authenticated_access_allowed
+
+        request = self.context.get("request")
+        state = getattr(obj, "authorization_state", None)
+
+        if (
+            request is None
+            or not request.user.is_authenticated
+            or request.user.pk == obj.pk
+            or state is None
+            or state.role != Role.SYSTEM_ADMIN
+            or not authenticated_access_allowed(obj, state)
+            or not obj.has_usable_password()
+            or obj.password_change_required
+            or obj.is_staff
+            or obj.is_superuser
+            or obj.groups.exists()
+            or obj.user_permissions.exists()
+            or not 0 < state.revision < MAX_REVISION - 1
+        ):
+            return False
+
+        return AdministratorMFA.objects.filter(
+            authorization=state,
+            recovery_requested_at__isnull=True,
+            confirmed_at__isnull=False,
+            last_accepted_step__isnull=False,
+        ).exists()
+
     administrator_onboarding_status = serializers.SerializerMethodField()
     administrator_credential_eligible = serializers.SerializerMethodField()
 
@@ -295,6 +391,9 @@ class AccountDirectorySerializer(serializers.ModelSerializer):
             "initial_credential_eligible",
             "administrator_onboarding_status",
             "administrator_credential_eligible",
+            "authenticator_recovery_eligible",
+            "authenticator_recovery_pending",
+            "session_revocation_eligible",
         )
         read_only_fields = fields
 
@@ -446,8 +545,248 @@ class AdministratorCredentialsSerializer(serializers.Serializer):
         }
 
 
+class RoleCapabilitySerializer(serializers.Serializer):
+    capability = serializers.ChoiceField(choices=[item.value for item in Capability])
+    decision = serializers.ChoiceField(choices=[item.value for item in Decision])
+
+
+class RolePolicySerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=[item.value for item in Role])
+    capabilities = RoleCapabilitySerializer(many=True)
+
+
+class RolePolicyResponseSerializer(serializers.Serializer):
+    roles = RolePolicySerializer(many=True)
+
+
+class IndividualGrantSerializer(serializers.Serializer):
+    capability = serializers.CharField()
+    resource = serializers.CharField(allow_blank=True)
+    record_id = serializers.UUIDField(allow_null=True)
+    scope = serializers.ChoiceField(choices=["global", "record"])
+    policy_compatible = serializers.BooleanField()
+
+
+class AssignableCapabilitySerializer(serializers.Serializer):
+    capability = serializers.CharField()
+    resources = serializers.ListField(child=serializers.CharField())
+
+
+class IndividualPermissionsSerializer(serializers.Serializer):
+    account_id = serializers.IntegerField()
+    username = serializers.CharField()
+    display_name = serializers.CharField()
+    role = serializers.ChoiceField(
+        choices=[item.value for item in Role],
+        allow_null=True,
+    )
+    authorization_revision = serializers.CharField(allow_null=True)
+    managed = serializers.BooleanField()
+    protected = serializers.BooleanField()
+    is_active = serializers.BooleanField()
+    password_change_required = serializers.BooleanField()
+    policy_available = serializers.BooleanField()
+    grants_require_review = serializers.BooleanField()
+    capabilities = RoleCapabilitySerializer(many=True)
+    grants = IndividualGrantSerializer(many=True)
+    permission_editing_eligible = serializers.BooleanField()
+    assignable_capabilities = AssignableCapabilitySerializer(many=True)
+
+
+class ResidentPermissionLookupSerializer(StrictInputSerializer):
+    reference = serializers.CharField(max_length=20)
+    expected_revision = serializers.CharField(max_length=19)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) != set(self.fields):
+            raise ValidationError("Invalid resident lookup fields.")
+
+        reference = data["reference"]
+
+        if type(reference) is not str or len(reference) > 20:
+            raise ValidationError("Invalid resident reference.")
+
+        reference = reference.strip().upper()
+
+        if re.fullmatch(r"RES-[0-9A-F]{10}", reference) is None:
+            raise ValidationError("Invalid resident reference.")
+
+        try:
+            validate_revision(data["expected_revision"])
+        except DjangoValidationError:
+            raise ValidationError("Invalid account revision.") from None
+
+        return {
+            "reference": reference,
+            "expected_revision": data["expected_revision"],
+        }
+
+
+class ResidentPermissionLookupResponseSerializer(serializers.Serializer):
+    account_id = serializers.IntegerField()
+    authorization_revision = serializers.CharField()
+    capability = serializers.CharField()
+    resource = serializers.CharField()
+    record_id = serializers.UUIDField()
+    reference = serializers.CharField()
+    display_name = serializers.CharField()
+
+
+class PermissionChangeSerializer(StrictInputSerializer):
+    capability = serializers.CharField(max_length=64)
+    resource = serializers.CharField(max_length=64, allow_blank=True)
+    record_id = serializers.UUIDField(allow_null=True)
+    expected_revision = serializers.CharField(max_length=19)
+    reason = serializers.CharField(min_length=10, max_length=500)
+    code = serializers.RegexField(r"^[0-9]{6}$", write_only=True)
+    review_confirmed = serializers.BooleanField()
+
+    @sensitive_variables()
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) != set(self.fields):
+            raise ValidationError("Invalid permission request fields.")
+
+        capability = data["capability"]
+        resource = data["resource"]
+        raw_record_id = data["record_id"]
+
+        if (
+            type(capability) is not str
+            or not capability
+            or len(capability) > 64
+            or type(resource) is not str
+            or len(resource) > 64
+        ):
+            raise ValidationError("Invalid permission scope.")
+
+        record_id = None
+
+        if raw_record_id is not None:
+            if type(raw_record_id) is not str:
+                raise ValidationError("Invalid record identifier.")
+
+            try:
+                record_id = UUID(raw_record_id)
+            except ValueError:
+                raise ValidationError("Invalid record identifier.") from None
+
+            if str(record_id) != raw_record_id:
+                raise ValidationError("Invalid record identifier.")
+
+        if (record_id is None and resource != "") or (record_id is not None and not resource):
+            raise ValidationError("Invalid permission scope.")
+
+        try:
+            reason = validate_reactivation_input(
+                reason=data["reason"],
+                code=data["code"],
+                review_confirmed=data["review_confirmed"],
+            )
+            validate_revision(data["expected_revision"])
+        except DjangoValidationError as error:
+            raise ValidationError({"non_field_errors": error.messages}) from None
+
+        return {
+            "capability": capability,
+            "resource": resource,
+            "record_id": record_id,
+            "expected_revision": data["expected_revision"],
+            "reason": reason,
+            "code": data["code"],
+            "review_confirmed": True,
+        }
+
+
+class PermissionChangeResponseSerializer(serializers.Serializer):
+    account_id = serializers.IntegerField()
+    authorization_revision = serializers.CharField()
+    operation = serializers.ChoiceField(choices=["grant", "revoke"])
+    capability = serializers.CharField()
+    resource = serializers.CharField(allow_blank=True)
+    record_id = serializers.UUIDField(allow_null=True)
+
+
 class AdministratorPagination(PageNumberPagination):
     page_size = 25
+
+
+class MFARecoveryRequestSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        min_length=10,
+        max_length=500,
+    )
+    code = serializers.CharField(
+        min_length=6,
+        max_length=6,
+        write_only=True,
+    )
+    expected_revision = serializers.CharField(max_length=19)
+    review_confirmed = serializers.BooleanField()
+
+    def to_internal_value(self, data):
+        if (
+            not isinstance(data, dict)
+            or set(data)
+            != {
+                "reason",
+                "code",
+                "expected_revision",
+                "review_confirmed",
+            }
+            or type(data["reason"]) is not str
+            or type(data["code"]) is not str
+            or type(data["expected_revision"]) is not str
+            or data["review_confirmed"] is not True
+        ):
+            raise ValidationError("Invalid recovery request.")
+
+        return super().to_internal_value(data)
+
+    def validate(self, attrs):
+        from .credentials import validate_reactivation_input
+        from .staff_identities import validate_revision
+
+        try:
+            attrs["reason"] = validate_reactivation_input(
+                reason=attrs["reason"],
+                code=attrs["code"],
+                review_confirmed=attrs["review_confirmed"],
+            )
+            validate_revision(attrs["expected_revision"])
+        except DjangoValidationError:
+            raise ValidationError("Invalid recovery request.") from None
+
+        return attrs
+
+
+class MFARecoveryResponseSerializer(serializers.Serializer):
+    account_id = serializers.IntegerField()
+    authorization_revision = serializers.CharField()
+    recovery_pending = serializers.BooleanField()
+
+
+class SessionRevocationResponseSerializer(serializers.Serializer):
+    account_id = serializers.IntegerField()
+    authorization_revision = serializers.CharField()
+    sessions_revoked = serializers.BooleanField()
+
+
+class SecurityEventSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    occurred_at = serializers.DateTimeField()
+    action = serializers.CharField()
+    label = serializers.CharField()
+    category = serializers.CharField()
+    outcome = serializers.CharField()
+    actor_username = serializers.CharField(allow_null=True)
+
+
+class SecurityEventPageSerializer(serializers.Serializer):
+    page = serializers.IntegerField()
+    page_size = serializers.IntegerField()
+    has_previous = serializers.BooleanField()
+    has_next = serializers.BooleanField()
+    results = SecurityEventSerializer(many=True)
 
 
 class AdministratorAccountViewSet(viewsets.GenericViewSet):
@@ -455,6 +794,33 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
     serializer_class = AccountDirectorySerializer
     pagination_class = AdministratorPagination
     http_method_names = ["get", "post", "head", "options"]
+
+    @extend_schema(responses=RolePolicyResponseSerializer)
+    @action(detail=False, methods=["get"], url_path="role-policies")
+    def role_policies(self, request):
+        """Return the defined role policy, not effective account access."""
+        require_capability(
+            request,
+            Capability.SECURITY_DASHBOARD_VIEW,
+        )
+
+        return private_response(
+            {
+                "roles": [
+                    {
+                        "role": role.value,
+                        "capabilities": [
+                            {
+                                "capability": capability.value,
+                                "decision": policy_decision(role, capability).value,
+                            }
+                            for capability in Capability
+                        ],
+                    }
+                    for role in Role
+                ]
+            }
+        )
 
     @extend_schema(
         request=AdministratorCredentialsSerializer,
@@ -620,6 +986,429 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
                 "expires_in_seconds": settings.TEMPORARY_PASSWORD_SECONDS,
             }
         )
+
+    @extend_schema(responses=IndividualPermissionsSerializer)
+    @action(detail=True, methods=["get"], url_path="permissions")
+    @transaction.atomic
+    def permissions(self, request, pk=None):
+        """Inspect stored permissions without changing account access."""
+        _lock_administration()
+
+        if not administrator_mfa_is_valid(request):
+            raise PermissionDenied("Administrator session expired.")
+
+        require_capability(request, Capability.SECURITY_MANAGE)
+
+        account_id = self.target_id(pk, allow_self=True)
+        user = User.objects.select_related("authorization_state").filter(pk=account_id).first()
+
+        if user is None:
+            from rest_framework.exceptions import NotFound
+
+            raise NotFound("Account unavailable.")
+
+        state = getattr(user, "authorization_state", None)
+        role = None
+        grants = []
+
+        if state is not None:
+            try:
+                role = Role(state.role)
+            except (TypeError, ValueError):
+                role = None
+
+            for grant in state.capability_grants.order_by(
+                "capability", "resource", "record_id", "pk"
+            ):
+                compatible = stored_grant_is_compatible(role, grant)
+
+                grants.append(
+                    {
+                        "capability": grant.capability,
+                        "resource": grant.resource,
+                        "record_id": (
+                            str(grant.record_id) if grant.record_id is not None else None
+                        ),
+                        "scope": ("global" if grant.record_id is None else "record"),
+                        "policy_compatible": compatible,
+                    }
+                )
+
+        editing_eligible = False
+        assignable_capabilities = []
+
+        try:
+            eligible_role = require_grant_target_eligibility(
+                actor_id=request.user.pk,
+                user=user,
+                state=state,
+            )
+        except PermissionDenied:
+            pass
+        else:
+            editing_eligible = (
+                not AdministratorMFA.objects.filter(authorization=state).exists()
+                and 0 < state.revision < 9223372036854775807
+            )
+
+            if editing_eligible and not any(not grant["policy_compatible"] for grant in grants):
+                for capability, resources in sorted(
+                    ASSIGNABLE_RECORD_RESOURCES.items(),
+                    key=lambda item: item[0].value,
+                ):
+                    if policy_decision(eligible_role, capability).value != "restricted":
+                        continue
+
+                    if any(
+                        grant["capability"] == capability.value and grant["record_id"] is None
+                        for grant in grants
+                    ):
+                        continue
+
+                    assignable_capabilities.append(
+                        {
+                            "capability": capability.value,
+                            "resources": sorted(resources),
+                        }
+                    )
+
+        return private_response(
+            {
+                "permission_editing_eligible": editing_eligible,
+                "assignable_capabilities": assignable_capabilities,
+                "account_id": user.pk,
+                "username": user.username,
+                "display_name": user.get_full_name().strip() or user.username,
+                "role": role.value if role is not None else None,
+                "authorization_revision": (str(state.revision) if state is not None else None),
+                "managed": state is not None,
+                "protected": (
+                    user.is_staff
+                    or user.is_superuser
+                    or state is None
+                    or role is None
+                    or role == Role.SYSTEM_ADMIN
+                    or user.pk == request.user.pk
+                    or user.groups.exists()
+                    or user.user_permissions.exists()
+                    or (
+                        state is not None
+                        and AdministratorMFA.objects.filter(authorization=state).exists()
+                    )
+                ),
+                "is_active": user.is_active,
+                "password_change_required": user.password_change_required,
+                "policy_available": role is not None,
+                "grants_require_review": (
+                    any(not grant["policy_compatible"] for grant in grants)
+                    or (state is not None and state.role is not None and role is None)
+                ),
+                "capabilities": [
+                    {
+                        "capability": capability.value,
+                        "decision": policy_decision(role, capability).value,
+                    }
+                    for capability in Capability
+                ]
+                if role is not None
+                else [],
+                "grants": grants,
+            }
+        )
+
+    @extend_schema(
+        request=ResidentPermissionLookupSerializer,
+        responses={
+            200: ResidentPermissionLookupResponseSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            404: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="permissions/resident-lookup",
+    )
+    @sensitive_variables()
+    def resident_permission_lookup(self, request, pk=None):
+        """Resolve one resident for a supported permission assignment."""
+        require_capability(request, Capability.SECURITY_MANAGE)
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            response = rejection()
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        if wait:
+            response = rejection(wait)
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        serializer = ResidentPermissionLookupSerializer(data=request.data)
+
+        if not serializer.is_valid():
+            response = private_response(
+                {"detail": "Invalid resident lookup request."},
+                400,
+            )
+        else:
+            response = self._resolve_permission_resident(
+                request,
+                self.target_id(pk, allow_self=True),
+                serializer.validated_data,
+            )
+
+        try:
+            record_resident_lookup(
+                actor=request.user,
+                status_code=response.status_code,
+            )
+        except Exception:
+            logger.error("Resident permission lookup audit unavailable.")
+            return private_response(
+                {"detail": "Security auditing unavailable."},
+                503,
+            )
+
+        return response
+
+    @transaction.atomic
+    @sensitive_variables()
+    def _resolve_permission_resident(self, request, account_id, data):
+        from profiling.models import Resident
+
+        _lock_administration()
+
+        if not administrator_mfa_is_valid(request):
+            return private_response(
+                {"detail": "Administrator session expired."},
+                403,
+            )
+
+        require_capability(request, Capability.SECURITY_MANAGE)
+
+        user = (
+            User.objects.select_for_update()
+            .filter(
+                pk=account_id,
+            )
+            .first()
+        )
+
+        unavailable = {"detail": "Resident lookup is unavailable."}
+
+        if user is None:
+            return private_response(unavailable, 403)
+
+        state = (
+            AccountAuthorization.objects.select_for_update()
+            .filter(
+                account_id=account_id,
+            )
+            .first()
+        )
+
+        try:
+            role = require_grant_target_eligibility(
+                actor_id=request.user.pk,
+                user=user,
+                state=state,
+            )
+        except PermissionDenied:
+            return private_response(unavailable, 403)
+
+        if AdministratorMFA.objects.filter(authorization=state).exists():
+            return private_response(unavailable, 403)
+
+        if not 0 < state.revision < MAX_REVISION:
+            return private_response(unavailable, 403)
+
+        if str(state.revision) != data["expected_revision"]:
+            return private_response(
+                {"detail": "Permission state changed. Refresh and review."},
+                409,
+            )
+
+        capability = Capability.RESIDENT_VIEW
+
+        if policy_decision(
+            role, capability
+        ) != Decision.RESTRICTED or "resident" not in ASSIGNABLE_RECORD_RESOURCES.get(
+            capability, frozenset()
+        ):
+            return private_response(unavailable, 403)
+
+        grants = list(state.capability_grants.select_for_update().order_by("pk"))
+
+        if any(not stored_grant_is_compatible(role, row) for row in grants):
+            return private_response(unavailable, 403)
+
+        if any(row.capability == capability.value and row.record_id is None for row in grants):
+            return private_response(unavailable, 403)
+
+        resident = (
+            Resident.objects.filter(
+                reference=data["reference"],
+                is_archived=False,
+            )
+            .only(
+                "id",
+                "reference",
+                "given_name",
+                "middle_name",
+                "family_name",
+                "suffix",
+            )
+            .first()
+        )
+
+        if resident is None:
+            return private_response(
+                {"detail": "Resident reference unavailable."},
+                404,
+            )
+
+        try:
+            require_assignable_grant(
+                role=role,
+                capability=capability,
+                resource="resident",
+                record_id=resident.pk,
+            )
+        except PermissionDenied:
+            return private_response(unavailable, 403)
+
+        if any(
+            row.capability == capability.value
+            and row.resource == "resident"
+            and row.record_id == resident.pk
+            for row in grants
+        ):
+            return private_response(
+                {"detail": "This permission is already assigned."},
+                409,
+            )
+
+        return private_response(
+            {
+                "account_id": account_id,
+                "authorization_revision": str(state.revision),
+                "capability": capability.value,
+                "resource": "resident",
+                "record_id": str(resident.pk),
+                "reference": resident.reference,
+                "display_name": resident.display_name,
+            }
+        )
+
+    @sensitive_variables()
+    def _permission_change(self, request, pk, operation):
+        require_capability(request, Capability.SECURITY_MANAGE)
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            response = rejection()
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        if wait:
+            response = rejection(wait)
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        serializer = PermissionChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        account_id = self.target_id(pk, allow_self=True)
+
+        try:
+            result = execute_service(
+                request,
+                change_individual_grant,
+                request=request,
+                account_id=account_id,
+                operation=operation,
+                **serializer.validated_data,
+            )
+        except GrantDenied as denial:
+            try:
+                record_grant_denial(
+                    actor=request.user,
+                    denial=denial,
+                    operation=operation,
+                )
+            except Exception:
+                logger.error("Permission change denial audit unavailable.")
+                return private_response(
+                    {"detail": "Security auditing unavailable."},
+                    503,
+                )
+
+            return private_response(
+                {"detail": str(denial.detail)},
+                denial.status_code,
+            )
+
+        except MFAUnavailable:
+            logger.error("Permission change authenticator unavailable.")
+            return private_response(
+                {"detail": "Authenticator verification unavailable."},
+                503,
+            )
+
+        return private_response(result)
+
+    @extend_schema(
+        request=PermissionChangeSerializer,
+        responses={
+            200: PermissionChangeResponseSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(detail=True, methods=["post"], url_path="permissions/grant")
+    @sensitive_variables()
+    def grant_permission(self, request, pk=None):
+        return self._permission_change(request, pk, "grant")
+
+    @extend_schema(
+        request=PermissionChangeSerializer,
+        responses={
+            200: PermissionChangeResponseSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(detail=True, methods=["post"], url_path="permissions/revoke")
+    @sensitive_variables()
+    def revoke_permission(self, request, pk=None):
+        return self._permission_change(request, pk, "revoke")
 
     def get_queryset(self):
         roles = [Role.BARANGAY_ADMIN, Role.BARANGAY_STAFF, Role.HEALTH_WORKER]
@@ -1126,31 +1915,6 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
 
     @extend_schema(
         request=EmptySerializer,
-        responses=AccountDirectorySerializer,
-    )
-    @action(
-        detail=True,
-        methods=["post"],
-        url_path="revoke-sessions",
-    )
-    def revoke_sessions(self, request, pk=None):
-        require_capability(request, Capability.SESSION_REVOKE)
-
-        EmptySerializer(data=request.data).is_valid(
-            raise_exception=True,
-        )
-
-        user = execute_service(
-            request,
-            revoke_account_sessions,
-            actor=request.user,
-            account_id=self.target_id(pk),
-        )
-
-        return self.account_response(user)
-
-    @extend_schema(
-        request=EmptySerializer,
         responses=ActivationResponseSerializer,
     )
     @action(detail=True, methods=["post"])
@@ -1177,3 +1941,258 @@ class AdministratorAccountViewSet(viewsets.GenericViewSet):
                 "expires_in_seconds": 900,
             }
         )
+
+    @extend_schema(
+        request=MFARecoveryRequestSerializer,
+        responses={
+            200: MFARecoveryResponseSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="authenticator-recovery",
+    )
+    @sensitive_variables()
+    def authorize_mfa_recovery(self, request, pk=None):
+        require_capability(request, Capability.SECURITY_MANAGE)
+
+        def denied(status_code, outcome):
+            try:
+                record_event(
+                    action="accounts.admin.mfa_recovery_denied",
+                    actor=request.user,
+                    target=request.user,
+                    metadata={
+                        "outcome": outcome,
+                        "status_code": status_code,
+                        "target_attribution": "issuer",
+                    },
+                )
+            except Exception:
+                logger.error("MFA recovery denial audit unavailable.")
+                return private_response(
+                    {"detail": "Security auditing unavailable."},
+                    503,
+                )
+
+            return private_response(
+                {"detail": "Authenticator recovery could not be authorized."},
+                status_code,
+            )
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            response = rejection()
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        if wait:
+            response = rejection(wait)
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        serializer = MFARecoveryRequestSerializer(data=request.data)
+
+        if not serializer.is_valid():
+            return denied(400, "invalid_request")
+
+        try:
+            account_id = self.target_id(pk, allow_self=True)
+
+            result = execute_service(
+                request,
+                authorize_authenticator_recovery,
+                request=request,
+                account_id=account_id,
+                **serializer.validated_data,
+            )
+        except MFARecoveryConflict:
+            return denied(409, "state_conflict")
+        except PermissionDenied:
+            return denied(403, "authorization_rejected")
+        except ValidationError:
+            return denied(400, "invalid_request")
+        except MFAUnavailable:
+            return denied(503, "authenticator_unavailable")
+
+        return private_response(result)
+
+    @extend_schema(
+        request=MFARecoveryRequestSerializer,
+        responses={
+            200: SessionRevocationResponseSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+            409: AdministrationErrorSerializer,
+            429: AdministrationErrorSerializer,
+            503: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="revoke-sessions-reviewed",
+    )
+    @sensitive_variables()
+    def revoke_sessions_reviewed(self, request, pk=None):
+        require_capability(request, Capability.SESSION_REVOKE)
+
+        def denied(status_code, outcome):
+            try:
+                record_event(
+                    action="accounts.admin.sessions_revoke_denied",
+                    actor=request.user,
+                    target=request.user,
+                    metadata={
+                        "outcome": outcome,
+                        "status_code": status_code,
+                        "target_attribution": "issuer",
+                    },
+                )
+            except Exception:
+                logger.error("Session revocation denial audit unavailable.")
+                return private_response(
+                    {"detail": "Security auditing unavailable."},
+                    503,
+                )
+
+            return private_response(
+                {"detail": "Session revocation could not be authorized."},
+                status_code,
+            )
+
+        try:
+            wait = consume(
+                [
+                    Budget("mfa_account", str(request.user.pk)),
+                    Budget("mfa_ip", request.rate_limit_ip),
+                ]
+            )
+        except LimiterUnavailable:
+            response = rejection()
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        if wait:
+            response = rejection(wait)
+            response["Cache-Control"] = "private, no-store"
+            return response
+
+        serializer = MFARecoveryRequestSerializer(data=request.data)
+
+        if not serializer.is_valid():
+            return denied(400, "invalid_request")
+
+        try:
+            account_id = self.target_id(pk)
+
+            result = execute_service(
+                request,
+                execute_reviewed_revocation,
+                request=request,
+                account_id=account_id,
+                **serializer.validated_data,
+            )
+        except MFARecoveryConflict:
+            return denied(409, "state_conflict")
+        except PermissionDenied:
+            return denied(403, "authorization_rejected")
+        except ValidationError:
+            return denied(400, "invalid_request")
+        except MFAUnavailable:
+            return denied(503, "authenticator_unavailable")
+
+        return private_response(result)
+
+    @extend_schema(
+        responses={
+            200: SecurityEventPageSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="security-events",
+    )
+    def security_events(self, request):
+        from .admin_event_queries import security_event_page
+
+        require_capability(
+            request,
+            Capability.SECURITY_EVENTS_VIEW,
+        )
+
+        if not administrator_mfa_is_valid(request):
+            return private_response(
+                {"detail": "Verified administrator required."},
+                403,
+            )
+
+        try:
+            result = security_event_page(request.query_params)
+        except ValidationError:
+            return private_response(
+                {"detail": "Invalid security event filters."},
+                400,
+            )
+
+        return private_response(result)
+
+    @extend_schema(
+        responses={
+            200: SecurityEventPageSerializer,
+            400: AdministrationErrorSerializer,
+            401: AdministrationErrorSerializer,
+            403: AdministrationErrorSerializer,
+        },
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="administrative-audit",
+    )
+    def administrative_audit(self, request):
+        from .admin_event_queries import administrative_audit_page
+
+        require_capability(
+            request,
+            Capability.ADMINISTRATIVE_AUDIT_VIEW,
+        )
+
+        if not administrator_mfa_is_valid(request):
+            return private_response(
+                {"detail": "Verified administrator required."},
+                403,
+            )
+
+        try:
+            result = administrative_audit_page(request.query_params)
+        except ValidationError:
+            return private_response(
+                {"detail": "Invalid administrative audit filters."},
+                400,
+            )
+
+        return private_response(result)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "private, no-store"
+        return response

@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 from rest_framework.exceptions import PermissionDenied
 
 from audit.services import record_event
@@ -282,13 +283,123 @@ def revoke_account_sessions(*, actor, account_id):
     _lock_administration()
     _require_actor(actor, Capability.SESSION_REVOKE)
 
+    from .lifecycle import authenticated_access_allowed
+    from .models import AdministratorMFA
+
     user, state = _target(actor, account_id)
+
+    if (
+        not authenticated_access_allowed(user, state)
+        or not user.has_usable_password()
+        or user.groups.exists()
+        or user.user_permissions.exists()
+    ):
+        raise ValidationError("Session revocation unavailable.")
+
+    if (
+        AdministratorMFA.objects.select_for_update()
+        .filter(
+            authorization=state,
+            recovery_requested_at__isnull=False,
+        )
+        .exists()
+    ):
+        raise ValidationError("Complete pending authenticator recovery before revoking sessions.")
+
+    if not 0 < state.revision < 9223372036854775807:
+        raise ValidationError("Session revocation unavailable.")
+
+    previous_revision = state.revision
     _invalidate_authorization(state)
 
     record_event(
         action="accounts.admin.sessions_revoke",
         target=user,
         actor=actor,
+        metadata={
+            "previous_revision": str(previous_revision),
+            "revision": str(previous_revision + 1),
+            "outcome": "success",
+        },
     )
 
     return user
+
+
+@sensitive_variables()
+@transaction.atomic
+def revoke_sessions_reviewed(
+    *,
+    request,
+    account_id,
+    expected_revision,
+    reason,
+    code,
+    review_confirmed,
+):
+    """Perform reviewed account-wide session revocation."""
+
+    from .credentials import validate_reactivation_input
+    from .mfa import verify_administrator_code
+    from .session_security import (
+        SESSION_REVISION_KEY,
+        administrator_mfa_is_valid,
+    )
+    from .staff_identities import validate_revision
+
+    _lock_administration()
+
+    if (
+        not request.user.is_authenticated
+        or request.user.password_change_required
+        or not administrator_mfa_is_valid(request)
+    ):
+        raise PermissionDenied("Verified administrator required.")
+
+    _require_actor(request.user, Capability.SESSION_REVOKE)
+
+    reason = validate_reactivation_input(
+        reason=reason,
+        code=code,
+        review_confirmed=review_confirmed,
+    )
+
+    revision = validate_revision(expected_revision)
+
+    user, state = _target(request.user, account_id)
+
+    if state.revision != revision:
+        from .mfa_recovery import MFARecoveryConflict
+
+        raise MFARecoveryConflict("Account state changed. Refresh and review.")
+
+    if not verify_administrator_code(
+        account_id=request.user.pk,
+        revision=request.session.get(SESSION_REVISION_KEY),
+        code=code,
+    ):
+        raise PermissionDenied("Authenticator verification failed.")
+
+    revoke_account_sessions(
+        actor=request.user,
+        account_id=account_id,
+    )
+
+    record_event(
+        action="accounts.admin.sessions_revoke_reviewed",
+        actor=request.user,
+        target=user,
+        metadata={
+            "reason": reason,
+            "review_confirmed": True,
+            "previous_revision": str(revision),
+            "revision": str(revision + 1),
+            "outcome": "success",
+        },
+    )
+
+    return {
+        "account_id": user.pk,
+        "authorization_revision": str(revision + 1),
+        "sessions_revoked": True,
+    }
