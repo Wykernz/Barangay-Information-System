@@ -291,6 +291,22 @@ try {
 
         if (visible(current)) return true;
 
+        const heading = document.querySelector(
+          'main.bims-admin-content > h1'
+        );
+
+        const activePage = buttons.find(button =>
+          button.getAttribute('aria-current') === 'page' &&
+          visible(button)
+        );
+
+        if (
+          activePage &&
+          heading?.textContent.trim() === section
+        ) {
+          return true;
+        }
+
         const direct = buttons.find(button =>
           button.textContent.trim() === section && visible(button)
         );
@@ -1231,6 +1247,164 @@ try {
   );
   console.log(
     "PASS expiry denial and activation-token/temporary-password mutual invalidation",
+  );
+
+
+  stage = "extended-role-policy-browser";
+
+  await command("Page.bringToFront", {}, issuer.sessionId);
+
+  await navigateAdministration(
+    issuer,
+    "Overview",
+    "Overview",
+  );
+
+  await eventually(
+    () => issuer.click("Accounts"),
+    "accounts navigation",
+  );
+
+  await navigateAdministration(
+    issuer,
+    "Roles & permissions",
+    "Open roles and permissions",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      `!!document.querySelector('[aria-label="System roles"]') &&
+       !!document.querySelector('.bims-policy-roles button')`
+    ),
+    "valid role policy rendered",
+  );
+
+  const policy = await issuer.fetchAPI(
+    "administration/accounts/role-policies/",
+  );
+
+  assert.ok(
+    policy.status === 200 &&
+    policy.cache?.includes("no-store") &&
+    policy.data.roles?.length === 4,
+    "private role policy contract",
+  );
+
+  console.log("PASS real browser role policy rendering");
+
+  stage = "extended-individual-permission-browser";
+
+  await eventually(
+    () => issuer.click("Individual permissions"),
+    "individual permission navigation",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      `document.querySelector(
+        '[aria-label="Permission views"] button[aria-pressed="true"]'
+      )?.textContent.trim() === "Individual permissions"`
+    ),
+    "individual permission view selected",
+  );
+
+  await eventually(
+    () => issuer.click("Role policies"),
+    "return to role policy",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      `!!document.querySelector('[aria-label="System roles"]')`
+    ),
+    "role policy restored",
+  );
+
+  console.log("PASS individual permission navigation");
+
+  stage = "extended-security-events-browser";
+
+  await eventually(
+    () => issuer.click("Security"),
+    "security navigation",
+  );
+
+  await navigateAdministration(
+    issuer,
+    "Security events",
+    "Open security events",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      `!!document.querySelector(
+        '[aria-label="Security event records"]'
+      ) || !!document.querySelector(
+        '#security-events-heading'
+      )`
+    ),
+    "security events workspace",
+  );
+
+  stage = "extended-administrative-audit-browser";
+
+  await eventually(
+    () => issuer.click("Audit"),
+    "audit navigation",
+  );
+
+  await navigateAdministration(
+    issuer,
+    "Audit trail",
+    "Open audit trail",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      `!!document.querySelector(
+        '#administrative-audit-heading'
+      )`
+    ),
+    "administrative audit workspace",
+  );
+
+  for (const scope of [
+    "security-events",
+    "administrative-audit",
+  ]) {
+    const result = await issuer.fetchAPI(
+      `administration/accounts/${scope}/`,
+    );
+
+    assert.ok(
+      result.status === 200 &&
+      result.cache?.includes("no-store") &&
+      result.data.page === 1 &&
+      result.data.page_size === 25 &&
+      Array.isArray(result.data.results) &&
+      result.data.results.length > 0,
+      "private administrative event response",
+    );
+
+    for (const event of result.data.results) {
+      assert.ok(
+        Object.keys(event).sort().join(",") ===
+        [
+          "id",
+          "occurred_at",
+          "action",
+          "label",
+          "category",
+          "outcome",
+          "actor_username",
+        ].sort().join(","),
+        "event projection excludes private metadata",
+      );
+    }
+  }
+
+  console.log(
+    "PASS security events and administrative audit navigation and private API projection",
   );
 
   stage = "leakage-and-logout";
