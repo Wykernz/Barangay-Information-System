@@ -89,7 +89,7 @@ function validatePolicy(value: unknown): RolePolicy[] {
       if (
         !isObject(entry) ||
         typeof entry.capability !== "string" ||
-        !/^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$/.test(entry.capability) ||
+        !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(entry.capability) ||
         seen.has(entry.capability) ||
         typeof entry.decision !== "string" ||
         !decisions.includes(entry.decision as Decision)
