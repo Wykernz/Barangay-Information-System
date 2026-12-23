@@ -46,7 +46,7 @@ def run_acceptance(location: Path) -> None:
     mfa.time = lambda: clock[0]
     accounts = {}
     authenticators = {}
-    for name in ("issuer", "administrator"):
+    for name in ("issuer", "administrator", "recovery_target"):
         password = secrets.token_urlsafe(32)
         user = User.objects.create_user(
             username=f"synthetic-browser-{name}", password=password
@@ -103,6 +103,67 @@ def run_acceptance(location: Path) -> None:
             "username": user.username,
             "password": password,
         }
+
+    # Dedicated synthetic permission mutation fixtures.
+    from accounts.capabilities import Capability, Decision, policy_decision
+    from accounts.lifecycle import OPERATIONAL_ROLES
+    from accounts.grant_policy import require_grant_target_eligibility
+    from profiling.models import FormDefinition, Resident
+
+    eligible_roles = sorted(
+        (
+            role for role in OPERATIONAL_ROLES
+            if policy_decision(
+                role, Capability.RESIDENT_VIEW
+            ) == Decision.RESTRICTED
+        ),
+        key=lambda role: role.value,
+    )
+
+    if not eligible_roles:
+        raise RuntimeError("No eligible synthetic permission role.")
+
+    permission_user = User.objects.create_user(
+        username="synthetic-browser-permission-subject",
+        password=secrets.token_urlsafe(32),
+        is_active=True,
+        is_staff=False,
+        is_superuser=False,
+        password_change_required=False,
+        password_changed_at=timezone.now(),
+        temporary_password_issued_at=None,
+        temporary_password_expires_at=None,
+    )
+
+    permission_state = AccountAuthorization.objects.create(
+        account=permission_user,
+        role=eligible_roles[0],
+    )
+
+    require_grant_target_eligibility(
+        actor_id=issuer.pk,
+        user=permission_user,
+        state=permission_state,
+    )
+
+    permission_form = FormDefinition.objects.create(
+        module=FormDefinition.Module.RESIDENTS,
+        name="Synthetic browser permission form",
+        status=FormDefinition.Status.ACTIVE,
+        created_by=permission_user,
+    )
+
+    permission_resident = Resident.objects.create(
+        form_definition=permission_form,
+        given_name="Synthetic",
+        family_name="Permission",
+        created_by=permission_user,
+    )
+
+    accounts["permission_subject"] = {
+        "id": permission_user.pk,
+        "username": permission_user.username,
+    }
 
     stream = io.StringIO()
     handler = logging.StreamHandler(stream)
@@ -191,6 +252,51 @@ def run_acceptance(location: Path) -> None:
                         for value in range(4)
                         if f"{value:06d}" not in accepted
                     ),
+                }
+            elif operation == "permission_state":
+                from uuid import UUID
+
+                permission_state.refresh_from_db()
+
+                events = AuditEvent.objects.filter(
+                    target_id=UUID(int=permission_user.pk)
+                )
+
+                result = {
+                    "revision": str(permission_state.revision),
+                    "record_id": str(permission_resident.pk),
+                    "reference": permission_resident.reference,
+                    "grant_count": permission_state.capability_grants.filter(
+                        capability=Capability.RESIDENT_VIEW,
+                        resource="resident",
+                        record_id=permission_resident.pk,
+                    ).count(),
+                    "grant_audits": events.filter(
+                        action="accounts.admin.capability_granted"
+                    ).count(),
+                    "revoke_audits": events.filter(
+                        action="accounts.admin.capability_revoked"
+                    ).count(),
+                }
+            elif operation == "recovery_state":
+                from accounts.models import AdministratorMFA
+                from uuid import UUID
+
+                user = User.objects.get(
+                    pk=accounts["recovery_target"]["id"]
+                )
+                state = user.authorization_state
+                credential = AdministratorMFA.objects.get(authorization=state)
+
+                result = {
+                    "revision": str(state.revision),
+                    "pending": credential.recovery_requested_at is not None,
+                    "confirmed": credential.confirmed_at is not None,
+                    "accepted_step_present": credential.last_accepted_step is not None,
+                    "authorization_audits": AuditEvent.objects.filter(
+                        action="accounts.admin.mfa_recovery_authorized",
+                        target_id=UUID(int=user.pk),
+                    ).count(),
                 }
             elif operation == "expire":
                 user_id = accounts[payload["name"]]["id"]

@@ -1407,6 +1407,344 @@ try {
     "PASS security events and administrative audit navigation and private API projection",
   );
 
+
+
+  stage = "extended-permission-mutations";
+
+  await command("Page.bringToFront", {}, issuer.sessionId);
+
+  await eventually(
+    () => issuer.click("Accounts"),
+    "permission accounts navigation",
+  );
+
+  await navigateAdministration(
+    issuer,
+    "Roles & permissions",
+    "Open roles and permissions",
+  );
+
+  await eventually(
+    () => issuer.click("Individual permissions"),
+    "open individual permissions",
+  );
+
+  const permissionSubject = accounts.permission_subject;
+  const permissionBefore = await control("permission_state");
+
+  assert.equal(permissionBefore.grant_count, 0);
+  assert.equal(permissionBefore.grant_audits, 0);
+  assert.equal(permissionBefore.revoke_audits, 0);
+
+  await eventually(
+    () => issuer.evaluate(
+      '!!document.querySelector(\'input[placeholder="Name or username"]\')'
+    ),
+    "permission account search",
+  );
+
+  await issuer.fill(
+    'input[placeholder="Name or username"]',
+    permissionSubject.username,
+  );
+
+  await eventually(
+    () => issuer.evaluate(`(() => {
+      const button = [...document.querySelectorAll(
+        '.bims-permission-account-list button'
+      )].find(button =>
+        button.querySelector('span')?.textContent.trim()
+          === ${JSON.stringify(permissionSubject.username)}
+      );
+
+      if (!button || button.disabled) return false;
+      button.click();
+      return true;
+    })()`),
+    "select eligible permission account",
+  );
+
+  await eventually(
+    () => issuer.click("Assign permission"),
+    "open permission assignment",
+  );
+
+  await issuer.fill(
+    'input[placeholder="RES-XXXXXXXXXX"]',
+    permissionBefore.reference,
+  );
+
+  await eventually(
+    () => issuer.click("Find resident"),
+    "resolve synthetic resident",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      'document.body.innerText.includes("Synthetic Permission")'
+    ),
+    "resident identity displayed",
+  );
+
+  async function reviewPermissionMutation(operation) {
+    const submitLabel = operation === "grant"
+      ? "Confirm assignment"
+      : "Confirm revocation";
+
+    assert.ok(
+      !(await issuer.click(submitLabel)),
+      "unreviewed permission mutation blocked",
+    );
+
+    await issuer.evaluate(`(() => {
+      const form = document.querySelector(
+        'form.bims-reactivation'
+      );
+
+      const reason = form.querySelector('textarea');
+
+      Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype, 'value'
+      ).set.call(
+        reason,
+        'Synthetic browser permission change reviewed.'
+      );
+
+      reason.dispatchEvent(
+        new Event('input', {bubbles:true})
+      );
+
+      for (const checkbox of form.querySelectorAll(
+        'input[type=checkbox]'
+      )) {
+        if (!checkbox.checked) checkbox.click();
+      }
+    })()`);
+
+    const code = remember(
+      (await control("code", {
+        name: "issuer",
+        advance: true,
+      })).code
+    );
+
+    await issuer.fill(
+      'form.bims-reactivation input[inputmode=numeric]',
+      code,
+    );
+
+    await eventually(
+      () => issuer.click(submitLabel),
+      "submit reviewed permission mutation",
+    );
+  }
+
+  await reviewPermissionMutation("grant");
+
+  await eventually(
+    () => issuer.evaluate(
+      'document.body.innerText.includes("Permission assignment confirmed")'
+    ),
+    "permission assignment confirmation",
+  );
+
+  const permissionGranted = await control("permission_state");
+
+  assert.equal(permissionGranted.grant_count, 1);
+  assert.equal(permissionGranted.grant_audits, 1);
+  assert.equal(permissionGranted.revoke_audits, 0);
+
+  assert.equal(
+    BigInt(permissionGranted.revision),
+    BigInt(permissionBefore.revision) + 1n,
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      `document.body.innerText.includes(
+        ${JSON.stringify(permissionBefore.record_id)}
+      )`
+    ),
+    "stored permission record displayed",
+  );
+
+  console.log(
+    "PASS real browser permission assignment, revision and audit",
+  );
+
+  stage = "extended-permission-revocation";
+
+  await eventually(
+    () => issuer.click("Revoke"),
+    "open stored permission revocation",
+  );
+
+  await reviewPermissionMutation("revoke");
+
+  await eventually(
+    () => issuer.evaluate(
+      'document.body.innerText.includes("Permission revocation confirmed")'
+    ),
+    "permission revocation confirmation",
+  );
+
+  const permissionRevoked = await control("permission_state");
+
+  assert.equal(permissionRevoked.grant_count, 0);
+  assert.equal(permissionRevoked.grant_audits, 1);
+  assert.equal(permissionRevoked.revoke_audits, 1);
+
+  assert.equal(
+    BigInt(permissionRevoked.revision),
+    BigInt(permissionGranted.revision) + 1n,
+  );
+
+  console.log(
+    "PASS real browser permission revocation, revision and audit",
+  );
+
+  stage = "extended-authenticator-recovery";
+
+  await command("Page.bringToFront", {}, issuer.sessionId);
+
+  await eventually(
+    () => issuer.click("Security"),
+    "recovery security navigation",
+  );
+
+  await navigateAdministration(
+    issuer,
+    "Account recovery",
+    "Open account recovery",
+  );
+
+  const recoveryTarget = accounts.recovery_target;
+  const recoveryBefore = await control("recovery_state");
+
+  assert.ok(
+    !recoveryBefore.pending &&
+    recoveryBefore.confirmed &&
+    recoveryBefore.accepted_step_present &&
+    recoveryBefore.authorization_audits === 0,
+    "initial recovery credential state",
+  );
+
+  await eventually(
+    () => issuer.evaluate(`(() => {
+      const row = [...document.querySelectorAll('tbody tr')]
+        .find(row => row.querySelector('small')?.textContent.trim()
+          === ${JSON.stringify(recoveryTarget.username)});
+      const button = [...(row?.querySelectorAll('button') || [])]
+        .find(button => button.textContent.trim() === 'Recover authenticator');
+      if (!button || button.disabled) return false;
+      button.click();
+      return true;
+    })()`),
+    "open dedicated authenticator recovery review",
+  );
+
+  await eventually(
+    () => issuer.evaluate(
+      "!!document.getElementById('authenticator-recovery-heading')"
+    ),
+    "authenticator recovery form",
+  );
+
+  assert.ok(
+    !(await issuer.click("Authorize recovery")),
+    "incomplete recovery review denied",
+  );
+
+  await issuer.evaluate(`(() => {
+    const panel = document.getElementById(
+      'authenticator-recovery-heading'
+    ).parentElement;
+
+    const field = panel.querySelector('textarea');
+
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype, 'value'
+    ).set.call(
+      field,
+      'Synthetic administrator identity and recovery reviewed.'
+    );
+
+    field.dispatchEvent(new Event('input', {bubbles:true}));
+
+    panel.querySelector('input[type=checkbox]').click();
+  })()`);
+
+  const recoveryCode = remember(
+    (await control("code", {
+      name: "issuer",
+      advance: true,
+    })).code
+  );
+
+  await issuer.fill(
+    '.bims-reactivation input[inputmode=numeric]',
+    recoveryCode,
+  );
+
+  const recoveryResponseCount = responses.length;
+
+  await eventually(
+    () => issuer.click("Authorize recovery"),
+    "submit reviewed authenticator recovery",
+  );
+
+  const recoveryResponse = await eventually(
+    () => responses.slice(recoveryResponseCount).find(
+      result =>
+        result.sessionId === issuer.sessionId &&
+        result.url.endsWith(
+          `/${recoveryTarget.id}/authenticator-recovery/`
+        )
+    ),
+    "authenticator recovery HTTP response",
+  );
+
+  assert.equal(
+    recoveryResponse.status,
+    200,
+    "authenticator recovery HTTP success",
+  );
+
+  assert.ok(
+    Object.entries(recoveryResponse.headers).some(
+      ([key, value]) =>
+        key.toLowerCase() === "cache-control" &&
+        value.includes("no-store")
+    ),
+    "private recovery response",
+  );
+
+  const recoveryAfter = await control("recovery_state");
+
+  assert.ok(
+    recoveryAfter.pending &&
+    !recoveryAfter.confirmed &&
+    !recoveryAfter.accepted_step_present &&
+    BigInt(recoveryAfter.revision) ===
+      BigInt(recoveryBefore.revision) + 1n &&
+    recoveryAfter.authorization_audits === 1,
+    "durable authenticator recovery transition",
+  );
+
+  await eventually(
+    () => issuer.evaluate(`(() => {
+      const row = [...document.querySelectorAll('tbody tr')]
+        .find(row => row.querySelector('small')?.textContent.trim()
+          === ${JSON.stringify(recoveryTarget.username)});
+      return row?.textContent.includes('Awaiting operator enrollment');
+    })()`),
+    "pending operator enrollment displayed",
+  );
+
+  console.log(
+    "PASS real browser reviewed MFA recovery, revision transition, audit and pending enrollment",
+  );
+
   stage = "leakage-and-logout";
   for (const page of [issuer, staff, peer, admin, returningPage]) {
     const storage = await page.evaluate(
