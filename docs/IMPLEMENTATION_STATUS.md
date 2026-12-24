@@ -628,6 +628,29 @@ and backup/restore acceptance remain outstanding.
 
 Updated: 2026-12-07 (Asia/Manila).
 
+2026-12-07 Payahan frontend visual redesign: updated the React presentation
+with Payahan branding, a navy/teal light-first theme and dark toggle, accessible
+collapsible desktop navigation, a mobile drawer, and matching dashboard,
+registry, form, GIS-control and PWA surfaces. Existing routes, API calls,
+permissions, metrics and event handlers remain in place; no database,
+backend, API, or dependency changes were made. **75% (30/40), change 0 points**
+from the previous implementation status because this visual-only increment
+does not advance project phase acceptance.
+
+2026-12-07 branding follow-up: renamed the visible application and PWA identity
+from CivicOS to Payahan. Typecheck, production build, and 10 focused tests
+passed; browser confirmed the Payahan page title and sign-in branding. Prettier
+passed for the other changed frontend files; `App.tsx` already fails the
+baseline formatting check and was not reformatted to avoid unrelated churn.
+
+Validation: frontend typecheck passed; 266/266 tests passed across 53 files;
+the focused navigation/theme tests passed (5/5); production build passed
+(571.52 kB entry chunk). Browser inspection confirmed light/dark palette
+switching, sidebar expansion, mobile drawer open/close, and dark resident-form
+surfaces without submitting any data. Prettier and Git whitespace checks
+passed. The existing 500 kB bundle-size advisory remains. No production,
+GIS, or physical-device acceptance is implied.
+
 2026-12-07 offline location preview security and final validation:
 completed session-aware protection for asynchronous offline location
 collection. Delayed queue completion cannot restore manually locked,
@@ -1799,3 +1822,261 @@ OPS02 implementation remains outside this recovery.
 
 FUT-04 security architecture and FUT-05 separate
 system administration portal remain queued.
+
+## 2026-12-18 - Account security finalization Batch 1
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
+original offline/GIS tracker. This security batch does not rescore whole-BIMS,
+production, mobile or offline acceptance.
+
+On feature/account-security-finalization at expected base 988fc4c, implemented
+per-account temporary password issuance, an additive User credential-state
+migration, backend restriction/expiry enforcement, transactional password changes,
+session invalidation/rotation, administrator MFA preservation, one-time protected
+disclosure and the mandatory React screen with offline/private-cache exclusion.
+Managed operational isolation remains. Existing accounts retain hashes/status and
+are not forced by migration. No operational migration, production database access,
+dependency upgrade, commit, push, merge or deployment was performed.
+
+Full native synthetic backend: **1132 passed, 3 skipped, 326 subtests passed**.
+Ruff lint/format, migration consistency, Django system check, OpenAPI, TypeScript
+and frontend production build passed. Deploy checks retain W004/W008. Changed
+frontend files pass Prettier; whole-tree formatting flags 179 untouched files.
+The first full frontend run had 530 passing tests and three failures in unchanged
+resident-form/field/reports files. A two-worker focused rerun passed all 54 tests,
+including final MFA-gate cases. Final full frontend rerun: **534 passed, 1 failed**
+across 77 files; the unchanged resident-form failed-save focus assertion remains
+an intermittent regression blocker. All account-security frontend tests passed.
+Final credential/concurrency backend suite passed **28 tests**, including the
+validator-hook regression after removing a duplicate Django notification. No
+unrelated resident-form code, assertions or timeouts were changed.
+
+Three existing Redis-dependent MFA acceptance tests were skipped without the
+isolated Redis runtime. New real PostgreSQL password/reset races passed. Separate
+administrator creation/redesign, lost-MFA recovery, operational role migration,
+physical devices, live application/browser and production acceptance remain open.
+File inventory, protocol, exact checks, intermediate failures, compatibility and
+manual review steps: [ACCOUNT_SECURITY_BATCH1.md](ACCOUNT_SECURITY_BATCH1.md).
+
+## 2026-12-19 - Account security Batch 1.1 final acceptance evidence
+
+**77.5% (31/40), previous 77.5%, change 0 percentage points**, scoped to the
+original offline/GIS tracker. Batch 1.1 source and isolated validation are complete;
+independent technical acceptance and production/device gates remain separate.
+
+Confirmed the resident error DOM/passive-effect focus gap with a controlled failing
+regression, then moved only that focus to a layout effect. All original assertions
+and timeouts remain. Three repeated resident/Reports/field runs passed 30 each.
+Owner approved persistent initial/in-progress activation eligibility: deactivation
+clears it, both recovery paths deny review-required inactive accounts, migration
+0006 defaults existing authorization rows to false without modifying passwords or
+activity. Owner approved 24-hour default/60-second..7-day bounds, one-minute memory
+only disclosure and direct private handoff to a verified holder. No reactivation UI.
+
+Final source fingerprint 3a83e9dc48b1eb865ced3d5887ab6e13084cc7325aa75cbc37d2762ed8d21ff2
+is unchanged across final validation. Full backend: **1143 passed, 326 passing
+subtests, no failures/skips** (182.86s pytest; 196.59s total). All three Redis MFA
+cases executed with disposable restricted Redis. Full frontend: **538 passed across
+77 files, no failures/skips** (290.96s Vitest; 312.92s typecheck+suite). Real Django +
+built-frontend browser acceptance passed all stages in 158.54s; actual Retry-After
+was honored rather than changing limits. Disposable services were stopped.
+
+Ruff lint/format, migration consistency, Django checks, OpenAPI, TypeScript, build,
+targeted Prettier and Git whitespace passed. Deploy warnings W004/W008 and 179
+existing full-tree style findings remain documented. Profiling.tsx baseline also
+fails full-file Prettier; unrelated lines were not rewritten. One root npx invocation
+fetched Prettier 3.10.3 into transient npm cache; no manifest/lock changed and final
+checks use installed 3.10.1. This tooling deviation is disclosed. Two earlier
+activation-fixture rejections were not reproduced in subsequent passing runs;
+their cause remains an explicit review/repeatability risk.
+
+No commit/push/merge/deploy, operational service/configuration/data/credential
+change, dependency manifest upgrade or production acceptance. Physical devices,
+trusted ingress, human UAT and production recovery remain open. Final Git: 30
+modified tracked plus 15 untracked source/test/runner/docs files, nothing staged.
+Detailed source map, exact commands/durations, scope deviations, browser matrix,
+manual reproduction and next-batch recommendation: ACCOUNT_SECURITY_BATCH1_1.md.
+
+## BIMS-B01.2-FINAL security acceptance - 2026-12-20
+
+Canonical source: bims-https/approved-sync-20261214, branch
+feature/account-security-finalization, base 8f5c194. All 13 initially modified and
+8 initially untracked implementation files were preserved; no Git publication or
+operational migration was authorized. No Batch 2 work began.
+
+Review confirms controlled operational reactivation with explicit review, fresh
+unused administrator MFA, shared account/IP budgets, exceptional-grant removal,
+atomic success auditing and temporary mandatory-change credentials. A proven
+production exception-report local-variable leak was corrected with a scoped
+credential-path filter and 53 synthetic report/HTTP regressions. Retained the
+private concurrency fixture after the supported-fixture experiment failed safely
+at strict database identity; its upgrade maintenance risk remains documented.
+
+Final full backend acceptance: 1348 passed and 326 subtests passed in 240.15s
+(251.481s wrapper); earlier complete repetition passed in 283.98s.
+Frontend typecheck plus 556 tests/78 files passed (Vitest 240.30s, combined 274.76s).
+Schema/OpenAPI passed both with administration disabled and explicitly enabled;
+the generated schema contains the reactivation POST endpoint. Ruff lint/format,
+targeted Prettier and syntax checks passed. Final production build passed in
+20.20s. Integrated browser acceptance passed in 257.097s, including actual hidden-tab
+and disconnection cleanup, real expiry waits, old credential/session denial,
+mandatory change, MFA replay/rate limits, leakage checks and logout. Source/build
+fingerprints and snapshot identity match. All 15 owned PostgreSQL/Redis runs and
+owned acceptance/probe browsers are stopped. Full evidence and preserved failures:
+[ACCOUNT_SECURITY_BATCH1_2_FINAL.md](ACCOUNT_SECURITY_BATCH1_2_FINAL.md).
+
+Batch 1.2 is ready for independent technical review and an owner-authorized Git
+checkpoint; nothing is staged or committed. No publication or rollout is approved.
+
+Original offline/GIS upgrade completion remains **31/40 (77.5%)**, previous 77.5%,
+delta **0 percentage points**. Security acceptance does not establish production,
+physical-device, trusted-ingress or full operational workflow acceptance. Denied
+reactivation auditing is unchanged and remains an explicit lead/owner decision.
+
+## BIMS-B01.2-CLOSE approved auditing - 2026-12-20
+
+This supersedes the earlier pending denied-audit policy: owner and lead explicitly
+approved sanitized reactivation denial auditing. Expected authorized business
+denials now produce one fixed-schema accounts.admin.reactivate_denied event after
+mutation rollback, with verified actor/target attribution and issuer anchoring for
+unavailable targets. Failed denial persistence rolls back its insert, reports a
+sanitized operational error and returns private 503. Success atomicity, shared
+budgets, credential policy, migration 0007 and accepted reporter/fixture remain.
+Last-administrator consistency is deferred to Batch 3/operational preflight.
+
+Fresh checks: focused 135 passed (60.07s); standalone concurrency 6 passed (11.25s);
+complete backend 1374 passed plus 326 subtests (197.29s). Both ordinary and
+administration-enabled migration/OpenAPI checks passed with inherited W004/W008.
+Ruff lint/format, driver Prettier and syntax checks passed. Frontend inputs/dist
+match the accepted checkpoint; earlier typecheck/556-test/build evidence is reused,
+not rerun. Fresh integrated browser acceptance passed all stages in 438.068s
+including persisted sanitized denial accounting and no rate-denial events.
+Its first attempt passed denial accounting then timed out at the password-change
+completion probe; that failure is preserved, and the final probe requires actual
+POST/UI/session evidence. All 214 final backend files and five runner files match
+the tested snapshots. Final provenance/cleanup/Git results are recorded in the
+closeout section of ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
+
+Post-run source/build/runner fingerprints match; all seven owned closeout
+PostgreSQL/Redis snapshots are stopped/clean, and zero owned acceptance-browser
+processes remain. The accepted private fixture AST is unchanged. Batch 1.2 is
+technically ready for an owner-authorized commit/push checkpoint, with the exact
+34-file inventory/message prepared. Publishing requires a separate approved
+destination and remote-state check; none is performed by this closeout.
+
+Prepared a complete 34-file proposed checkpoint inventory and conventional commit
+message. Nothing is staged, committed, pushed, merged or deployed. Batch 2 has not
+begun. Completion remains original offline/GIS **31/40 (77.5%)**, previous 77.5%,
+delta **0 percentage points**; this is scoped security evidence, not production,
+physical-device, trusted-HTTPS or full offline/operational acceptance.
+
+## BIMS-B02-DESIGN - 2026-12-20
+
+Batch 1.2 is published at f0e51d496ece6274889d6a418639c75d1ee759dd on
+feature/account-security-finalization. Initial worktree/index were clean, upstream
+0/0, and live origin feature HEAD matched. The new task authorizes design/source
+inspection only. No application, test or migration source has been changed.
+
+[Staff identity technical design](STAFF_IDENTITY_BATCH2_DESIGN.md) compares three
+representations, recommends a managed nullable role plus explicit onboarding
+provenance, and defines separate creation/first-assignment/credential actions,
+lifecycle/state/eligibility, migration compatibility, API/audit/UI behavior,
+requirements-based tests, exact future file inventory and consolidated order.
+It identifies the existing legacy fallback, alternate token completion and managed
+operational-isolation constraints rather than promising access after password change.
+
+The recommendations and D1-D7 decisions await owner/lead review. No proposed
+feature is implemented or newly tested. No functional suite/build/DDL, dependency
+installation, commit/push/merge/deployment or operational account/data access.
+Only design/decision/traceability/status documents are changed for this task.
+Original offline/GIS completion stays **31/40 (77.5%)**, previous 77.5%, change
+**0 percentage points**. No design credit is treated as mobile/offline/production
+or operational workflow acceptance. Batch 3 and the Batch 4 redesign remain deferred.
+
+## BIMS-B02-IMPLEMENT - 2026-12-21 (acceptance in progress)
+
+The subsequent explicit owner instruction approves D1-D7 and five corrections.
+Source now separates managed identity creation, first-role assignment and existing
+temporary issuance. Nullable managed role, immutable-through-supported-writers origin,
+revision contracts, NULL-role denials, initial token cohort guards, legacy mutator
+guards, explicit managed session validation/routing, SQL directory filters and bounded
+durable first-role denial auditing are implemented. Managed operational isolation,
+sensitive grants, reactivation and administrator recovery remain separate controls.
+
+See [consolidated implementation and actual evidence](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md).
+Final full suites, real browser acceptance and provenance remain in progress. Earlier
+diagnostic failures and corrections are recorded; no final acceptance is claimed yet.
+Migration DDL ran only in owned disposable clusters. Nothing staged/committed/pushed,
+merged/deployed or changed in operational accounts/data. Batch 3/4 remain deferred.
+Original offline/GIS remains **31/40 (77.5%)**, previous **77.5%**, delta **0 points**.
+
+Final handover update: implementation and functional acceptance completed:
+**1496 backend passed + 326 subtests (207.97s)**; **576 frontend passed / 79 files
+(260.81s)**; build/typecheck/scoped formatting/Ruff passed; **21 standalone
+concurrency cases (19.24s)**, both isolated schema modes and the final built real-HTTP
+browser passed. Normal owned-runner shutdown was reported. Full acceptance details,
+failures/corrections and the 52-path unstaged inventory are in the consolidated report.
+
+Checkpoint verification remains partially blocked: automatic approval review could
+not execute the last native fingerprint/snapshot/independent-cleanup verification
+because its service usage limit was reached. The blocked command was the native
+fingerprint/snapshot check; independent native cleanup remains unexecuted. Available
+repository-only checks verified branch/HEAD/upstream, 41 modified + 11 untracked,
+zero staged, unchanged local Main and tracked/untracked whitespace. Do not claim final provenance or checkpoint
+readiness until these checks run. No commit/push/merge/deployment or operational
+data mutation occurred. Offline/GIS remains 77.5%, delta zero; Batch 3 is outstanding.
+
+## Batch 2 final closeout - 2026-12-21
+
+Batch 2 staff identity creation, separate role assignment and
+initial credential integration are technically accepted within
+synthetic local A-D scope.
+
+Final functional acceptance: 1496 backend tests plus 326 subtests,
+576 frontend tests and 21 standalone concurrency tests passed.
+Schema, migration, build and real-HTTP browser checks passed.
+
+Final source/build/runner provenance and targeted independent
+native/Windows cleanup checks passed.
+
+Batch 2 implementation and isolated acceptance are complete.
+Feature-branch checkpoint publication is owner-authorized.
+Publication itself is verified through Git after the push.
+
+Batch 3 administrator provisioning remains outstanding.
+Managed operational isolation remains enabled.
+No production readiness or deployment acceptance is claimed.
+Offline/GIS remains 31/40 (77.5 percent).
+
+## Batch 3 final closeout - 2026-12-21
+
+Dedicated system administrator identity creation, trusted
+MFA enrollment and separate initial credential issuance
+are implemented within the approved local scope.
+
+Fresh issuer MFA, documented justification, revision checks,
+mandatory password replacement, last usable administrator
+protection, transactional auditing and dedicated disclosure
+safeguards are implemented.
+
+Final acceptance: 1599 backend tests plus 326 subtests,
+619 frontend tests across 80 files and 8 standalone
+administrator concurrency tests passed.
+
+Both schema modes, migration consistency, OpenAPI, Ruff,
+scoped Prettier, TypeScript and production build passed.
+Existing real HTTP browser acceptance passed as reported
+by Codex after Windows-to-WSL connectivity recovered.
+
+All 13 selected source snapshot comparisons passed.
+Targeted native and Windows cleanup checks passed.
+
+Detailed evidence and limitations:
+[ADMINISTRATOR_PROVISIONING_BATCH3_ACCEPTANCE.md](ADMINISTRATOR_PROVISIONING_BATCH3_ACCEPTANCE.md).
+
+Implementation and planned executable acceptance are complete.
+Final Git inventory review and publication remain pending.
+
+Batch 4 redesign and subsequent security/operational work
+remain separate. No production readiness is established.
+Original offline/GIS remains 31/40 (77.5 percent), delta zero.

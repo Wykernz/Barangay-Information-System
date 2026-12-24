@@ -9,10 +9,19 @@ def test_session_schema_is_explicit():
     response = schema["paths"]["/api/v1/session/"]["get"]["responses"]["200"]
     reference = response["content"]["application/json"]["schema"]["$ref"]
     assert reference == "#/components/schemas/StaffSession"
+    assert "managed" in schema["components"]["schemas"]["StaffSession"]["required"]
     assert schema["components"]["schemas"]["StaffSession"]["properties"] == {
+        "managed": {"type": "boolean", "readOnly": True},
+        "password_change_required": {"type": "boolean", "readOnly": True},
         "username": {"type": "string", "readOnly": True, "maxLength": 150},
         "display_name": {"type": "string", "readOnly": True},
         "health_only": {"type": "boolean", "readOnly": True},
+        "role": {"type": "string", "readOnly": True, "nullable": True},
+        "authorization_revision": {
+            "type": "string",
+            "readOnly": True,
+            "nullable": True,
+        },
     }
 
 
@@ -22,14 +31,18 @@ def test_session_requires_authentication():
 
 
 @pytest.mark.django_db
-def test_session_returns_only_current_username(django_user_model):
+def test_session_returns_explicit_legacy_identity(django_user_model):
     user = django_user_model.objects.create_user(username="synthetic-staff")
     client = Client()
     client.force_login(user)
     assert client.get("/api/v1/session/").json() == {
+        "password_change_required": False,
         "username": "synthetic-staff",
         "display_name": "synthetic-staff",
         "health_only": False,
+        "managed": False,
+        "role": None,
+        "authorization_revision": None,
     }
 
 

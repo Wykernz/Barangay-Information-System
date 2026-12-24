@@ -3,6 +3,7 @@
 import json
 from io import StringIO
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -72,7 +73,24 @@ def totals():
     )
 
 
-def test_exact_dataset_relationships_revisions_and_audit(seed_options):
+@pytest.mark.parametrize("existing_audit", [False, True])
+def test_exact_dataset_relationships_revisions_and_audit(seed_options, existing_audit):
+    if existing_audit:
+        unrelated_actor = User.objects.create_user(
+            username="synthetic-unrelated-audit-actor",
+        )
+        AuditEvent.objects.create(
+            actor=unrelated_actor,
+            action="synthetic.unrelated.audit",
+            target_type="accounts.user",
+            target_id=uuid4(),
+            metadata={"purpose": "audit preservation acceptance"},
+        )
+
+    # Committed concurrency tests intentionally retain synthetic audit history.
+    # Verify this operation's new events and preserve all existing history.
+    audit_before = {event["id"]: event for event in AuditEvent.objects.values()}
+
     output = invoke(seed_options, apply=True)
     assert "APPLIED" in output and "60 persons" in output
     assert totals()[:7] == (60, 60, 15, 20, 12, 50, 15)
@@ -91,8 +109,18 @@ def test_exact_dataset_relationships_revisions_and_audit(seed_options):
     assert Family.objects.annotate(n=Count("memberships")).filter(n=0).count() == 0
     assert not HouseholdMembership.objects.filter(is_head=True).exists()
     assert ResidentRevision.objects.filter(changed_by_id=seed_options["actor_id"]).count() == 60
-    assert not AuditEvent.objects.exclude(actor_id=seed_options["actor_id"]).exists()
-    assert AuditEvent.objects.filter(action="demo.seed.complete").count() == 1
+    audit_after = {event["id"]: event for event in AuditEvent.objects.values()}
+
+    # No existing audit event may be removed or modified.
+    assert audit_before.keys() <= audit_after.keys()
+    assert all(audit_after[event_id] == event for event_id, event in audit_before.items())
+
+    # Every newly created event must belong to the authorized seed actor.
+    new_events = [event for event_id, event in audit_after.items() if event_id not in audit_before]
+
+    assert new_events
+    assert all(event["actor_id"] == seed_options["actor_id"] for event in new_events)
+    assert sum(event["action"] == "demo.seed.complete" for event in new_events) == 1
     assert current_actor.get() is None
     for resident in Resident.objects.all():
         assert resident.verification_status == "UNVERIFIED"

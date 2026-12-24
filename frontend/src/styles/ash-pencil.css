@@ -1,26 +1,26 @@
 /* BIMS visual foundation — Ash & Pencil */
 
 :root {
-  --bims-pencil: #202124;
-  --bims-graphite: #41454b;
-  --bims-ash: #73777f;
-  --bims-silver: #e4e5e7;
-  --bims-paper: #f5f5f3;
-  --bims-white: #ffffff;
+  --bims-pencil: var(--text);
+  --bims-graphite: var(--muted);
+  --bims-ash: var(--muted);
+  --bims-silver: var(--border);
+  --bims-paper: var(--canvas);
+  --bims-white: var(--surface);
 
-  --bims-success: #356345;
-  --bims-warning: #94621b;
-  --bims-danger: #a33b36;
-  --bims-info: #45647c;
+  --bims-success: var(--success);
+  --bims-warning: var(--warning);
+  --bims-danger: var(--danger);
+  --bims-info: var(--info);
 
-  --bims-radius: 6px;
+  --bims-radius: var(--radius-sm);
 
   --ui-ink: var(--bims-pencil);
   --ui-muted: var(--bims-graphite);
   --ui-line: var(--bims-silver);
   --ui-canvas: var(--bims-paper);
-  --ui-accent: var(--bims-pencil);
-  --ui-accent-hover: var(--bims-graphite);
+  --ui-accent: var(--accent);
+  --ui-accent-hover: var(--accent-hover);
   --ui-soft: var(--bims-silver);
 
   color: var(--bims-pencil);
@@ -1154,5 +1154,178 @@ body {
 
   .staff-shell .community-overview .overview-stat {
     padding: 12px;
+  }
+}
+
+/* B04 authentication surfaces */
+.login-layout,
+.bims-mfa {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f4f4f1;
+  color: #202124;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.login-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px 20px;
+}
+
+.login-layout .intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 440px;
+  padding: 0;
+  gap: 8px;
+  text-align: center;
+  background: transparent;
+  color: #202124;
+}
+
+.login-layout .intro .seal {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202124;
+  font-size: 24px;
+}
+
+.login-layout .intro h1 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.login-layout .intro p {
+  margin: 0;
+  color: #686c70;
+}
+
+.login-layout .login-card,
+.bims-mfa .bims-mfa-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0;
+  padding: 28px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202124;
+  box-shadow: none;
+}
+
+.login-layout .login-card h2,
+.bims-mfa h1 {
+  font-size: 26px;
+  line-height: 1.25;
+  letter-spacing: normal;
+  color: #202124;
+}
+
+.login-layout form,
+.bims-mfa form {
+  display: grid;
+  gap: 16px;
+}
+
+.login-layout label,
+.bims-mfa label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #202124;
+}
+
+.login-layout input,
+.bims-mfa input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #b9bcb9;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202124;
+  font-size: 16px;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+.bims-mfa input[inputmode="numeric"] {
+  min-height: 52px;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.login-layout button,
+.bims-mfa button {
+  min-height: 44px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.login-layout button[type="submit"],
+.bims-mfa button[type="submit"] {
+  width: 100%;
+  border: 1px solid #202124;
+  background: #202124;
+  color: #ffffff;
+}
+
+.login-layout button:disabled,
+.bims-mfa button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.login-layout :is(input, button, a):focus-visible,
+.bims-mfa :is(input, button, a):focus-visible {
+  outline: 2px solid #45647c;
+  outline-offset: 2px;
+}
+
+.login-layout [role="alert"],
+.bims-mfa [role="alert"] {
+  color: #a33b36;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .login-layout,
+  .bims-mfa {
+    padding: 20px 16px;
+  }
+
+  .login-layout .login-card,
+  .bims-mfa .bims-mfa-panel {
+    padding: 20px;
+  }
+
+  .login-layout .login-card h2,
+  .bims-mfa h1 {
+    font-size: 24px;
   }
 }

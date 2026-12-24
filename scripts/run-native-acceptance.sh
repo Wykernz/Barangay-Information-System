@@ -15,8 +15,12 @@ cd "$project_root"
 tar --null -T "$acceptance_root/source-files.list" -cf - | tar -xf - -C "$acceptance_root"
 cd "$acceptance_root"
 export POSTGRES_BIN="${POSTGRES_BIN:-/usr/lib/postgresql/18/bin}"
-if [[ "${1:-}" == "--schema" || "${1:-}" == "--multi-device" ]]; then
+if [[ "${1:-}" == "--schema" || "${1:-}" == "--multi-device" || "${1:-}" == "--account-security-browser" || "${1:-}" == "--staff-identity-migrations" ]]; then
     export BIMS_ISOLATED_CONCURRENCY=1
 fi
 echo "Isolated source workspace: $acceptance_root"
-"$native_venv/bin/python" scripts/test_backend_native.py "$@"
+if [[ "${BIMS_ISOLATED_SECURITY_ACCEPTANCE:-}" == "1" ]]; then
+    "$native_venv/bin/python" scripts/run_security_acceptance.py "$@"
+else
+    "$native_venv/bin/python" scripts/test_backend_native.py "$@"
+fi

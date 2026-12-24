@@ -9,11 +9,13 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
+from accounts.admin_services import _lock_administration
 from accounts.roles import assign_staff_role
+from accounts.staff_identities import validate_identity_text
 
 
 class Command(BaseCommand):
-    help = "Create a healthcare-only or barangay administrator with a hidden password prompt."
+    help = "Create a legacy group-based account; not managed staff identity onboarding."
 
     def add_arguments(self, parser):
         parser.add_argument("username")
@@ -27,7 +29,10 @@ class Command(BaseCommand):
             raise CommandError(
                 "Run this command in an interactive terminal for hidden password entry."
             )
-        username = options["username"].strip()
+        try:
+            username = validate_identity_text(options["username"], username=True)
+        except ValidationError:
+            raise CommandError("Choose a valid unused username.") from None
         User = get_user_model()
         display_name = options.get("display_name", "").strip()
         candidate = User(username=username, first_name=display_name)
@@ -50,6 +55,9 @@ class Command(BaseCommand):
             raise CommandError(" ".join(error.messages)) from error
         try:
             with transaction.atomic():
+                _lock_administration()
+                if User.objects.filter(username__iexact=username).exists():
+                    raise CommandError("Choose a valid unused username.")
                 user = User.objects.create_user(
                     username=username, password=password, first_name=display_name
                 )

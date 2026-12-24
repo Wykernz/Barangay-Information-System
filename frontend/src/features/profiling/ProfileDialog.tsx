@@ -1,5 +1,5 @@
 ﻿import { useEffect, useId, useRef, type ReactNode } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, House, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
 /** Native modal dialog provides focus containment, Escape, and focus restoration. */
@@ -54,6 +54,24 @@ export function ProfileDialog({
 
   const content = (
     <>
+      {personProfile && (
+        <div className="person-form-masthead">
+          <div className="person-form-brand">
+            <House size={32} aria-hidden="true" />
+            <strong>Payahan</strong>
+            <span>
+              Barangay Payahan
+              <br />
+              Barangay Information System
+            </span>
+          </div>
+          <div className="person-form-breadcrumb">
+            Profiling Module
+            <ChevronRight size={17} aria-hidden="true" />
+            <span>Person Profile</span>
+          </div>
+        </div>
+      )}
       <div className="profile-dialog-header">
         {personProfile ? (
           <>

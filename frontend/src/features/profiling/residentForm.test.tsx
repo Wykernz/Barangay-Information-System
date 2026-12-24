@@ -299,6 +299,38 @@ test("failed save announces and focuses the error while preserving fields, house
   );
 });
 
+test("failed-save alert receives focus in the same commit that exposes it", async () => {
+  let rejectSave!: (error: Error) => void;
+  vi.mocked(api.post).mockImplementation(
+    () =>
+      new Promise((_resolve, reject) => {
+        rejectSave = reject;
+      }),
+  );
+  register();
+  complete();
+  let exposedAlert: Element | null = null;
+  let focusAtExposure: Element | null = null;
+  const observer = new MutationObserver(() => {
+    const alert = document.querySelector('[role="alert"]');
+    if (alert && !exposedAlert) {
+      exposedAlert = alert;
+      focusAtExposure = document.activeElement;
+    }
+  });
+  observer.observe(document.body, { subtree: true, childList: true });
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledOnce());
+    rejectSave(new Error("Synthetic unavailable"));
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(exposedAlert).toBe(alert));
+    expect(focusAtExposure).toBe(alert);
+  } finally {
+    observer.disconnect();
+  }
+});
+
 test("photo control accepts JPEG/PNG, rejects over 5 MiB and wrong types, and falls back on image failure", async () => {
   register();
   const input = screen.getByLabelText("Profile photo") as HTMLInputElement;

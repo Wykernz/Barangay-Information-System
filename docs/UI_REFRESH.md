@@ -1,5 +1,38 @@
 # Staff interface refresh — 2026-11-19
 
+## Soft surface refinement — 2026-12-14
+
+User-authorized presentation refinement under NFR-ACC/NFR-MNT. The existing
+Payahan navy/teal palette and light/dark themes now use a softer canvas, gentler
+surface contrast, rounded shared panels, and lighter ambient shadows. The
+staff header keeps its translucent surface. Buttons, fields, navigation and
+tables use short property-specific transitions. Sidebar changes use a smoother
+220ms drawer curve. Dashboard distribution bars reveal and update through a
+transform-only scale transition, avoiding animated width/layout recalculation;
+selected summary cards lift by two pixels without moving surrounding content.
+Reduced-motion preferences disable the transitions.
+
+Implementation: `frontend/src/styles/theme.css`,
+`frontend/src/pages/dashboard.css`, and `frontend/src/pages/Dashboard.tsx`. No
+route, API, permission, workflow, data, dependency, or source-of-truth changes.
+Figma was not needed for this focused frontend refinement.
+
+Review notes:
+
+| Before | After | Why |
+| --- | --- | --- |
+| Flat white panels against a cool gray canvas | Soft sage-gray canvas, layered raised surfaces, quiet border and shadow tokens | Adds visual grouping while retaining readable contrast and the existing palette |
+| Cards had no shared hover feedback | Summary cards lift 2px on pointer hover using transform | Gives a small affordance without changing layout dimensions or animating paint-heavy properties |
+| Buttons pressed with a vertical translation | Buttons press with a subtle scale transform | Keeps press feedback within the control's box and avoids layout shift |
+| Controls used generic timing | Short, property-specific easing and reduced-motion overrides | Keeps feedback restrained and honors user motion preferences |
+| Distribution bars animated their width | Bars animate `scaleX` with a left transform origin and a smooth 620ms ease-out | Avoids layout work and keeps data changes legible |
+
+Validation: `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check`
+passed for the animation refinement. The build retains the existing
+dynamic-import chunk warnings for `FamilyRegistry.tsx` and `Profiling.tsx`.
+Frontend tests and browser/assistive-technology/device visual acceptance were
+not run.
+
 User-authorized visual refinement of the existing synthetic staff workspace.
 Requirement references: NFR-ACC, NFR-MNT, ANA-002 presentation.
 

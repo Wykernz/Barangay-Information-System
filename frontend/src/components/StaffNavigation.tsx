@@ -1,13 +1,18 @@
-﻿import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  LogOut,
   Menu,
+  Moon,
+  Sun,
   X,
   type LucideIcon,
 } from "lucide-react";
 import BarangayLogo from "./BarangayLogo";
+import { useTheme } from "../ThemeProvider";
 import "./staff-navigation.css";
 
 export type NavigationItem = [string, string, LucideIcon, string?];
@@ -60,8 +65,16 @@ function currentDestination(
 
 export default function StaffNavigation({
   links,
+  username,
+  logout,
+  sidebarExpanded,
+  toggleSidebar,
 }: {
   links: NavigationItem[];
+  username: string;
+  logout: () => void;
+  sidebarExpanded: boolean;
+  toggleSidebar: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
@@ -70,6 +83,7 @@ export default function StaffNavigation({
   const toggle = useRef<HTMLButtonElement>(null);
 
   const { pathname } = useLocation();
+  const { theme, toggleTheme } = useTheme();
   const previous = useRef(pathname);
 
   const groups = organizeLinks(links);
@@ -186,11 +200,24 @@ export default function StaffNavigation({
         <BarangayLogo size={44} />
 
         <span className="brand-copy">
-          <strong>BIMS</strong>
+          <strong>Payahan</strong>
           <span>Barangay Information System</span>
         </span>
       </Link>
 
+      <button
+        className="sidebar-expand"
+        type="button"
+        onClick={toggleSidebar}
+        aria-label={`${sidebarExpanded ? "Collapse" : "Expand"} sidebar`}
+        aria-expanded={sidebarExpanded}
+      >
+        {sidebarExpanded ? (
+          <ChevronLeft size={17} aria-hidden="true" />
+        ) : (
+          <ChevronRight size={17} aria-hidden="true" />
+        )}
+      </button>
       <button
         ref={toggle}
         type="button"
@@ -278,10 +305,36 @@ export default function StaffNavigation({
           );
         })}
       </nav>
-
-      <div className="sidebar-note">
-        <strong>Staff workspace</strong>
-        <span>Barangay administration</span>
+      <p className="sidebar-note">
+        STAFF WORKSPACE
+        <br />
+        Community. Records. Service.
+      </p>
+      <div className="sidebar-bottom">
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          {theme === "dark" ? (
+            <Sun size={18} aria-hidden="true" />
+          ) : (
+            <Moon size={18} aria-hidden="true" />
+          )}
+          <span>Appearance</span>
+        </button>
+        <div className="sidebar-profile" title={username}>
+          <span className="avatar" aria-hidden="true">
+            {username.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="sidebar-profile-name">{username}</span>
+        </div>
+        <button className="sidebar-signout" type="button" onClick={logout}>
+          <LogOut size={17} aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
       </div>
     </aside>
   );

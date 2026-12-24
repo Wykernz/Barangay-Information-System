@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   type ReactNode,
   type FormEvent,
@@ -219,7 +220,8 @@ export function ProfilingPage({
     window.addEventListener("beforeunload", warnBeforeLeave);
     return () => window.removeEventListener("beforeunload", warnBeforeLeave);
   }, [module, !!draft, residentFormDirty]);
-  useEffect(() => {
+  // Focus the newly exposed error before paint/DOM observers can see the alert.
+  useLayoutEffect(() => {
     if (module === "residents" && draft && error)
       residentErrorRef.current?.focus();
   }, [module, !!draft, error]);
