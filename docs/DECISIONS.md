@@ -1371,3 +1371,183 @@ No database schema, dependency or security policy
 changes are introduced.
 
 Publication requires separate user approval.
+
+## 2026-12-18 - Account security finalization Batch 1
+
+User authorizes temporary credentials and mandatory password changes on base
+988fc4c, branch feature/account-security-finalization; no commit/push/deployment
+or operational database access. Preserve existing passwords/status at migration.
+Credential state belongs on User so legacy and managed identities share enforcement
+without migrating operational authorization. Temporary lifetime is configurable,
+proposed default 86400 seconds. Use random per-account credentials, Django hashing
+and one protected no-store disclosure. Keep activation compatible and mutually
+invalidate issued credentials. Administrator password recovery requires a different
+currently MFA-verified administrator and a confirmed decryptable target authenticator.
+The target must verify its own MFA before password change. Missing/lost MFA remains
+operator review; no enrollment/reset HTTP path or administrator creation UI is added.
+Serialize credential changes with existing account administration lock; recheck
+session, revision and current password; invalidate old sessions and rebind the
+current session with a new administrator MFA challenge. Preserve managed isolation.
+Expired credentials require authorized reissue. Known restricted clients purge
+private caches; offline revocation before reconnection remains impossible under
+the existing offline policy. Tests must use a fresh isolated synthetic database.
+
+## 2026-12-18 - Batch 1.1 owner authorization and policy
+
+Adrian explicitly authorizes Batch 1.1 source corrections and isolated regression,
+a disposable Redis acceptance runtime and separate synthetic live-browser acceptance.
+No operational database/Redis access, publishing or deployment is authorized.
+
+Owner-approved credential policy: 24-hour default temporary validity, configurable
+60 seconds to seven days; one-minute in-memory disclosure also cleared on dismiss,
+navigation, background and disconnect. Delivery is direct private handoff to the
+verified account holder. No messaging integration is authorized or implemented.
+
+Owner approves an additive AccountAuthorization initial-activation-pending flag.
+Active managed accounts may recover. Newly provisioned eligible pending accounts
+may activate through temporary credential or activation-token issuance. Deactivation
+clears pending eligibility and invalidates credentials/sessions. Both recovery paths
+must refuse deactivated accounts. Existing inactive accounts default to review-
+required; never infer initial eligibility from password usability, login history or
+audit text. No new reactivation interface. Role-change-disabled accounts also require
+review instead of silently regaining access. Complete activation clears pending.
+Migration preserves existing User passwords, activity, roles and revision values.
+
+Resident error focus must occur in the DOM commit exposing the alert. A controlled
+MutationObserver/deferred-save test reproduces the passive-effect timing gap;
+useLayoutEffect provides focus before paint without changing form state or timeouts.
+
+## 2026-12-20 - BIMS-B01.2-FINAL acceptance scope
+
+Owner authorizes review of the accumulated controlled-reactivation implementation,
+synthetic exception injection/redaction corrections, concurrency-fixture review,
+and disposable built-frontend browser/full-suite acceptance. No Batch 2, commit,
+push, merge, deployment, operational migrations or real-account access.
+
+Preserve explicit inactive-account review, exceptional-grant removal, administrator
+exclusion, fresh unused administrator TOTP and shared account/IP MFA budgets.
+MFA consumption, lifecycle transition, credential issuance and success audit remain
+one transaction. Default temporary lifetime and one-minute private disclosure stay
+unchanged. Migration 0007 classifies historical inactive managed accounts as
+review_required without inferring operational eligibility or modifying passwords.
+
+Production exception reports for auth and administration paths suppress every
+traceback local and submitted form value: endpoint decorators alone do not cover
+framework/caller copies of JSON bodies, generated credentials and MFA secrets.
+Keep traceback locations and unrelated-path diagnostics. This is reporting
+redaction, not permission to log secrets; exception messages and third-party
+telemetry must never contain credentials. DEBUG=true is not production acceptance.
+
+Retain the private pytest-django helper override pending a supported replacement
+that passes both standalone initialization and full-suite committed concurrency.
+The public setup/blocker-only experiment did not initialize the standalone test DB;
+transactional_db would add destructive flush semantics. Do not weaken identity or
+autocommit checks to make a replacement pass.
+
+Denied reactivation currently creates no dedicated audit event. Additional bounded,
+credential-free denied-attempt auditing may improve accountability, but event fields,
+volume/rate behavior and storage policy require technical lead and owner approval.
+No denied-attempt audit policy is introduced in this increment.
+
+## 2026-12-20 - BIMS-B01.2-CLOSE approved denial auditing
+
+The closeout work order supersedes the preceding denial-audit approval gate:
+owner and technical lead approve sanitized meaningful authorized denial events.
+Keep malformed/unauthorized/CSRF/rate-limit/infrastructure behavior unchanged.
+No Batch 2, staging, commit, push, merge, deployment or operational access.
+
+Use accounts.admin.reactivate_denied with fixed category mfa_rejected,
+target_ineligible or target_unavailable and fixed target_attribution target/issuer.
+Invalid and replayed MFA share one category. Missing/protected/disallowed lookup
+failures share the same public denial and category. Attribute a verified resolved
+target when available; otherwise anchor the mandatory AuditEvent target fields to
+the actual authenticated issuer, explicitly labeled issuer, never a fabricated
+object or arbitrary submitted ID. No review reason, code, credential, exception
+text or extra target identifier enters denial metadata.
+
+An internal typed expected-denial exception exits the existing service/API atomic
+wrapper first. The API alone then writes the denial in a separate atomic block,
+using the trusted issuer and existing audit correlation context. Direct service
+calls signal the denial but do not write an event; this prevents double writers
+and rollback-erased records. Successful mutations and audits remain one transaction.
+If denial-audit persistence fails, emit only a fixed sanitized operational error
+(no exception payload/locals) and return private/no-store 503. Do not claim denial
+audit success or reactivation success. Other infrastructure failures retain their
+existing behavior and must never be classified as business denials.
+
+## 2026-12-20 - BIMS-B02-DESIGN review proposal
+
+The owner authorizes design/source inspection for Sprint 2 on clean published
+f0e51d496ece6274889d6a418639c75d1ee759dd, not application implementation,
+migration creation/execution, dependencies, commit/push/merge/deployment or Batch 3/4.
+The live origin feature ref matches. See STAFF_IDENTITY_BATCH2_DESIGN.md.
+
+Pending recommendations, not adopted runtime policy:
+- Managed AccountAuthorization with nullable role and immutable-through-supported-
+  writers provisioning_origin=existing/staff_identity; no assignable unassigned
+  role, no new person table and no backfill of legacy unmanaged users.
+- Separate role-free identity POST, initial-role POST and later role change, using
+  existing create/assign/recover capabilities and target revision preconditions.
+- New staff-origin initial onboarding uses temporary password + mandatory change;
+  existing token compatibility is preserved. This cohort guard needs approval.
+- Preserve current managed operational isolation. Step E needs separately approved
+  endpoint/capability integration; no legacy-group shortcut or implied health access.
+- Preserve exact database username uniqueness; align locked normalized case-
+  insensitive admission across supported writers without merging historic users.
+- Managed targets must not be altered by legacy group-role commands. No change to
+  existing unmanaged role/group bundles is proposed.
+- Unassigned cancellation/restoration and any new assignment-denial audit policy
+  need explicit decisions; no classified identity may bypass review via assignment.
+
+The proposed 0008 schema source is NOT created. All existing User hashes/status,
+roles, revisions, MFA, lifecycle and audit/operational data would be preserved.
+Reversal must refuse after staff-origin records exist; never delete or assign
+roles to make a downgrade pass. Migration acceptance must have isolated ownership
+rather than weaken the accepted concurrency fixture or flush protected tables.
+
+No accepted Batch 1.2 policy is reopened in code. The concrete design conflicts
+are nullable-role legacy fallback, token versus strict temporary-first onboarding,
+and existing operational isolation versus objective E. Owner/lead should resolve
+D1-D7 in the design handover before authorizing implementation. Completion remains
+31/40 (77.5%) for original offline/GIS, delta zero.
+
+## 2026-12-20 - BIMS-B02-IMPLEMENT authorization
+
+Owner explicitly approves D1-D7 and all five technical corrections in the attached
+implementation order. This supersedes pending design gates for this increment.
+Implement nullable managed role and application-immutable provisioning origin,
+temporary-first staff onboarding, separate revision-checked assignment/change,
+preserved operational isolation, shared normalized username admission, rejection
+of unassigned deactivation, and sanitized post-rollback first-role denial auditing.
+No app/source assumption below grants operational endpoint access or Batch 3/4 work.
+
+Routine implementation decisions are delegated. Directory status/filter/action
+predicates will share database annotations/Exists checks; no full-table Python
+status filtering. First-role denial precedence: unavailable/protected target,
+ineligible identity, then stale/consumed clean assigned transition. Conflicts are
+409 only for a verified ordinary target where applicable. All new denial metadata
+is fixed category/attribution, with one API writer after rollback and sanitized 503
+on audit outage. Existing reactivation denial policy is unchanged.
+
+Reverse migration guard is the last forward operation and therefore first reverse
+operation, before destructive schema steps. Migration acceptance uses its own owned
+fresh cluster to avoid weakening reverse guards or protected concurrency fixtures.
+No operational migration, deployment, dependencies, commit/push/merge or data repair.
+
+Implementation details (2026-12-21): directory lifecycle_status,
+initial_role_assignment_eligible and initial_credential_eligible are read-only SQL
+projections. A separate temporary_password_eligible flag covers accepted ordinary
+reissue and confirmed existing administrator recovery; initial eligibility does not
+replace those policies. `role=unassigned` is a directory absence filter only, never
+an assignable role or new policy-map member. Staff/provenance inputs remain rejected.
+
+Historical migration assertions are retained in the owned fresh-cluster worker,
+including the earlier credential/lifecycle migrations. Their suite tests invoke it
+rather than reverse schema in a cluster containing retained staff-origin races.
+The accepted private reactivation concurrency fixture is reused unchanged.
+
+Necessary inventory additions are initial_role_audit.py for the isolated fixed
+denial boundary, accounts/tests.py and test_mfa_http.py for exact old contract
+assertions, and the permitted consolidated acceptance document. No dependency or
+operational-domain expansion follows. Final evidence and residual limits are in
+STAFF_IDENTITY_BATCH2_ACCEPTANCE.md; implementation approval is not Git/deploy approval.

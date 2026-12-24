@@ -46,8 +46,28 @@ def managed_account(django_user_model):
 
 
 def login_account(user):
-    client = Client(enforce_csrf_checks=True)
-    client.get("/api/v1/auth/csrf/")
+    from uuid import uuid4
+
+    from django.conf import settings
+
+    options = {}
+
+    if settings.RATE_LIMITS["BACKEND"] == "redis":
+        value = uuid4().hex
+        options["REMOTE_ADDR"] = "2001:db8:" + ":".join(
+            value[index : index + 4]
+            for index in range(0, 24, 4)
+        )
+
+    client = Client(enforce_csrf_checks=True, **options)
+
+    csrf_response = client.get("/api/v1/auth/csrf/")
+
+    assert csrf_response.status_code == 200, (
+        f"Synthetic CSRF admission failed: {csrf_response.status_code}"
+    )
+
+    assert "csrftoken" in client.cookies
     response = client.post(
         LOGIN,
         data={
@@ -69,9 +89,11 @@ def test_managed_session_returns_role_and_revision(managed_account):
 
     assert response.status_code == 200
     assert response.json() == {
+        "password_change_required": False,
         "username": user.username,
         "display_name": user.username,
         "health_only": False,
+        "managed": True,
         "role": Role.SYSTEM_ADMIN.value,
         "authorization_revision": str(state.revision),
     }

@@ -7,6 +7,7 @@ from django.contrib.auth import logout
 from django.http import JsonResponse
 
 from .capabilities import Role
+from .lifecycle import authenticated_lifecycle_filters
 from .mfa import MFAUnavailable, decrypt_secret
 from .models import AccountAuthorization, AdministratorMFA
 
@@ -35,9 +36,14 @@ def _credential_fingerprint(request):
     credential = AdministratorMFA.objects.filter(
         authorization__account_id=request.user.pk,
         authorization__account__is_active=True,
+        authorization__initial_activation_pending=False,
+        authorization__inactive_reason__isnull=True,
+        authorization__inactive_since__isnull=True,
         authorization__role=Role.SYSTEM_ADMIN,
         authorization__revision=request.session.get(SESSION_REVISION_KEY),
         confirmed_at__isnull=False,
+        last_accepted_step__isnull=False,
+        recovery_requested_at__isnull=True,
     ).first()
 
     if credential is None:
@@ -67,7 +73,7 @@ def bind_authorization_session(request):
     state = (
         AccountAuthorization.objects.filter(
             account_id=request.user.pk,
-            account__is_active=True,
+            **authenticated_lifecycle_filters(),
         )
         .values("revision", "role")
         .first()
@@ -100,8 +106,8 @@ def authorization_session_is_valid(request):
 
     return AccountAuthorization.objects.filter(
         account_id=user.pk,
-        account__is_active=True,
         revision=revision,
+        **authenticated_lifecycle_filters(),
     ).exists()
 
 

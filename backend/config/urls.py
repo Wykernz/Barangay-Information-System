@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.routers import DefaultRouter
 
 from accounts.access import health_only
+from accounts.credential_views import PasswordChangeView
 from accounts.health_records import HealthAssessmentViewSet
 from accounts.health_views import health_workspace
 from accounts.models import AccountAuthorization
@@ -42,8 +43,10 @@ def session(request):
             "username": request.user.username,
             "display_name": request.user.get_full_name().strip() or request.user.username,
             "health_only": health_only(request.user),
+            "managed": state is not None,
             "role": state["role"] if state else None,
             "authorization_revision": (str(state["revision"]) if state else None),
+            "password_change_required": request.user.password_change_required,
         }
     )
 
@@ -77,6 +80,7 @@ urlpatterns = [
     path("api/v1/auth/csrf/", csrf),
     path("api/v1/auth/login/", sign_in),
     path("api/v1/auth/logout/", sign_out),
+    path("api/v1/auth/password-change/", PasswordChangeView.as_view()),
     path("api/v1/session/", session),
     path("api/v1/schema/", SpectacularAPIView.as_view()),
     *(

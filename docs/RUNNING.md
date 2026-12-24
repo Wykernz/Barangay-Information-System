@@ -490,3 +490,131 @@ From repository root, with Caddy installed and frontend built:
 
 This test opens temporary loopback ports with a synthetic API stub, then shuts
 them down. It does not contact Django or any operational database.
+# Account security Batch 1 review (2026-12-18)
+
+The source adds migration `accounts/0005_credential_state.py`; no operational
+migration was executed. Review in an isolated synthetic environment using
+[ACCOUNT_SECURITY_BATCH1.md](ACCOUNT_SECURITY_BATCH1.md), including its manual
+checklist. `BIMS_TEMPORARY_PASSWORD_SECONDS` defaults to the proposed 86400 seconds
+and accepts 60..604800. Existing accounts keep passwords/status and are not forced
+to change by migration. Issuing a temporary credential explicitly activates an
+eligible managed account and invalidates prior credentials/sessions. Managed
+operational workspace access still requires authorization migration.
+
+With existing reviewed `BIMS_ADMINISTRATION_ENABLED=true` and MFA configuration,
+use Account recovery to issue a temporary password. Deliver it privately; the
+one-time display is cleared after a minute, on dismissal, leaving the section,
+backgrounding or disconnection. No stored-plaintext retrieval exists; reissue if
+delivery fails. Administrator recovery preserves the existing authenticator and
+requires both a different verified issuer and target MFA before password change.
+Lost-MFA recovery and System Administrator creation remain operator review.
+
+## Account security Batch 1.1 isolated acceptance (2026-12-19)
+
+The owner approved 24-hour temporary validity (60 seconds..7 days), one-minute
+transient disclosure and direct private handoff to the verified holder. Migration
+accounts/0006 adds explicit pending activation; existing inactive accounts require
+review. Deactivation clears pending eligibility and both recovery paths deny them.
+No new activation interface or operational migration was performed.
+
+Use only the opted-in disposable runtime for security acceptance:
+
+```powershell
+Set-Location C:\Users\ASUS\bims-https\approved-sync-20261214
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh -q --tb=short'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh --schema'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 BIMS_SECURITY_BROWSER_ROOT=/mnt/c/Users/ASUS/bims-https/approved-sync-20261214 bash scripts/run-native-acceptance.sh --account-security-browser'
+```
+
+Requires the existing native virtualenv, PostgreSQL/PostGIS, Redis executable and
+installed Windows Edge/Chromium/Node. It creates synthetic random-port loopback
+services and owned browser contexts; never substitute operational connection
+settings. Keep fixture-control routes out of production application URLs. Output
+is redacted; do not capture credentials or browser request-body dumps. These checks
+are not trusted HTTPS, physical-device or deployment acceptance. Full evidence and
+remaining limits: ACCOUNT_SECURITY_BATCH1_1.md. No commit/push/merge/deploy permission.
+
+## Account security Batch 1.2 review (2026-12-20)
+
+Use the same opted-in disposable commands above, adding a standalone fixture check:
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh accounts/test_reactivation_concurrency.py accounts/test_exception_redaction.py -q --tb=short'
+```
+
+Build the canonical frontend before browser acceptance (`npm.cmd run build` from
+frontend). Eligible inactive operational accounts now offer Reactivate account in
+Account recovery. Verify holder identity/eligibility, supply a meaningful review
+reason, confirm review and enter a fresh unused administrator authenticator code.
+Deliver the disclosed temporary password privately to the verified holder. The
+holder must change it before workspace access; existing operational isolation
+still applies. Credentials never belong in review reasons, URLs or logs.
+
+Migration 0007 and all acceptance migrations were exercised only on disposable
+synthetic clusters. Operational migration/rollback, release and Batch 2 remain
+separate approvals. Denied-attempt audit policy is unchanged. Production exception
+redaction applies with DEBUG=false to auth/administration request locals/forms;
+it does not sanitize arbitrary exception-message text or third-party telemetry.
+Full source map, evidence and limitations: ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
+
+## Batch 1.2 closeout audit behavior (2026-12-20)
+
+The approved closeout supersedes the earlier pending denial-audit decision.
+Invalid/replayed operation MFA, ineligible accounts and missing/protected targets
+now produce sanitized durable denial events for otherwise authorized requests.
+No raw review reason, password, code, token, cookie or submitted identifier is
+included in denial metadata. Malformed, unauthorized, CSRF and rate denials retain
+their prior behavior; rate-limit waits still apply. A security-audit outage returns
+503 without reactivation or a success claim. No deployment/database operations
+are authorized by this source increment.
+
+Focused disposable regression command:
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh accounts/test_reactivation_audit.py accounts/test_account_reactivation.py accounts/test_exception_redaction.py -q --tb=short'
+```
+
+The current frontend source and build are verified against the accepted checkpoint;
+frontend test/build results are explicitly reused when fingerprints match, not
+claimed rerun. Integrated browser acceptance still runs against the final backend.
+
+## Batch 2 staff identity workflow and disposable acceptance
+
+The approved new administration flow is Add staff (username/display label only),
+then Assign role with explicit selection/review/confirmation, then separate Account
+recovery temporary issuance. Changing a select sends no mutation. A conflict requires
+refresh and a new review. Awaiting initial password does not mean usable credentials
+exist. NULL-role accounts cannot be deactivated or receive credentials. Assigned
+managed accounts retain the operational access gate after mandatory password change.
+
+Controlled API callers must remove role from collection creation and send role plus
+expected_revision string to the distinct initial-role or existing role-change action.
+No combined compatibility helper exists. Backend/client rollout must be coordinated;
+an old/malformed session response fails closed. Staff management cannot create an
+administrator or assign legacy groups to bypass managed isolation.
+
+The new migration is source only until separately authorized rollout. Reversal is
+blocked after staff-origin use, including assigned identities; review roll-forward.
+Never change/delete identities or flush protected tables to permit reversal.
+
+PowerShell entry points below use the existing owned disposable native runner, not
+an operational database. They require the established Debian/native environment.
+
+```powershell
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh -q --tb=short'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh --staff-identity-migrations'
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 bash scripts/run-native-acceptance.sh --schema'
+Set-Location .\frontend
+npm.cmd run typecheck
+npm.cmd test -- --run --maxWorkers=1
+npm.cmd run build
+Set-Location ..
+wsl.exe -d Debian -- bash -lc 'cd /mnt/c/Users/ASUS/bims-https/approved-sync-20261214 && BIMS_ISOLATED_SECURITY_ACCEPTANCE=1 BIMS_SECURITY_BROWSER_ROOT=/mnt/c/Users/ASUS/bims-https/approved-sync-20261214 bash scripts/run-native-acceptance.sh --account-security-browser'
+```
+
+The ordinary pytest suite also invokes the migration worker in its own fresh cluster;
+historical preservation assertions use that worker to avoid retained-race conflicts.
+Browser acceptance serves the built client against a real isolated HTTP fixture and
+protected Redis with unchanged budgets. Private fixture controls are absent from app
+URLs. See [actual results and limits](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md); these commands
+are repeatable instructions, not a claim every check has passed on the current source.

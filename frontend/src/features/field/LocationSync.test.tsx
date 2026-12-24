@@ -64,7 +64,15 @@ test.each(["leave tab", "lock workspace", "lose connection"])(
       queuedAt: "2026-12-08T00:00:00Z",
     });
     vi.mocked(checkServer).mockResolvedValue("reachable");
-    vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+    vi.mocked(getSession).mockResolvedValue({
+      managed: false,
+      display_name: "synthetic-staff",
+      health_only: false,
+      role: null,
+      authorization_revision: null,
+      password_change_required: false,
+      username: "synthetic-staff",
+    });
     vi.mocked(offlineSnapshotInfo).mockResolvedValue({
       owner: "synthetic-staff",
       expiresAt: Date.now() + 60000,
@@ -120,7 +128,15 @@ test.each(["leave tab", "lock workspace", "lose connection"])(
 test.each(["hide screen", "lock workspace"])(
   "an unlock completing after %s cannot restore decrypted queue details",
   async (action) => {
-    vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+    vi.mocked(getSession).mockResolvedValue({
+      managed: false,
+      display_name: "synthetic-staff",
+      health_only: false,
+      role: null,
+      authorization_revision: null,
+      password_change_required: false,
+      username: "synthetic-staff",
+    });
     vi.mocked(checkServer).mockResolvedValue("reachable");
     vi.mocked(offlineSnapshotInfo).mockResolvedValue({
       owner: "synthetic-staff",
@@ -182,7 +198,15 @@ test.each([
       queuedAt: "2026-12-08T00:00:00Z",
     });
     vi.mocked(checkServer).mockResolvedValue("reachable");
-    vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+    vi.mocked(getSession).mockResolvedValue({
+      managed: false,
+      display_name: "synthetic-staff",
+      health_only: false,
+      role: null,
+      authorization_revision: null,
+      password_change_required: false,
+      username: "synthetic-staff",
+    });
     vi.mocked(offlineSnapshotInfo).mockResolvedValue({
       owner: "synthetic-staff",
       expiresAt: Date.now() + 60000,
@@ -228,7 +252,15 @@ test("staff-triggered foreground retry uploads then removes the same encrypted o
     queuedAt: "2026-12-05T00:00:00Z",
   });
   vi.mocked(checkServer).mockResolvedValue("reachable");
-  vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "synthetic-staff",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "synthetic-staff",
+  });
   vi.mocked(offlineSnapshotInfo).mockResolvedValue({
     owner: "synthetic-staff",
     expiresAt: Date.now() + 60000,
@@ -289,7 +321,15 @@ test("backgrounding aborts an in-flight retry without removing the queued point"
     queuedAt: "2026-12-05T00:00:00Z",
   });
   vi.mocked(checkServer).mockResolvedValue("reachable");
-  vi.mocked(getSession).mockResolvedValue({ username: "synthetic-staff" });
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "synthetic-staff",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "synthetic-staff",
+  });
   vi.mocked(offlineSnapshotInfo).mockResolvedValue({
     owner: "synthetic-staff",
     expiresAt: Date.now() + 60000,

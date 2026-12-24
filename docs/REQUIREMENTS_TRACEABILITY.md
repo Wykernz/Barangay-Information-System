@@ -1083,3 +1083,154 @@ do not replace physical-device or deployment acceptance.
 
 No additional requirement completion credit is awarded.
 The original offline/GIS tracker remains 31/40 (77.5%).
+
+## 2026-12-18 - Account security Batch 1
+
+IAM-002/003/006/007, NFR-SEC-001 and NFR-ACC-001: user-authorized temporary
+password issuance, persistent first-login restriction, password validators,
+transactional session invalidation, MFA preservation, accessible change form and
+offline exclusion. See ACCOUNT_SECURITY_BATCH1.md for implementation and actual
+validation. No operational access migration, lost-MFA recovery or publishing.
+
+## 2026-12-19 - Account security Batch 1.1
+
+IAM-002/003/005/006/007 and NFR-SEC-001/NFR-ACC-001: owner-approved persistent
+activation eligibility prevents temporary and token recovery from overriding
+administrative deactivation; additive accounts/0006, strict directory state and
+server checks retain managed isolation. The resident error focus now runs before
+paint, with a controlled regression preserving existing state/accessibility tests.
+Owner approved 24-hour default (60 seconds..7 days), one-minute disclosure and
+direct private handoff to the verified holder. Isolated Redis and synthetic real-
+browser acceptance were separately authorized. Evidence, exact references, source
+checkpoint, remaining limits and final outcomes: ACCOUNT_SECURITY_BATCH1_1.md.
+No operational access, publishing or completion rescoring.
+
+## 2026-12-20 - Account security Batch 1.2 final acceptance
+
+IAM-002/003/005/006/007, NFR-SEC-001 and NFR-ACC-001: accumulated migration 0007
+classifies inactive managed accounts explicitly; shared lifecycle guards deny
+inconsistent authentication/recovery. Controlled reactivation requires verified
+administrator review and fresh unused operation MFA under existing shared budgets,
+removes exceptional grants, invalidates credentials/sessions, and atomically audits
+success with temporary mandatory-change issuance. Administrator role separation
+is retained. No operational migration or Batch 2 approval.
+
+Production credential-path exception reports now suppress all stack-local copies
+and form data, with synthetic text/HTML/default-filter and real HTTP audit-failure
+regressions. The existing real-browser harness adds controlled-reactivation and
+private-disclosure acceptance. Denial auditing remains an owner/lead policy decision;
+no new policy was introduced. Evidence and remaining limits:
+[ACCOUNT_SECURITY_BATCH1_2_FINAL.md](ACCOUNT_SECURITY_BATCH1_2_FINAL.md).
+Original offline/GIS completion stays 31/40 (77.5%), delta zero.
+
+## 2026-12-20 - BIMS-B01.2-CLOSE approved denied-attempt auditing
+
+IAM-006/007, IAM-002/003/005 and NFR-SEC-001: the approved closeout work order
+supersedes the earlier denial-audit gate. Meaningful authenticated/authorized
+reactivation business denials create one existing-infrastructure AuditEvent after
+mutation rollback. Fixed categories, verified actor/target attribution, issuer
+fallback without submitted identifiers, fail-closed audit outages, unchanged
+malformed/CSRF/unauthorized/rate behavior and success atomicity have focused tests.
+Standalone concurrency adds success/denial accounting without fixture redesign.
+Browser acceptance reads the actual persisted events and checks exact sanitized
+metadata, actor/correlation/target validity and absence of rate-denial events.
+
+Evidence, exact commands, current checkpoint inventory/message and remaining
+limits are in the closeout section of ACCOUNT_SECURITY_BATCH1_2_FINAL.md.
+No schema migration or retention policy change; last-administrator consistency
+is explicitly deferred to Batch 3/operational preflight. Offline/GIS completion
+remains 31/40 (77.5%), delta zero. No staging/commit/push/merge/deploy is authorized.
+
+## 2026-12-20 - BIMS-B02-DESIGN (proposal, no implementation)
+
+IAM-001/002/003/004/005/006/007, NFR-SEC-001/PRI-001/ACC-001/MNT-001:
+[STAFF_IDENTITY_BATCH2_DESIGN.md](STAFF_IDENTITY_BATCH2_DESIGN.md) maps inspected
+source constraints to a proposed managed unassigned identity, separate first
+role assignment, initial temporary credentials, mandatory change and preserved
+review/session/audit boundaries. Acceptance cases B02-01..B02-18 are planned,
+not executed or requirement completion credit. The design explicitly separates
+legacy unmanaged users, nullable managed roles and the operational-access gate.
+
+A proposed origin/nullable-role migration, API compatibility/revision contracts,
+new-cohort credential protocol, legacy writer boundaries, cancellation policy,
+denial auditing and Step E scope await owner/technical-lead review (D1-D7).
+No source, migration, dependency, deployed account or operational data change.
+No Batch 3/4, commit, push, merge or deployment. Original offline/GIS remains
+31/40 (77.5%), delta zero; design is not production or functional acceptance.
+
+## 2026-12-21 - BIMS-B02-IMPLEMENT (validation in progress)
+
+The explicit implementation instruction resolves D1-D7 and the five corrections.
+IAM-001/003/006 map to atomic identity creation/first assignment and verified audits;
+IAM-002/005/007 to role/lifecycle/credential/token/revision/race and migration boundaries;
+IAM-004 to preserved explicit sensitive grants and operational isolation;
+NFR-SEC-001/PRI-001 to strict validation, bounded post-rollback denial audits,
+redaction/private disclosure and managed/session/private-cache guards;
+NFR-ACC-001 to separate labelled forms, confirmation/focus/conflict/filter states;
+NFR-MNT-001 to isolated suites, migration worker, schema, build/browser and provenance.
+
+[The B02-01 through B02-18 matrix](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md) names concrete
+test locations and honestly marks final-source acceptance pending. Existing historical
+test counts are not new evidence. No operational endpoint integration, administrator
+provisioning, deployment or unrelated offline/GIS completion is credited. Original
+offline/GIS remains **31/40 = 77.5%**, delta **0 percentage points**.
+
+Final B02 disposition: B02-01..B02-17 passed within approved synthetic A-D acceptance;
+B02-18 tooling passed (1496 backend + 326 subtests, 576 frontend, 21 standalone races,
+both schema modes, Ruff/typecheck/build/format and real HTTP browser). B02-18 final
+provenance/independent native cleanup remain blocked or unexecuted after the tool
+approval service usage-limit failure. Final repository/status and tracked/untracked
+whitespace checks passed using available repository-only operations. The authoritative
+final addendum in STAFF_IDENTITY_BATCH2_ACCEPTANCE.md gives exact evidence and limits.
+No unrelated operational, production, Batch 3/4 or offline/GIS completion is credited.
+
+## Batch 2 final closeout - 2026-12-21
+
+B02-01 through B02-17: passed within approved synthetic local
+A-D scope.
+
+B02-18: passed within the defined local verification scope.
+Final source/build/runner fingerprints, five acceptance snapshot
+comparisons, tracked/untracked inventory checks and targeted
+independent native/Windows cleanup checks passed.
+
+Evidence: docs/STAFF_IDENTITY_BATCH2_ACCEPTANCE.md and retained
+ignored local acceptance manifests/snapshots.
+
+No production, physical-device, trusted HTTPS or operational
+endpoint acceptance is inferred from these results.
+No unrelated requirements receive completion credit.
+
+## Batch 3 final closeout - 2026-12-21
+
+IAM-001/003/006: dedicated administrator identity creation,
+trusted MFA enrollment, separate credential issuance and
+transactional accountability.
+
+IAM-002/005/007: lifecycle eligibility, canonical revisions,
+fresh MFA, replay protection, mandatory password replacement,
+session boundaries and last usable administrator protection.
+
+IAM-004: preserved role separation, exceptional-grant
+boundaries and managed operational isolation.
+
+NFR-SEC-001/PRI-001: strict validation, bounded denial audits,
+private credential disclosure, rollback and cancellation
+safeguards.
+
+NFR-ACC-001: dedicated administrator directory, explicit
+review and confirmation, conflict and eligibility states.
+Full administration redesign and human UAT remain pending.
+
+NFR-MNT-001: additive migration, reverse guard, dedicated
+regression/concurrency coverage, schema/build validation,
+source provenance and targeted cleanup.
+
+Evidence: ADMINISTRATOR_PROVISIONING_BATCH3_ACCEPTANCE.md.
+
+These mappings record scoped implementation and synthetic
+acceptance evidence, not complete requirement certification.
+
+No production, physical-device, trusted HTTPS or operational
+endpoint acceptance is inferred. No additional offline/GIS
+completion credit is awarded.

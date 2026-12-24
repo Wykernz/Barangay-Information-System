@@ -18,6 +18,15 @@ location coverage is separate from usable mapped/verified locations. See
 
 # Preliminary Architecture Proposal
 
+2026-12-18 account security Batch 1: User credential-state fields and an exact
+middleware allowlist enforce temporary-password restrictions before workspace
+access. Existing revision sessions, MFA, authorization, isolation and activation
+remain authoritative; issuance/password changes share the PostgreSQL account
+administration transaction lock. React composes the existing MFA gate with the
+password-change screen and removes restricted identities' private/offline copies.
+See [ACCOUNT_SECURITY_BATCH1.md](ACCOUNT_SECURITY_BATCH1.md) for migration,
+protocol, validation and acceptance limits. No production rollout is authorized.
+
 2026-12-07 native environment gate: GIS_NATIVE_ENVIRONMENT.md records the static
 archive/PE inspection, Windows restrictions, candidate Debian development host
 and migration 0002 source risks. No runtime provisioned. The Windows ZIP has a
@@ -515,3 +524,82 @@ The separate runtime profile, single-service Caddy/Gunicorn topology, private
 volume gate, migration check and operator procedures are in
 [DEP05_RAILWAY.md](DEP05_RAILWAY.md). Local deployment remains independent.
 This does not establish cloud, device, privacy or production acceptance.
+
+## 2026-12-19 - Batch 1.1 activation eligibility and acceptance
+
+AccountAuthorization.initial_activation_pending (migration 0006) distinguishes
+eligible provision/recovery-in-progress from review-required inactive accounts.
+Deactivation and role-change disable clear it; both temporary issuance and token
+recovery deny ineligible inactive targets under the existing administration lock.
+No reactivation route or authorization migration. Owner-confirmed lifetime and
+private handoff policy supersede the proposed Batch 1 wording. Resident error
+focus uses a layout effect to close the observed DOM/passive-effect gap. See
+ACCOUNT_SECURITY_BATCH1_1.md for source/evidence and isolated test infrastructure.
+
+## 2026-12-20 - Account security Batch 1.2
+
+Explicit AccountAuthorization inactive classification and shared lifecycle guards
+separate pending initial activation from deactivation, role-change and historical
+review. Controlled operational reactivation composes the existing administrator
+advisory lock, current capability/session enforcement, shared MFA account/IP limits,
+fresh-code replay protection and atomic success auditing/credential issuance.
+System administrator lifecycle recovery remains separately reviewed.
+
+For production auth/administration exception reports, the configured credential
+filter suppresses all traceback locals and submitted forms, including copies in
+framework frames outside endpoint decorators. Stack locations are retained; error
+messages, custom logs and telemetry must remain credential-free independently.
+No deployment setting, HTTPS policy or dependency changes. See
+[ACCOUNT_SECURITY_BATCH1_2_FINAL.md](ACCOUNT_SECURITY_BATCH1_2_FINAL.md).
+
+## 2026-12-20 - BIMS-B01.2-CLOSE denial audit transactions
+
+Expected reactivation business denials now carry only a fixed category and an
+optional already-verified User. The API catches that signal only after the
+existing execute_service and nested mutation atomic blocks have rolled back,
+then persists one accounts.admin.reactivate_denied event in a separate atomic
+block. Success MFA/grants/password/lifecycle/revision/audits remain indivisible.
+The current configuration does not enable ATOMIC_REQUESTS; do not wrap this
+request in a new enclosing rollback boundary without reviewing audit durability.
+
+Metadata is limited to category and target_attribution. Categories are
+mfa_rejected, target_ineligible and target_unavailable. A missing/protected lookup
+anchors the required audit target fields to the verified issuer, labeled issuer;
+it never fabricates a target or saves the submitted target ID. Actor/correlation
+use the existing authenticated request and audit context. Denial-audit write
+failure rolls back its insert, logs a fixed credential-free operational message
+and returns private/no-store 503. Other infrastructure failures are not denials.
+No new audit model, retention policy, dependency, API payload or migration.
+
+## Staff identity onboarding - BIMS-B02-IMPLEMENT
+
+The approved staff workflow now separates identity creation, first operational-role
+assignment and temporary credential issuance. User is canonical. Managed status is
+AccountAuthorization existence, not role truthiness; role may be NULL only for the
+staff_identity provisioning cohort. Existing rows receive compatibility origin
+existing. Supported subsequent writers preserve origin. Migration 0008 checks the
+role/origin combinations and NULL-role pending prohibition without changing 0001-0007.
+Its first reverse operation refuses after any staff-origin or NULL-role use.
+
+staff_identities owns atomic identity/first-role services. Both serialize through
+the established administration lock, validate trusted actor/capability and lock
+targets before mutation. First assignment and existing role change require canonical
+decimal-string target revisions. Identity creation never assigns a role; assignment
+never creates credentials. NULL-role deactivation and legacy group mutation deny.
+
+Shared lifecycle Python/SQL predicates require assigned recognized roles for managed
+authentication/recovery. New-origin activation-token issue/completion is unavailable
+before first password change; existing token and administrator recovery remain.
+An explicit validated managed session contract prevents NULL-role legacy/frontend
+offline fallback. No operational endpoint/capability policy or legacy conversion is
+introduced; managed operational isolation remains after mandatory password change.
+
+Directory status/action predicates use SQL CASE/EXISTS before filters/counts/pages.
+New initial_credential_eligible is distinct from ordinary temporary reissue/recovery.
+First-role success audit is atomic with state; its bounded denial signal exits the
+mutation transaction before one API writer records a separate durable audit. Audit
+outage produces fixed private/no-store 503. Existing reactivation auditing is intact.
+
+See [Batch 2 implementation/acceptance](STAFF_IDENTITY_BATCH2_ACCEPTANCE.md) for actual
+test status, API contracts, migration limits and final provenance. No operational
+migration or deployment is implied by implementation source or disposable validation.

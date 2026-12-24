@@ -3,6 +3,9 @@ from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from accounts.admin_services import _lock_administration
+from accounts.models import AccountAuthorization
+
 
 class Command(BaseCommand):
     help = "Explicitly assign an existing account to health administration or health-only access."
@@ -13,9 +16,17 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        user = get_user_model().objects.filter(username=options["username"]).first()
+        _lock_administration()
+        user = (
+            get_user_model()
+            .objects.select_for_update()
+            .filter(username=options["username"])
+            .first()
+        )
         if user is None:
             raise CommandError("Account does not exist; no changes made.")
+        if AccountAuthorization.objects.filter(account=user).exists():
+            raise CommandError("Managed accounts require managed role administration.")
         if options["role"] == "worker" and (user.is_superuser or user.is_staff):
             raise CommandError("Use a separate non-staff, non-superuser health-worker account.")
         roles = Group.objects.filter(name__in=("Health Workers", "Health Administrators"))

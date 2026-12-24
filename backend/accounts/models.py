@@ -4,11 +4,35 @@ from django.db import models
 
 from common.models import RecordedByModel
 
-from .capabilities import Capability, Role
+from .capabilities import GRANT_STORAGE_CAPABILITIES, Role
 
 
 class User(AbstractUser):
     """Named staff accounts; domain permissions are introduced per vertical slice."""
+
+    password_change_required = models.BooleanField(default=False)
+    temporary_password_issued_at = models.DateTimeField(null=True, blank=True)
+    temporary_password_expires_at = models.DateTimeField(null=True, blank=True)
+    password_changed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        temporary_password_issued_at__isnull=True,
+                        temporary_password_expires_at__isnull=True,
+                    )
+                    | models.Q(
+                        password_change_required=True,
+                        temporary_password_issued_at__isnull=False,
+                        temporary_password_expires_at__isnull=False,
+                        temporary_password_expires_at__gt=models.F("temporary_password_issued_at"),
+                    )
+                ),
+                name="account_temporary_password_consistent",
+            ),
+        ]
 
 
 class HealthAssessment(RecordedByModel):
@@ -36,18 +60,115 @@ class AccountAuthorization(models.Model):
     role = models.CharField(
         max_length=32,
         choices=[(role.value, role.value) for role in Role],
+        null=True,
+        blank=True,
+        default=None,
+    )
+    provisioning_origin = models.CharField(
+        max_length=32,
+        choices=[
+            ("existing", "existing"),
+            ("staff_identity", "staff_identity"),
+            ("administrator_identity", "administrator_identity"),
+        ],
+        default="existing",
+        editable=False,
     )
     revision = models.PositiveBigIntegerField(default=1)
+    initial_activation_pending = models.BooleanField(default=False)
+
+    inactive_reason = models.CharField(
+        max_length=32,
+        choices=[
+            ("deactivated", "Deactivated"),
+            ("role_changed", "Role changed"),
+            ("review_required", "Review required"),
+        ],
+        null=True,
+        blank=True,
+        default=None,
+    )
+    inactive_since = models.DateTimeField(
+        null=True,
+        blank=True,
+        default=None,
+    )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(role__in=[role.value for role in Role]),
+                condition=models.Q(role__isnull=True)
+                | models.Q(role__in=[role.value for role in Role]),
                 name="account_auth_valid_role",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        provisioning_origin="existing",
+                        role__isnull=False,
+                        role__in=[role.value for role in Role],
+                    )
+                    | (
+                        models.Q(provisioning_origin="staff_identity")
+                        & (
+                            models.Q(role__isnull=True)
+                            | models.Q(
+                                role__isnull=False,
+                                role__in=[
+                                    Role.BARANGAY_ADMIN,
+                                    Role.BARANGAY_STAFF,
+                                    Role.HEALTH_WORKER,
+                                ],
+                            )
+                        )
+                    )
+                    | models.Q(
+                        provisioning_origin="administrator_identity",
+                        role__isnull=False,
+                        role=Role.SYSTEM_ADMIN,
+                    )
+                ),
+                name="account_auth_origin_role",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(role__isnull=False) | models.Q(initial_activation_pending=False),
+                name="account_auth_unassigned_not_pending",
             ),
             models.CheckConstraint(
                 condition=models.Q(revision__gte=1),
                 name="account_auth_positive_revision",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(inactive_reason__isnull=True)
+                    | models.Q(
+                        inactive_reason__in=[
+                            "deactivated",
+                            "role_changed",
+                            "review_required",
+                        ]
+                    )
+                ),
+                name="account_auth_valid_inactive_reason",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(inactive_reason__isnull=True) & models.Q(inactive_since__isnull=True)
+                    | models.Q(inactive_reason="review_required")
+                    & models.Q(inactive_reason__isnull=False)
+                    & models.Q(inactive_since__isnull=True)
+                    | models.Q(inactive_reason__in=["deactivated", "role_changed"])
+                    & models.Q(inactive_reason__isnull=False)
+                    & models.Q(inactive_since__isnull=False)
+                ),
+                name="account_auth_inactive_timestamp",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(initial_activation_pending=False)
+                    | models.Q(inactive_reason__isnull=True)
+                ),
+                name="account_auth_pending_not_suspended",
             ),
         ]
 
@@ -62,7 +183,7 @@ class CapabilityGrant(models.Model):
     )
     capability = models.CharField(
         max_length=64,
-        choices=[(capability.value, capability.value) for capability in Capability],
+        choices=[(capability.value, capability.value) for capability in GRANT_STORAGE_CAPABILITIES],
     )
     resource = models.CharField(max_length=64, blank=True, default="")
     record_id = models.UUIDField(null=True, blank=True)
@@ -70,7 +191,9 @@ class CapabilityGrant(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(capability__in=[capability.value for capability in Capability]),
+                condition=models.Q(
+                    capability__in=[capability.value for capability in GRANT_STORAGE_CAPABILITIES]
+                ),
                 name="account_grant_valid_capability",
             ),
             models.CheckConstraint(
@@ -108,6 +231,12 @@ class AdministratorMFA(models.Model):
     )
     encrypted_secret = models.BinaryField(editable=False)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    recovery_requested_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
     last_accepted_step = models.PositiveBigIntegerField(
         null=True,
         blank=True,
@@ -129,5 +258,15 @@ class AdministratorMFA(models.Model):
                     )
                 ),
                 name="admin_mfa_confirmation_consistent",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(recovery_requested_at__isnull=True)
+                    | models.Q(
+                        confirmed_at__isnull=True,
+                        last_accepted_step__isnull=True,
+                    )
+                ),
+                name="admin_mfa_recovery_consistent",
             ),
         ]

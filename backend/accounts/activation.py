@@ -15,6 +15,11 @@ from .admin_services import (
     _target,
 )
 from .capabilities import Capability, Role
+from .lifecycle import (
+    has_inactive_classification,
+    initial_token_allowed,
+    require_ordinary_recovery_eligibility,
+)
 from .models import AccountAuthorization, User
 
 
@@ -53,6 +58,9 @@ def issue_activation(*, actor, account_id):
     _require_actor(actor, Capability.ACCOUNT_RECOVER)
 
     user, state = _target(actor, account_id)
+    require_ordinary_recovery_eligibility(user, state)
+    if not initial_token_allowed(user, state):
+        raise PermissionDenied("Initial onboarding requires a temporary password.")
 
     if state.role == Role.SYSTEM_ADMIN:
         raise PermissionDenied("Administrator recovery requires operator review.")
@@ -62,10 +70,22 @@ def issue_activation(*, actor, account_id):
 
     user.is_active = False
     user.set_unusable_password()
-    user.save(update_fields=["is_active", "password"])
+    user.password_change_required = False
+    user.temporary_password_issued_at = None
+    user.temporary_password_expires_at = None
+    user.save(
+        update_fields=[
+            "is_active",
+            "password",
+            "password_change_required",
+            "temporary_password_issued_at",
+            "temporary_password_expires_at",
+        ]
+    )
 
     AccountAuthorization.objects.filter(pk=state.pk).update(
         revision=F("revision") + 1,
+        initial_activation_pending=True,
     )
 
     token = activation_tokens.make_token(user)
@@ -103,6 +123,9 @@ def complete_activation(*, account_id, token, password):
 
     if (
         state is None
+        or not initial_token_allowed(user, state)
+        or not state.initial_activation_pending
+        or has_inactive_classification(state)
         or state.role == Role.SYSTEM_ADMIN
         or user.is_active
         or user.is_superuser
@@ -118,10 +141,14 @@ def complete_activation(*, account_id, token, password):
 
     user.set_password(password)
     user.is_active = True
-    user.save(update_fields=["password", "is_active"])
+    from django.utils import timezone
+
+    user.password_changed_at = timezone.now()
+    user.save(update_fields=["password", "is_active", "password_changed_at"])
 
     AccountAuthorization.objects.filter(pk=state.pk).update(
         revision=F("revision") + 1,
+        initial_activation_pending=False,
     )
 
     record_event(

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { api } from "../../api";
 import AdministratorWorkspace from "./AdministratorWorkspace";
+import PasswordChange from "./PasswordChange";
 import "./administrator-mfa.css";
 
 type MFAStatus = {
@@ -16,6 +17,7 @@ type Props = {
   displayName: string;
   logout: () => void;
   logoutError?: string;
+  passwordChangeRequired?: boolean;
 };
 
 export default function AdministratorGate(props: Props) {
@@ -232,6 +234,10 @@ export default function AdministratorGate(props: Props) {
   }
 
   if (authorized) {
+    if (props.passwordChangeRequired)
+      return (
+        <PasswordChange logout={signOut} logoutError={props.logoutError} />
+      );
     return <AdministratorWorkspace {...props} logout={signOut} />;
   }
 

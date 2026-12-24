@@ -31,6 +31,7 @@ class Capability(StrEnum):
     SECURITY_MANAGE = "security.manage"
     SECURITY_EVENTS_VIEW = "security.events.view"
     SECURITY_DASHBOARD_VIEW = "security.dashboard.view"
+    ADMINISTRATIVE_AUDIT_VIEW = "audit.administrative.view"
     AUDIT_VIEW = "audit.view"
     AUDIT_MODIFY = "audit.modify"
 
@@ -79,6 +80,12 @@ class Capability(StrEnum):
     RESIDENT_EXPORT = "resident.export"
 
 
+# Role-only capabilities must not be stored as individual grants.
+GRANT_STORAGE_CAPABILITIES = tuple(
+    capability for capability in Capability if capability != Capability.ADMINISTRATIVE_AUDIT_VIEW
+)
+
+
 C = Capability
 
 _SYSTEM_ALLOWED = frozenset(
@@ -91,6 +98,7 @@ _SYSTEM_ALLOWED = frozenset(
         C.SECURITY_MANAGE,
         C.SECURITY_EVENTS_VIEW,
         C.SECURITY_DASHBOARD_VIEW,
+        C.ADMINISTRATIVE_AUDIT_VIEW,
     }
 )
 

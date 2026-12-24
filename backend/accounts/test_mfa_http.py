@@ -229,7 +229,7 @@ def test_logout_removes_verified_access(enrolled):
     assert fresh.get(STATUS).json()["verified"] is False
 
 
-def test_verified_administrator_can_provision(enrolled):
+def test_verified_administrator_can_create_unassigned_identity(enrolled):
     state, secret = enrolled
     client = login_account(state.account)
 
@@ -241,7 +241,6 @@ def test_verified_administrator_can_provision(enrolled):
         {
             "username": "synthetic-provisioned-staff",
             "display_name": "Synthetic Staff",
-            "role": Role.BARANGAY_STAFF.value,
         },
     )
 
@@ -253,7 +252,9 @@ def test_verified_administrator_can_provision(enrolled):
 
     assert account.is_active is False
     assert account.has_usable_password() is False
-    assert account.authorization_state.role == Role.BARANGAY_STAFF
+    assert account.authorization_state.role is None
+    assert account.authorization_state.provisioning_origin == "staff_identity"
+    assert not account.authorization_state.initial_activation_pending
 
 
 def test_verified_admin_still_cannot_read_residents(enrolled):

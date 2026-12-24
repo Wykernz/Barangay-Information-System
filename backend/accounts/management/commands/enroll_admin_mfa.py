@@ -5,7 +5,9 @@ from getpass import getpass
 
 from django.core.management.base import BaseCommand, CommandError
 
+from accounts.administrator_identities import administrator_enrollment_eligible
 from accounts.capabilities import Role
+from accounts.lifecycle import authenticated_access_allowed
 from accounts.mfa import (
     MFAUnavailable,
     encrypt_secret,
@@ -16,7 +18,7 @@ from accounts.models import AccountAuthorization, AdministratorMFA
 
 
 class Command(BaseCommand):
-    help = "Enroll an existing managed system administrator authenticator."
+    help = "Enroll an eligible managed system administrator authenticator."
 
     def add_arguments(self, parser):
         parser.add_argument("username")
@@ -28,7 +30,6 @@ class Command(BaseCommand):
         state = (
             AccountAuthorization.objects.filter(
                 account__username=options["username"],
-                account__is_active=True,
                 role=Role.SYSTEM_ADMIN,
             )
             .select_related("account")
@@ -38,8 +39,15 @@ class Command(BaseCommand):
         if state is None:
             raise CommandError("Eligible administrator unavailable.")
 
-        if not state.account.has_usable_password():
-            raise CommandError("Administrator requires a usable password.")
+        existing_eligible = (
+            authenticated_access_allowed(state.account, state)
+            and state.account.has_usable_password()
+        )
+
+        pending_eligible = administrator_enrollment_eligible(state.account, state)
+
+        if not (existing_eligible or pending_eligible):
+            raise CommandError("Eligible administrator unavailable.")
 
         if AdministratorMFA.objects.filter(
             authorization=state,

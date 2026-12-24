@@ -1,6 +1,6 @@
 .bims-admin {
   min-height: 100vh;
-  background: #f5f5f3;
+  background: #f4f4f1;
   color: #202124;
   font-size: 14px;
 }
@@ -13,8 +13,9 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px 24px;
-  background: #202124;
-  color: #fff;
+  background: #fff;
+  color: #202124;
+  border-bottom: 1px solid #e2e3e1;
 }
 
 .bims-admin-identity,
@@ -27,37 +28,94 @@
 }
 
 .bims-admin-layout {
-  display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  display: block;
   min-height: calc(100vh - 64px);
 }
 
-.bims-admin-nav {
-  padding: 24px 16px;
-  border-right: 1px solid #e4e5e7;
+.bims-admin-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bims-admin-brand strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bims-admin-brand span {
+  color: #686c70;
+  font-size: 12px;
+}
+
+.bims-admin-navigation {
   background: #fff;
+  border-bottom: 1px solid #e2e3e1;
 }
 
-.bims-admin-nav p {
-  padding: 0 10px;
-  font-size: 11px;
-  letter-spacing: 0.07em;
-  color: #73777f;
+.bims-admin-nav,
+.bims-admin-subnav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 24px;
 }
 
-.bims-admin-nav button {
-  width: 100%;
-  text-align: left;
+.bims-admin .bims-admin-nav button {
+  position: relative;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 12px;
   border: 0;
+  border-radius: 0;
   background: transparent;
-  color: #41454b;
-  margin: 2px 0;
+  color: #686c70;
+  white-space: nowrap;
+  box-shadow: none;
 }
 
-.bims-admin-nav button[aria-current="page"] {
-  background: #e4e5e7;
+.bims-admin .bims-admin-nav button.is-active {
   color: #202124;
   font-weight: 600;
+}
+
+.bims-admin .bims-admin-nav button.is-active::after {
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 2px;
+  background: #202124;
+  content: "";
+}
+
+.bims-admin-subnav {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-top: 1px solid #e2e3e1;
+}
+
+.bims-admin .bims-admin-subnav button {
+  border: 0;
+  background: transparent;
+  color: #686c70;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.bims-admin .bims-admin-subnav button[aria-current="page"] {
+  background: #f4f4f1;
+  color: #202124;
+  font-weight: 600;
+}
+
+.bims-admin .bims-admin-nav button:hover,
+.bims-admin .bims-admin-subnav button:hover {
+  background: #f4f4f1;
+  color: #202124;
 }
 
 .bims-admin-content {
@@ -76,13 +134,13 @@
 }
 
 .bims-admin-muted {
-  color: #73777f;
+  color: #686c70;
   margin-bottom: 24px;
 }
 
 .bims-admin-panel {
   background: #fff;
-  border: 1px solid #e4e5e7;
+  border: 1px solid #e2e3e1;
   border-radius: 6px;
   padding: 18px;
   margin-bottom: 16px;
@@ -115,7 +173,7 @@
 .bims-admin select {
   background: #fff;
   color: #202124;
-  border: 1px solid #e4e5e7;
+  border: 1px solid #e2e3e1;
 }
 
 .bims-admin button:disabled {
@@ -126,7 +184,7 @@
 .bims-admin button:focus-visible,
 .bims-admin input:focus-visible,
 .bims-admin select:focus-visible {
-  outline: 2px solid #45647c;
+  outline: 2px solid #202124;
   outline-offset: 2px;
 }
 
@@ -167,19 +225,19 @@
 .bims-admin th,
 .bims-admin td {
   padding: 12px;
-  border-bottom: 1px solid #e4e5e7;
+  border-bottom: 1px solid #e2e3e1;
   vertical-align: middle;
 }
 
 .bims-admin th {
-  background: #f5f5f3;
-  color: #41454b;
+  background: #f4f4f1;
+  color: #686c70;
   font-weight: 600;
 }
 
 .bims-admin td small {
   display: block;
-  color: #73777f;
+  color: #686c70;
   margin-top: 4px;
 }
 
@@ -194,26 +252,18 @@
 }
 
 @media (max-width: 700px) {
-  .bims-admin-layout {
-    grid-template-columns: minmax(0, 1fr);
+  .bims-admin-nav,
+  .bims-admin-subnav {
+    gap: 4px;
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
-  .bims-admin-nav {
-    display: flex;
-    overflow-x: auto;
-    padding: 8px;
-    border-right: 0;
-    border-bottom: 1px solid #e4e5e7;
-  }
-
-  .bims-admin-nav p {
-    display: none;
-  }
-
-  .bims-admin-nav button {
-    width: auto;
-    white-space: nowrap;
+  .bims-admin .bims-admin-nav button,
+  .bims-admin .bims-admin-subnav button {
     min-height: 44px;
+    padding-right: 10px;
+    padding-left: 10px;
   }
 
   .bims-admin-content {
@@ -225,6 +275,1021 @@
   }
 
   .bims-admin button {
+    min-height: 44px;
+  }
+}
+
+/* Controlled account reactivation */
+.bims-reactivation {
+  border-left: 3px solid #202124;
+}
+
+.bims-reactivation textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 12px;
+  color: #202124;
+  background: #fff;
+  border: 1px solid #e2e3e1;
+  border-radius: 4px;
+}
+
+.bims-reactivation textarea:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 2px;
+}
+
+.bims-admin-form .bims-review-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.bims-review-confirmation input {
+  min-height: auto;
+  margin-top: 4px;
+  accent-color: #202124;
+}
+
+/* B04 dashboard and directory */
+
+.bims-admin-content {
+  width: 100%;
+  max-width: 1600px;
+  box-sizing: border-box;
+  margin-inline: auto;
+}
+
+.bims-admin h2 {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.bims-admin-metric {
+  min-width: 0;
+  padding: 20px;
+}
+
+.bims-admin-metric > span {
+  color: #686c70;
+  font-size: 13px;
+}
+
+.bims-admin-number {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.bims-admin-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.bims-admin .bims-admin-shortcuts button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 16px;
+  min-height: 76px;
+  text-align: left;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.bims-admin-shortcuts button strong {
+  font-weight: 600;
+}
+
+.bims-admin-shortcuts button small {
+  grid-column: 1;
+  color: #686c70;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bims-admin-shortcuts button > span {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  color: #686c70;
+  font-size: 22px;
+}
+
+.bims-admin .bims-admin-shortcuts button:hover {
+  background: #f4f4f1;
+}
+
+.bims-admin-directory {
+  min-width: 0;
+  padding: 20px;
+}
+
+.bims-admin-directory-heading h2 {
+  margin-bottom: 4px;
+}
+
+.bims-admin-directory-heading p {
+  margin: 0 0 20px;
+}
+
+.bims-admin-filters {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.bims-admin-filters label {
+  display: grid;
+  flex: 1 1 160px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bims-admin-filters label > span {
+  color: #686c70;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bims-admin-filters .bims-admin-search-field {
+  flex: 2 1 240px;
+}
+
+.bims-admin .bims-admin-filters input,
+.bims-admin .bims-admin-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  border-radius: 6px;
+}
+
+.bims-admin .bims-admin-filters > button {
+  min-height: 40px;
+  margin: 0 0 0 auto;
+  border-radius: 6px;
+}
+
+.bims-admin-table-wrap {
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+.bims-admin-table-wrap:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 2px;
+}
+
+.bims-admin-directory table {
+  min-width: 680px;
+}
+
+.bims-admin-directory th {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bims-admin-directory td {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bims-admin-directory td:first-child {
+  min-width: 150px;
+}
+
+.bims-admin-directory td:last-child {
+  min-width: 180px;
+}
+
+.bims-admin-directory tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.bims-admin-directory tbody tr:hover {
+  background: #fafaf8;
+}
+
+.bims-admin-directory td .bims-admin-actions {
+  gap: 6px;
+}
+
+.bims-admin-directory td button {
+  font-size: 12px;
+  margin: 0;
+  border-radius: 6px;
+}
+
+.bims-admin-account-status {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #686c70;
+}
+
+.bims-admin-account-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.bims-admin-account-status[data-tone="success"] {
+  color: #356345;
+}
+
+.bims-admin-account-status[data-tone="warning"] {
+  color: #94621b;
+}
+
+.bims-admin-account-status[data-tone="danger"] {
+  color: #a33b36;
+}
+
+.bims-admin-pagination {
+  margin-bottom: 0;
+  color: #686c70;
+  font-size: 12px;
+}
+
+.bims-admin-pagination button {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .bims-admin-shortcuts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bims-admin-directory,
+  .bims-admin-metric {
+    padding: 16px;
+  }
+
+  .bims-admin .bims-admin-filters input,
+  .bims-admin .bims-admin-filters select,
+  .bims-admin .bims-admin-filters > button {
+    min-height: 44px;
+  }
+
+  .bims-admin-filters .bims-admin-search-field {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .bims-admin-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* B04 contextual account actions */
+
+.bims-admin-row-disclosure {
+  width: 100%;
+  min-width: 128px;
+}
+
+.bims-admin-row-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202124;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  list-style: none;
+}
+
+.bims-admin-row-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bims-admin-row-disclosure > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.bims-admin-row-disclosure[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.bims-admin-row-disclosure > summary:hover {
+  background: #f4f4f1;
+}
+
+.bims-admin-row-disclosure > summary:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 2px;
+}
+
+.bims-admin-row-disclosure > .bims-admin-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px;
+  margin-top: 4px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.bims-admin .bims-admin-row-disclosure button {
+  width: 100%;
+  min-height: 36px;
+  text-align: left;
+  box-shadow: none;
+}
+
+@media (max-width: 700px) {
+  .bims-admin-row-disclosure > summary,
+  .bims-admin .bims-admin-row-disclosure button {
+    min-height: 44px;
+  }
+}
+
+/* B04 account forms and credential presentation */
+
+.bims-admin .bims-admin-form-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  padding: 24px;
+  margin: 0 0 20px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.bims-admin .bims-admin-form-panel.bims-reactivation {
+  border-left: 3px solid #94621b;
+}
+
+.bims-admin-form-panel > h2 {
+  margin: 0 0 12px;
+}
+
+.bims-admin-form-panel > p {
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+
+.bims-admin .bims-admin-form-panel .bims-admin-form {
+  max-width: none;
+  margin: 20px 0 0;
+}
+
+.bims-admin form.bims-admin-form-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.bims-admin form.bims-admin-form-panel > h2,
+.bims-admin form.bims-admin-form-panel > p {
+  margin: 0;
+}
+
+.bims-admin-form-identity {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #f4f4f1;
+  overflow-wrap: anywhere;
+}
+
+.bims-admin-form-identity small {
+  color: #686c70;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bims-admin-form-identity small:not(:first-child) {
+  margin-top: 8px;
+}
+
+.bims-admin-form-identity strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bims-admin form > .bims-admin-form-identity {
+  margin-bottom: 0;
+}
+
+.bims-admin-security-note {
+  padding: 12px 16px;
+  border-left: 3px solid #94621b;
+  background: #faf7ef;
+  color: #202124;
+  line-height: 1.6;
+}
+
+.bims-admin-form-description {
+  color: #686c70;
+}
+
+.bims-admin .bims-admin-form {
+  gap: 16px;
+}
+
+.bims-admin .bims-admin-form label {
+  font-weight: 500;
+  min-width: 0;
+}
+
+.bims-admin .bims-admin-form input:not([type="checkbox"]),
+.bims-admin .bims-admin-form select,
+.bims-admin .bims-admin-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #b8bab8;
+  border-radius: 6px;
+  background: #fff;
+  color: #202124;
+  font: inherit;
+  font-weight: 400;
+}
+
+.bims-admin .bims-admin-form textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.bims-admin .bims-admin-form textarea:focus-visible {
+  outline: 2px solid #202124;
+  outline-offset: 2px;
+}
+
+.bims-admin .bims-admin-form input.bims-admin-authenticator-code {
+  width: 100%;
+  max-width: 220px;
+  min-height: 48px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 20px;
+  letter-spacing: 0.25em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bims-admin .bims-admin-form .bims-review-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #f4f4f1;
+  font-weight: 400;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.bims-admin .bims-review-confirmation input[type="checkbox"] {
+  appearance: auto;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: #202124;
+}
+
+.bims-admin-form > small {
+  color: #686c70;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.bims-admin-form > .bims-admin-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e3e1;
+}
+
+.bims-admin .bims-admin-form > .bims-admin-actions button {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding-inline: 16px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.bims-admin .bims-admin-credential-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  padding: 24px;
+  border-left: 3px solid #94621b;
+}
+
+.bims-admin-credential-panel > p {
+  line-height: 1.6;
+}
+
+.bims-admin-credential-value {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  margin: 16px 0;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  background: #f4f4f1;
+}
+
+.bims-admin-credential-value small {
+  color: #686c70;
+  font-size: 12px;
+}
+
+.bims-admin-credential-value code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: #202124;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 20px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+@media (max-width: 700px) {
+  .bims-admin .bims-admin-form-panel,
+  .bims-admin .bims-admin-credential-panel {
+    padding: 16px;
+  }
+
+  .bims-admin .bims-admin-form input:not([type="checkbox"]),
+  .bims-admin .bims-admin-form select,
+  .bims-admin .bims-admin-form > .bims-admin-actions button {
+    min-height: 44px;
+  }
+
+  .bims-admin-form > .bims-admin-actions {
+    align-items: stretch;
+  }
+
+  .bims-admin .bims-admin-form > .bims-admin-actions button {
+    flex: 1 1 160px;
+  }
+}
+
+/* B04-COR-04 nested administrator sidebar */
+
+.bims-admin .bims-admin-layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.bims-admin .bims-admin-navigation {
+  min-width: 0;
+  padding: 20px 12px;
+  background: #fff;
+  border-right: 1px solid #e2e3e1;
+  border-bottom: 0;
+}
+
+.bims-admin .bims-admin-nav,
+.bims-admin .bims-admin-subnav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+.bims-admin-nav-group {
+  min-width: 0;
+}
+
+.bims-admin .bims-admin-nav button,
+.bims-admin .bims-admin-subnav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+  white-space: normal;
+  color: #202124;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bims-admin .bims-admin-nav button.is-active {
+  background: #f4f4f1;
+  font-weight: 600;
+}
+
+.bims-admin .bims-admin-nav button.is-active::after {
+  display: none;
+}
+
+.bims-admin .bims-admin-subnav {
+  box-sizing: border-box;
+  width: auto;
+  margin: 4px 0 8px 16px;
+  padding: 2px 0 2px 8px;
+  border-top: 0;
+  border-left: 1px solid #e2e3e1;
+}
+
+.bims-admin .bims-admin-subnav button {
+  justify-content: flex-start;
+  font-size: 13px;
+  color: #686c70;
+}
+
+.bims-admin .bims-admin-subnav button[aria-current="page"] {
+  background: #e2e3e1;
+  color: #202124;
+  font-weight: 600;
+}
+
+.bims-admin .bims-admin-nav button:hover:not([aria-current="page"]) {
+  background: #f4f4f1;
+  color: #202124;
+}
+
+.bims-admin .bims-admin-nav button:focus-visible {
+  outline: 2px solid #45647c;
+  outline-offset: 2px;
+}
+
+.bims-admin-nav-chevron {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.bims-admin-nav button[aria-expanded="true"] .bims-admin-nav-chevron {
+  transform: rotate(45deg);
+}
+
+.bims-admin .bims-admin-content {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .bims-admin .bims-admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bims-admin .bims-admin-navigation {
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid #e2e3e1;
+  }
+
+  .bims-admin .bims-admin-nav button,
+  .bims-admin .bims-admin-subnav button {
+    min-height: 44px;
+  }
+}
+
+/* B04 visible account lifecycle actions */
+
+.bims-admin-visible-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  min-width: 160px;
+}
+
+.bims-admin .bims-admin-visible-actions > button {
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  text-align: left;
+  border-radius: 6px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.bims-admin .bims-admin-danger-action {
+  color: #a33b36;
+  border-color: #d9b8b5;
+  background: #fff;
+}
+
+.bims-admin .bims-admin-danger-action:hover:not(:disabled) {
+  background: #fbf1f0;
+  color: #a33b36;
+}
+
+@media (max-width: 760px) {
+  .bims-admin .bims-admin-visible-actions > button {
+    min-height: 44px;
+  }
+}
+
+/* B05B read-only role policy viewer */
+.bims-admin .bims-role-policy {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bims-role-policy h2,
+.bims-role-policy h3,
+.bims-role-policy h4,
+.bims-role-policy p {
+  margin: 0;
+}
+
+.bims-policy-roles,
+.bims-policy-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bims-admin .bims-policy-roles button {
+  display: grid;
+  gap: 6px;
+  min-height: 76px;
+  padding: 16px;
+  text-align: left;
+  color: #202124;
+  background: #fff;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+}
+
+.bims-admin .bims-policy-roles button[aria-pressed="true"] {
+  background: #f4f4f1;
+  border-color: #686c70;
+  box-shadow: inset 0 0 0 1px #686c70;
+}
+
+.bims-policy-roles button span {
+  font-size: 12px;
+  color: #686c70;
+}
+
+.bims-policy-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bims-policy-counts > div {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+}
+
+.bims-policy-counts strong {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.bims-role-policy [data-decision="allowed"] {
+  color: #356345;
+}
+
+.bims-role-policy [data-decision="restricted"] {
+  color: #94621b;
+}
+
+.bims-role-policy [data-decision="denied"] {
+  color: #a33b36;
+}
+
+.bims-policy-notice {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  background: #f4f4f1;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+}
+
+.bims-policy-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.bims-policy-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bims-admin .bims-policy-filters input,
+.bims-admin .bims-policy-filters select,
+.bims-admin .bims-policy-filters button {
+  margin: 0;
+  min-height: 40px;
+}
+
+.bims-policy-category {
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bims-policy-category h4 {
+  padding: 12px 16px;
+  background: #f4f4f1;
+  font-size: 14px;
+}
+
+.bims-policy-category table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.bims-policy-category th,
+.bims-policy-category td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e2e3e1;
+  overflow-wrap: anywhere;
+}
+
+.bims-policy-category th:last-child {
+  width: 30%;
+}
+
+.bims-policy-category td small {
+  display: block;
+  margin-top: 4px;
+  color: #686c70;
+  font-size: 12px;
+}
+
+.bims-policy-category tr:last-child td {
+  border-bottom: 0;
+}
+
+.bims-policy-footer {
+  color: #686c70;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .bims-policy-filters,
+  .bims-policy-roles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bims-policy-counts > div {
+    padding: 10px;
+  }
+
+  .bims-policy-category th,
+  .bims-policy-category td {
+    padding: 10px;
+  }
+
+  .bims-admin .bims-policy-filters input,
+  .bims-admin .bims-policy-filters select,
+  .bims-admin .bims-policy-filters button {
+    min-height: 44px;
+  }
+}
+
+/* B05C individual permission inspection */
+.bims-permissions-workspace {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bims-permission-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #e2e3e1;
+}
+
+.bims-admin .bims-permission-tabs button {
+  min-height: 44px;
+  padding: 10px 16px;
+  background: transparent;
+  color: #686c70;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.bims-admin .bims-permission-tabs button[aria-pressed="true"] {
+  color: #202124;
+  border-bottom-color: #202124;
+  font-weight: 600;
+}
+
+.bims-permission-search {
+  display: grid;
+  gap: 6px;
+}
+
+.bims-admin .bims-permission-search input {
+  margin: 0;
+  min-height: 40px;
+}
+
+.bims-permission-account-list {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bims-admin .bims-permission-account-list button {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  text-align: left;
+  background: #fff;
+  color: #202124;
+  border: 1px solid #e2e3e1;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.bims-admin .bims-permission-account-list button[aria-pressed="true"] {
+  background: #f4f4f1;
+  border-color: #686c70;
+  box-shadow: inset 0 0 0 1px #686c70;
+}
+
+.bims-permission-account-list small {
+  color: #686c70;
+}
+
+.bims-permission-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bims-role-policy .bims-policy-notice {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .bims-permission-account-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bims-admin .bims-permission-search input {
     min-height: 44px;
   }
 }
