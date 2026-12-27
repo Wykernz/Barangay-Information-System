@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../api";
 import HousingDetailsEditor from "./HousingDetailsEditor";
 import type { HousingUnit } from "./types";
+import { BUILDING_USE_OPTIONS } from "../profiling/buildingUses";
 
 vi.mock("../../api", () => ({ api: { get: vi.fn(), patch: vi.fn() } }));
 const unit: HousingUnit = {
@@ -52,6 +53,42 @@ test("unchanged details do not enable a save or make a request", () => {
   ).toBe("RENTAL_PROPERTY");
   expect(api.patch).not.toHaveBeenCalled();
 });
+
+test.each(BUILDING_USE_OPTIONS)(
+  "building use %s saves independently and reopens from the confirmed record",
+  async (building_use) => {
+    const initial = {
+      ...unit,
+      building_use: building_use === "Commercial" ? "Other" : "Commercial",
+    };
+    const saved = { ...initial, building_use };
+    vi.mocked(api.patch).mockResolvedValue({ data: saved });
+    const { onSaved, rerender } = page(initial);
+    fireEvent.change(screen.getByLabelText("Building use"), {
+      target: { value: building_use },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save housing details" }),
+    );
+    await screen.findByText("Housing details saved.");
+    expect(api.patch).toHaveBeenCalledWith(
+      `housing-units/${unit.id}/`,
+      { building_use },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(onSaved).toHaveBeenCalledWith(saved);
+    rerender(<HousingDetailsEditor unit={saved} onSaved={onSaved} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit housing details" }),
+    );
+    expect(
+      (screen.getByLabelText("Building use") as HTMLSelectElement).value,
+    ).toBe(building_use);
+    expect(
+      (screen.getByLabelText("Property type") as HTMLSelectElement).value,
+    ).toBe("RENTAL_PROPERTY");
+  },
+);
 
 test("a label correction sends only the changed field after CSRF and reports success", async () => {
   const { onSaved } = page();

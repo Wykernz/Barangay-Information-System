@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api";
 import { householdMapUrl, householdUrl, type MapHousehold } from "../gis/api";
 import { propertyMapUrl, PROPERTY_TYPES } from "../gis/properties";
+import { BUILDING_USE_OPTIONS } from "../profiling/buildingUses";
 import type { HousingUnit } from "./types";
 import HousingDetailsEditor from "./HousingDetailsEditor";
 import HousingLifecycleControls from "./HousingLifecycleControls";
@@ -67,6 +68,7 @@ export function HousingUnitDirectory() {
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [buildingUse, setBuildingUse] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -84,6 +86,7 @@ export function HousingUnitDirectory() {
         params: {
           page,
           search: appliedSearch,
+          ...(buildingUse ? { building_use: buildingUse } : {}),
           ...(status === "all" ? {} : { is_active: status === "active" }),
         },
       })
@@ -114,7 +117,7 @@ export function HousingUnitDirectory() {
       active = false;
       controller.abort();
     };
-  }, [page, refresh, appliedSearch, status]);
+  }, [page, refresh, appliedSearch, status, buildingUse]);
 
   return (
     <section className="housing-registry">
@@ -216,6 +219,23 @@ export function HousingUnitDirectory() {
               <option value="inactive">Archived</option>
             </select>
           </label>
+          <label>
+            Filter building use
+            <select
+              value={buildingUse}
+              onChange={(event) => {
+                setBuildingUse(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All building uses</option>
+              {BUILDING_USE_OPTIONS.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="submit">Search all housing units</button>
           <span className="housing-record-count">
             {loading || error ? "—" : `${count} records`}
@@ -223,10 +243,10 @@ export function HousingUnitDirectory() {
         </form>
         {!loading && !error && (
           <p className="housing-page-note">
-            Search and status apply to the full database registry. Occupancy and
-            location summaries cover active units across the registry. A
-            recorded location may be unverified or rejected. Missing household
-            links do not establish physical vacancy.
+            Search, status and building use apply to the full database registry.
+            Occupancy and location summaries cover active units across the
+            registry. A recorded location may be unverified or rejected. Missing
+            household links do not establish physical vacancy.
           </p>
         )}
         {error && (
@@ -245,7 +265,7 @@ export function HousingUnitDirectory() {
           <div className="housing-empty">
             <Building2 size={27} />
             <strong>
-              {appliedSearch || status !== "all"
+              {appliedSearch || status !== "all" || buildingUse
                 ? "No housing units match these filters"
                 : "No housing units recorded"}
             </strong>
@@ -268,6 +288,7 @@ export function HousingUnitDirectory() {
                   <th>Address</th>
                   <th>Recorded purok</th>
                   <th>Property type</th>
+                  <th>Building use</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -286,6 +307,7 @@ export function HousingUnitDirectory() {
                       {PROPERTY_TYPES[unit.property_type ?? ""] ??
                         "Not recorded"}
                     </td>
+                    <td>{unit.building_use ?? "Not recorded"}</td>
                     <td>
                       <span
                         className={`household-status ${unit.is_active ? "is-active" : ""}`}
@@ -345,6 +367,7 @@ function CreateHousingUnit({
   const [address, setAddress] = useState("");
   const [purok, setPurok] = useState("");
   const [propertyType, setPropertyType] = useState("PRIVATE_HOME");
+  const [buildingUse, setBuildingUse] = useState("Not recorded");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
@@ -367,6 +390,7 @@ function CreateHousingUnit({
           address_text: address.trim(),
           purok_sitio: purok.trim(),
           property_type: propertyType,
+          building_use: buildingUse,
         },
         { signal: controller.signal },
       );
@@ -401,6 +425,20 @@ function CreateHousingUnit({
         </p>
       </div>
       <div className="housing-create-fields">
+        <label>
+          Building use
+          <select
+            value={buildingUse}
+            disabled={saving}
+            onChange={(event) => setBuildingUse(event.target.value)}
+          >
+            {BUILDING_USE_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Property type
           <select
@@ -635,6 +673,10 @@ export function HousingUnitDetail() {
               <div>
                 <dt>Unit reference</dt>
                 <dd>{unit.reference}</dd>
+              </div>
+              <div>
+                <dt>Building use</dt>
+                <dd>{unit.building_use ?? "Not recorded"}</dd>
               </div>
               <div>
                 <dt>House number</dt>

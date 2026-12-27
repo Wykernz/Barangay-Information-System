@@ -152,6 +152,7 @@ type HousingUnitResponse = {
   house_number?: string;
   address_text?: string;
   property_type?: string;
+  building_use?: string;
   is_active?: boolean;
 };
 
@@ -172,6 +173,7 @@ export async function loadHousingUnits(
         _storage: "database",
         name: item.label,
         houseNumber: item.house_number ?? "",
+        buildingUse: item.building_use ?? "Not recorded",
         status: item.is_active === false ? "Inactive" : "Active",
         archived: item.is_active === false ? "true" : "false",
       })),

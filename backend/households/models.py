@@ -15,6 +15,15 @@ OCCUPANCY_TYPES = (
     ("OTHER", "Other"),
 )
 
+BUILDING_USE_OPTIONS = (
+    "Not recorded",
+    "Residential",
+    "Commercial",
+    "Mixed-Use",
+    "Institutional",
+    "Other",
+)
+
 
 def generate_household_reference() -> str:
     return f"HH-{secrets.token_hex(5).upper()}"
@@ -92,6 +101,11 @@ class HousingUnit(RecordedByModel):
     house_number = models.CharField(max_length=50, blank=True, default="")
     address_text = models.CharField(max_length=500, blank=True)
     purok_sitio = models.CharField(max_length=150, blank=True, default="")
+    building_use = models.CharField(
+        max_length=20,
+        choices=[(value, value) for value in BUILDING_USE_OPTIONS],
+        default="Not recorded",
+    )
     property_type = models.CharField(
         max_length=30,
         choices=(
@@ -106,6 +120,13 @@ class HousingUnit(RecordedByModel):
 
     class Meta:
         ordering = ("label", "id")
+
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(building_use__in=BUILDING_USE_OPTIONS),
+                name="housing_building_use_valid",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.reference} · {self.label}"

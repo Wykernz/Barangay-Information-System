@@ -7,10 +7,12 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { api } from "../../api";
 import { HousingUnitDetail, HousingUnitDirectory } from "./HousingRegistry";
+import { BUILDING_USE_OPTIONS } from "../profiling/buildingUses";
 
 vi.mock("../../api", () => ({
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
@@ -18,6 +20,180 @@ vi.mock("../../api", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+});
+
+test.each(BUILDING_USE_OPTIONS)(
+  "registration saves %s and reloads its database classification",
+  async (building_use) => {
+    let saved: Record<string, unknown> | null = null;
+    vi.mocked(api.get).mockImplementation(
+      async (url) =>
+        ({
+          data:
+            url === "housing-units/"
+              ? {
+                  count: saved ? 1 : 0,
+                  next: null,
+                  previous: null,
+                  results: saved ? [saved] : [],
+                }
+              : {},
+        }) as never,
+    );
+    vi.mocked(api.post).mockImplementation(async (_url, payload) => {
+      saved = {
+        ...(payload as Record<string, unknown>),
+        id: "synthetic-created",
+        reference: "HU-SYNTHETIC",
+        is_active: true,
+      };
+      return { data: saved };
+    });
+    render(
+      <MemoryRouter>
+        <HousingUnitDirectory />
+      </MemoryRouter>,
+    );
+    await screen.findByText("No housing units recorded");
+    fireEvent.click(screen.getByRole("button", { name: /add housing unit/i }));
+    expect(
+      (screen.getByLabelText("Building use") as HTMLSelectElement).value,
+    ).toBe("Not recorded");
+    fireEvent.change(screen.getByLabelText("Housing unit label"), {
+      target: { value: "Synthetic classified unit" },
+    });
+    fireEvent.change(screen.getByLabelText("Building use"), {
+      target: { value: building_use },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save housing unit" }));
+    await screen.findByText("HU-SYNTHETIC");
+    const row = screen.getByText("HU-SYNTHETIC").closest("tr")!;
+    expect(within(row).getAllByRole("cell")[5].textContent).toBe(building_use);
+    expect(saved).toMatchObject({
+      building_use,
+      property_type: "PRIVATE_HOME",
+    });
+    expect(api.get).toHaveBeenCalledWith(
+      "housing-units/",
+      expect.objectContaining({ params: expect.objectContaining({ page: 1 }) }),
+    );
+  },
+);
+
+test("building-use filter queries the server, resets pagination and cancels stale reads", async () => {
+  vi.mocked(api.get).mockImplementation(
+    async (url, config) =>
+      ({
+        data:
+          url === "housing-units/"
+            ? {
+                count: 51,
+                next:
+                  (config?.params as { page?: number })?.page === 1
+                    ? "?page=2"
+                    : null,
+                previous: null,
+                results: [],
+              }
+            : {},
+      }) as never,
+  );
+  render(
+    <MemoryRouter>
+      <HousingUnitDirectory />
+    </MemoryRouter>,
+  );
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith("housing-units/", expect.any(Object)),
+  );
+  const initial = vi
+    .mocked(api.get)
+    .mock.calls.find(([url]) => url === "housing-units/")?.[1]?.signal;
+  await waitFor(() =>
+    expect(
+      (screen.getByRole("button", { name: "Next" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith(
+      "housing-units/",
+      expect.objectContaining({ params: { page: 2, search: "" } }),
+    ),
+  );
+  fireEvent.change(screen.getByLabelText("Filter building use"), {
+    target: { value: "Mixed-Use" },
+  });
+  await waitFor(() =>
+    expect(api.get).toHaveBeenCalledWith(
+      "housing-units/",
+      expect.objectContaining({
+        params: { page: 1, search: "", building_use: "Mixed-Use" },
+        signal: expect.any(AbortSignal),
+      }),
+    ),
+  );
+  expect(initial?.aborted).toBe(true);
+  fireEvent.change(screen.getByLabelText("Filter building use"), {
+    target: { value: "" },
+  });
+  await waitFor(() =>
+    expect(
+      vi
+        .mocked(api.get)
+        .mock.calls.filter(([url]) => url === "housing-units/")
+        .at(-1)?.[1]?.params,
+    ).toEqual({ page: 1, search: "" }),
+  );
+});
+
+test("details show confirmed building use after editing and a fresh server reload", async () => {
+  let current = {
+    id: "synthetic-detail",
+    reference: "HU-DETAIL",
+    label: "Synthetic detail",
+    house_number: "",
+    address_text: "",
+    property_type: "RENTAL_PROPERTY",
+    building_use: "Residential",
+    is_active: true,
+  };
+  vi.mocked(api.get).mockImplementation(
+    async (url) =>
+      ({
+        data:
+          url === "housing-units/synthetic-detail/"
+            ? current
+            : { results: [], next: null },
+      }) as never,
+  );
+  vi.mocked(api.patch).mockImplementation(async (_url, payload) => {
+    current = { ...current, ...(payload as Partial<typeof current>) };
+    return { data: current };
+  });
+  const detail = () => (
+    <MemoryRouter initialEntries={["/housing/synthetic-detail"]}>
+      <Routes>
+        <Route path="/housing/:id" element={<HousingUnitDetail />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  const first = render(detail());
+  expect(await screen.findByText("Residential")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Edit housing details" }));
+  fireEvent.change(screen.getByLabelText("Building use"), {
+    target: { value: "Mixed-Use" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save housing details" }));
+  await screen.findByText("Housing details saved.");
+  expect(screen.getByText("Building use").nextElementSibling?.textContent).toBe(
+    "Mixed-Use",
+  );
+  first.unmount();
+  render(detail());
+  expect(await screen.findByText("Mixed-Use")).toBeTruthy();
+  expect(screen.getByText("Rental property")).toBeTruthy();
 });
 
 test("directory reads database units and creates with CSRF before refreshing", async () => {
@@ -69,6 +245,7 @@ test("directory reads database units and creates with CSRF before refreshing", a
         address_text: "",
         purok_sitio: "",
         property_type: "RENTAL_PROPERTY",
+        building_use: "Not recorded",
       },
       { signal: expect.any(AbortSignal) },
     ),

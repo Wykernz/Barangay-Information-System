@@ -14,6 +14,7 @@ export type PropertyUnit = {
   address_text: string;
   purok_sitio?: string;
   property_type: string;
+  building_use?: string;
   is_active: boolean;
 };
 export type LocationRevision = {

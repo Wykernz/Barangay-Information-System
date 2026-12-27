@@ -216,7 +216,7 @@ class HousingUnitViewSet(RecordedByViewSet):
 
     serializer_class = HousingUnitSerializer
     queryset = HousingUnit.objects.all()
-    filterset_fields = ("is_active",)
+    filterset_fields = ("is_active", "building_use")
     search_fields = (
         "reference",
         "label",
