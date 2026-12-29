@@ -1,5 +1,25 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-29 Phase B staff appointments (APT-001..006)
+
+- `APT-001`: configurable `AppointmentService`, `ServiceOperatingHour`, and
+  `ServiceClosure` models/APIs/UI with DB check constraints and zero invented
+  service catalogs or default operating hours.
+- `APT-002..005`: transactional `schedule_appointment`, `transition_appointment`,
+  and `reschedule_appointment` services locking the service row
+  (`select_for_update`), preventing overlapping slot conflicts against
+  `capacity_per_slot` (HTTP 409), enforcing allowed transitions and required
+  rejection/cancellation reasons, generating opaque `APT-...` references, and
+  recording append-only `AppointmentStatusHistory` plus metadata-minimized
+  `AuditEvent` entries.
+- `APT-006`: staff-only REST APIs protected by `StrictModelPermissions` and
+  `HealthWorkerIsolationMiddleware` (no public booking, no hard delete).
+- Evidence: `backend/appointments/test_appointments.py` on isolated
+  PostgreSQL 16 (migration `0001_initial`), Ruff, `manage.py check`, OpenAPI
+  validation, frontend `tsc --noEmit`, `AppointmentsPage.test.tsx`, Prettier,
+  and production Vite build. Live deployment, role-matrix assignment, and
+  stakeholder operating-hour configuration remain pending.
+
 ## 2026-12-11 Windows editor diagnostics
 
 NFR-MNT: shared Pylance search paths resolve backend apps and existing optional

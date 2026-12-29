@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "audit",
     "profiling",
     "households",
+    "appointments",
 ]
 if GIS_ENABLED:
     # Preserve the local GIS label used by migrations and permissions.
@@ -111,6 +112,9 @@ SPECTACULAR_SETTINGS = {
         "drf_spectacular.hooks.postprocess_schema_enums",
         "common.rate_limit_schema.add_rate_limit_responses",
     ],
+    "ENUM_NAME_OVERRIDES": {
+        "AppointmentStatusEnum": "appointments.models.STATUS_CHOICES",
+    },
 }
 TIME_ZONE = "Asia/Manila"
 USE_TZ = True

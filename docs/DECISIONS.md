@@ -1,3 +1,25 @@
+## Phase B staff appointments authorization (2026-12-29)
+
+- User authorized starting Phase B (`APT-001..006`), reconciled onto `origin/Main`.
+- Staff-only module (`StrictModelPermissions` plus `HealthWorkerIsolationMiddleware`):
+  no public booking, anonymous access, payment processing, or resident portal.
+- No invented barangay service catalog, fees, or default operating hours:
+  authorized staff configure `AppointmentService`, `ServiceOperatingHour`, and
+  `ServiceClosure`. If a service has active operating-hour rows, scheduled and
+  rescheduled slots must fall within one active window for that local weekday;
+  if none are configured yet, scheduling is still allowed so no unapproved
+  schedule is assumed.
+- Transactional conflict prevention locks the `AppointmentService` row with
+  `select_for_update()` before checking overlapping `SCHEDULED`/`APPROVED`
+  appointments against `capacity_per_slot` (HTTP 409 on conflict/closure).
+- Status workflow: `SCHEDULED` -> `APPROVED`, `REJECTED`, `CANCELLED`,
+  `COMPLETED`, or `NO_SHOW`; `APPROVED` -> `COMPLETED`, `CANCELLED`, or
+  `NO_SHOW`. Terminal states cannot transition. `REJECTED` and `CANCELLED`
+  require a reason. Rescheduling is allowed only for `SCHEDULED`/`APPROVED`.
+- All references use `on_delete=PROTECT`; `AppointmentStatusHistory` is
+  append-only and records previous/new status, schedule timestamps, actor,
+  and reason. Audit events omit personal/visitor names and purpose text.
+
 ## Offline remediation integration preparation (2026-12-11)
 
 The owner authorizes checkpointing the remaining eleven-file remediation under

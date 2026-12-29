@@ -13,6 +13,12 @@ from accounts.health_views import health_workspace
 from accounts.models import AccountAuthorization
 from accounts.serializers import StaffSessionSerializer
 from accounts.views import csrf, sign_in, sign_out
+from appointments.views import (
+    AppointmentServiceViewSet,
+    AppointmentViewSet,
+    ServiceClosureViewSet,
+    ServiceOperatingHourViewSet,
+)
 from audit.views import AuditEventViewSet
 from common.overview import overview
 from common.readiness import readiness
@@ -61,6 +67,10 @@ router.register("families", FamilyViewSet, basename="family")
 router.register("housing-units", HousingUnitViewSet, basename="housing-unit")
 router.register("household-memberships", HouseholdMembershipViewSet, basename="membership")
 router.register("household-occupancies", HouseholdOccupancyViewSet, basename="occupancy")
+router.register("appointment-services", AppointmentServiceViewSet, basename="appointment-service")
+router.register("appointment-hours", ServiceOperatingHourViewSet, basename="appointment-hour")
+router.register("appointment-closures", ServiceClosureViewSet, basename="appointment-closure")
+router.register("appointments", AppointmentViewSet, basename="appointment")
 if settings.GIS_ENABLED:
     from gis.boundary_status import boundary_status
     from gis.views import HousingLocationViewSet

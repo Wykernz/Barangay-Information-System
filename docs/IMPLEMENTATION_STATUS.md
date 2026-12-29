@@ -1,5 +1,31 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Phase B staff appointments — 2026-12-29
+
+Implemented staff-only Appointments (`APT-001..006`), reconciled onto `origin/Main`:
+- Backend app `backend/appointments/` (`AppointmentService`,
+  `ServiceOperatingHour`, `ServiceClosure`, `Appointment`, append-only
+  `AppointmentStatusHistory`), canonical migration `0001_initial`, transactional
+  row-locked conflict/closure/operating-hour enforcement (`select_for_update`),
+  strict permissions + `HealthWorkerIsolationMiddleware`, no hard delete,
+  metadata-minimized audit events, and `/api/v1/appointment*` endpoints.
+- OpenAPI enum override `AppointmentStatusEnum` added in `config/settings.py`.
+- Frontend `frontend/src/features/appointments/` (`api.ts`,
+  `AppointmentsPage.tsx`, `AppointmentsPage.test.tsx`) wired at `/appointments`
+  in `Workspace.tsx`.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points** (Appointments is outside the 10-phase PWA/GIS
+  upgrade denominator).
+
+Validation:
+- Backend `appointments/test_appointments.py` on isolated PostgreSQL 16 (3/3),
+  Ruff lint/format, `manage.py check`, and `spectacular --validate` passed.
+- Frontend: `tsc --noEmit`, `AppointmentsPage.test.tsx` (2/2), Prettier, and
+  production `vite build` passed.
+- Pending: assigning `appointments.*` permissions to approved staff roles,
+  entering real barangay services/hours/closures (none invented), native PostGIS
+  environment on Debian WSL, and physical-device/HTTPS acceptance.
+
 ## B06-REG-01 membership integrity handoff — 2026-12-13
 
 Latest parallel-regression follow-up: fresh full isolated acceptance **787 passed

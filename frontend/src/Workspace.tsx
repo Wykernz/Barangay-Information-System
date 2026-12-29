@@ -5,6 +5,7 @@ import {
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import {
   Activity,
+  CalendarClock,
   ChartNoAxesCombined,
   ClipboardList,
   HeartHandshake,
@@ -38,6 +39,7 @@ import WorkspaceSettings from "./pages/WorkspaceSettings";
 import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
 import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
+import AppointmentsPage from "./features/appointments/AppointmentsPage";
 import "./styles/workspace.css";
 import {
   ProfilingProvider,
@@ -108,7 +110,6 @@ export default function Workspace({
     ["/households", "Households", UsersRound],
     ["/families", "Families", UsersRound],
     ["/housing", "Housing units", House],
-
     ["/forms", "Barangay forms", ClipboardList, "Forms"],
 
     ["/gis/properties", "Property map", MapPinned, "GIS & Mapping"],
@@ -120,6 +121,7 @@ export default function Workspace({
 
     ["/health", "Health", HeartPulse, "Programs & Services"],
     ["/social-assistance", "Social assistance", HeartHandshake],
+    ["/appointments", "Appointments", CalendarClock],
 
     ["/reports", "Reports", ChartNoAxesCombined, "Reports & Analytics"],
 
@@ -176,6 +178,7 @@ export default function Workspace({
                 {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/field" element={<FieldWorkspace />} />
+                <Route path="/appointments" element={<AppointmentsPage />} />
                 <Route
                   path="/field/sync"
                   element={
