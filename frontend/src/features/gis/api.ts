@@ -16,8 +16,45 @@ export type MapHousehold = {
   housing_label: string | null;
   house_number?: string;
   occupancy_conflict: boolean;
+  location_conflict?: boolean;
   location: HouseholdLocation | null;
 };
+export function householdLocationStatus(row: MapHousehold) {
+  if (row.location_conflict) return "conflict";
+  if (row.occupancy_conflict) return "assignment-conflict";
+  if (row.location?.verification_status === "rejected") return "rejected";
+  if (!row.location) return "unmapped";
+  if (
+    !["verified", "unverified"].includes(
+      row.location.verification_status,
+    ) ||
+    !Number.isFinite(row.location.latitude) ||
+    !Number.isFinite(row.location.longitude) ||
+    Math.abs(row.location.latitude) > 90 ||
+    Math.abs(row.location.longitude) > 180
+  ) {
+    return "invalid";
+  }
+  return "mapped";
+}
+
+export function householdLocationLabel(row: MapHousehold): string {
+  switch (householdLocationStatus(row)) {
+    case "conflict":
+      return "Location conflict — review required";
+    case "assignment-conflict":
+      return "Housing assignment conflict — review required";
+    case "rejected":
+      return "Location rejected";
+    case "invalid":
+      return "Invalid location — review required";
+    case "mapped":
+      return "Location recorded";
+    default:
+      return "Location not recorded";
+  }
+}
+
 export type Provider = {
   engine?: "esri";
   available?: boolean;
@@ -59,15 +96,21 @@ export const gisApi = {
       )
     ).data;
   },
-  config: async () => (await api.get<MapConfiguration>("gis/config/")).data,
-  households: async () => {
+  config: async (signal?: AbortSignal) =>
+    (await api.get<MapConfiguration>("gis/config/", { signal })).data,
+  households: async (signal?: AbortSignal) => {
     const result: MapHousehold[] = [];
     let page = 1;
     while (true) {
+      signal?.throwIfAborted();
       const response = await api.get<{
         results: MapHousehold[];
         next: string | null;
-      }>("gis/households/", { params: { page } });
+      }>("gis/households/", {
+        params: { page, page_size: 200 },
+        signal,
+      });
+      signal?.throwIfAborted();
       result.push(...response.data.results);
       if (!response.data.next) return result;
       page++;
@@ -91,6 +134,9 @@ export const gisApi = {
     source: string,
     accuracy: string,
   ) => {
+    if (household.location_conflict || household.occupancy_conflict) {
+      throw new Error("Resolve the current record conflict before saving.");
+    }
     await api.get("auth/csrf/");
     return (
       await api.post<MapHousehold>(

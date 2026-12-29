@@ -58,8 +58,14 @@ test("directory reads all pages so deep links do not lose later households", asy
     { id: "first" },
     { id: "second" },
   ]);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(get).toHaveBeenNthCalledWith(1, "gis/households/", {
+    params: { page: 1, page_size: 200 },
+    signal: undefined,
+  });
   expect(get).toHaveBeenLastCalledWith("gis/households/", {
-    params: { page: 2 },
+    params: { page: 2, page_size: 200 },
+    signal: undefined,
   });
 });
 test("household registry requests one server page with its pagination metadata", async () => {

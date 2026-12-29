@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -30,7 +31,7 @@ test("sample housing supports optional text house numbers without inventing one"
 
 test.each(["Residential", "Commercial", "Mixed-Use", "Institutional", "Other"])(
   "building use %s saves, displays and reopens without changing occupancy",
-  (buildingUse) => {
+  async (buildingUse) => {
     page("/housing/DEMO-U001", "housing");
     expect(
       screen.getByText("Building use", { selector: "dt" }).nextElementSibling
@@ -43,7 +44,10 @@ test.each(["Residential", "Commercial", "Mixed-Use", "Institutional", "Other"])(
     fireEvent.change(screen.getByLabelText("Building use"), {
       target: { value: buildingUse },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
       screen.getByText("Building use", { selector: "dt" }).nextElementSibling
         ?.textContent,
@@ -324,7 +328,7 @@ test("eligible resident archive supports search and directory restoration", asyn
 
   expect(await screen.findByText(/No matching records/)).toBeTruthy();
 
-  fireEvent.click(screen.getByLabelText("Show archived records"));
+  fireEvent.click(screen.getByLabelText("Include archived records"));
 
   fireEvent.click(
     screen.getByRole("button", {
@@ -443,7 +447,7 @@ test("eligible resident detail archive and restore preserve relationship state",
 
   fireEvent.click(screen.getByRole("button", { name: "Confirm archive" }));
 
-  fireEvent.click(await screen.findByLabelText("Show archived records"));
+  fireEvent.click(await screen.findByLabelText("Include archived records"));
 
   const archivedRow = screen
     .getByRole("button", {
@@ -530,7 +534,7 @@ test("household keeps member controls, occupancy and survey sections", () => {
   ).toBeNull();
 });
 
-test("household capture details save and reopen in the same session", () => {
+test("household capture details save and reopen in the same session", async () => {
   page("/households/DEMO-H001", "households");
   fireEvent.click(screen.getByRole("button", { name: "Edit details" }));
   for (const [label, value] of [
@@ -540,7 +544,10 @@ test("household capture details save and reopen in the same session", () => {
   ]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("Yes")).toBeTruthy();
   fireEvent.click(screen.getByText("Water, sanitation & survey details"));
   expect(screen.getAllByText("Water source", { selector: "dt" })).toHaveLength(

@@ -206,10 +206,36 @@ export default function HouseholdAssignments({
     () => new Map(units.map((unit) => [unit.id, unit])),
     [units],
   );
+  const now = new Date();
+  const currentDate = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+
   const currentMemberships = memberships.filter(
+    (membership) =>
+      membership.valid_from <= currentDate &&
+      (!membership.valid_to || membership.valid_to >= currentDate),
+  );
+
+  const scheduledMemberships = memberships.filter(
+    (membership) => membership.valid_from > currentDate,
+  );
+
+  const openMemberships = memberships.filter(
     (membership) => !membership.valid_to,
   );
-  const currentOccupancy = occupancies.find((occupancy) => !occupancy.valid_to);
+
+  const currentOccupancy = occupancies.find(
+    (occupancy) =>
+      occupancy.valid_from <= currentDate &&
+      (!occupancy.valid_to || occupancy.valid_to >= currentDate),
+  );
+
+  const scheduledOccupancies = occupancies.filter(
+    (occupancy) => occupancy.valid_from > currentDate,
+  );
 
   async function mutate(
     action: string,
@@ -227,11 +253,20 @@ export default function HouseholdAssignments({
       await request(controller.signal);
       controller.signal.throwIfAborted();
       setNotice(`${action} saved. Previous dated records remain in history.`);
+      setResidentId("");
+      setRelationship("");
+      setManagedMembership("");
+      setDestinationHousehold("");
+      setHousingUnit("");
       onChanged?.();
       setRefresh((value) => value + 1);
     } catch (failure) {
-      if (!controller.signal.aborted)
-        setError(failureMessage(failure, action.toLowerCase()));
+      if (!controller.signal.aborted) {
+        setError(
+          `${failureMessage(failure, action.toLowerCase())} Review the refreshed assignments before repeating this operation.`,
+        );
+        setRefresh((value) => value + 1);
+      }
     } finally {
       if (!controller.signal.aborted) setSaving(false);
       if (mutation.current === controller) mutation.current = null;
@@ -240,6 +275,23 @@ export default function HouseholdAssignments({
 
   function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (
+      !residentId ||
+      !effectiveDate ||
+      !residents.some((resident) => resident.id === residentId)
+    ) {
+      setError("Choose a resident and a valid effective date.");
+      return;
+    }
+
+    if (openMemberships.some((member) => member.resident === residentId)) {
+      setError(
+        "This resident already has an open membership in this household.",
+      );
+      return;
+    }
+
     void mutate("Member assignment", (signal) =>
       api.post(
         `households/${encodeURIComponent(householdId)}/members/`,
@@ -257,7 +309,28 @@ export default function HouseholdAssignments({
 
   function transferMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const membership = memberships.find((row) => row.id === managedMembership);
+    const membership = openMemberships.find(
+      (row) => row.id === managedMembership,
+    );
+
+    if (
+      !membership ||
+      !destinationHousehold ||
+      !households.some(
+        (household) =>
+          household.id === destinationHousehold &&
+          household.id !== householdId &&
+          household.is_active,
+      ) ||
+      !transitionDate ||
+      transitionDate <= membership.valid_from
+    ) {
+      setError(
+        "Choose an open membership, an active destination household and a transfer date after the membership start date.",
+      );
+      return;
+    }
+
     void mutate("Member transfer", (signal) =>
       api.post(
         `household-memberships/${encodeURIComponent(managedMembership)}/transfer/`,
@@ -274,6 +347,21 @@ export default function HouseholdAssignments({
   }
 
   function endMember() {
+    const membership = openMemberships.find(
+      (row) => row.id === managedMembership,
+    );
+
+    if (
+      !membership ||
+      !transitionDate ||
+      transitionDate < membership.valid_from
+    ) {
+      setError(
+        "Choose an open membership and an end date on or after its start date.",
+      );
+      return;
+    }
+
     void mutate("Membership closure", (signal) =>
       api.post(
         `household-memberships/${encodeURIComponent(managedMembership)}/end/`,
@@ -287,6 +375,16 @@ export default function HouseholdAssignments({
 
   function moveHousehold(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (
+      !housingUnit ||
+      !moveDate ||
+      !units.some((unit) => unit.id === housingUnit && unit.is_active)
+    ) {
+      setError("Choose an active housing unit and an effective date.");
+      return;
+    }
+
     void mutate("Housing assignment", (signal) =>
       api.post(
         `households/${encodeURIComponent(householdId)}/move/`,
@@ -353,6 +451,23 @@ export default function HouseholdAssignments({
           <p>No current members are assigned.</p>
         )}
 
+        {scheduledMemberships.length > 0 && (
+          <details>
+            <summary>Scheduled memberships ({scheduledMemberships.length})</summary>
+            <div className="assignment-history">
+              {scheduledMemberships.map((membership) => (
+                <p key={membership.id}>
+                  {residentById.has(membership.resident)
+                    ? residentName(residentById.get(membership.resident)!)
+                    : membership.resident}
+                  {" — starts "}
+                  {membership.valid_from}
+                </p>
+              ))}
+            </div>
+          </details>
+        )}
+
         <form className="assignment-form" onSubmit={addMember}>
           <h3>
             <UserRoundPlus size={17} /> Assign an existing resident
@@ -360,6 +475,7 @@ export default function HouseholdAssignments({
           <label>
             Resident
             <select
+              disabled={saving}
               required
               value={residentId}
               onChange={(event) => setResidentId(event.target.value)}
@@ -375,6 +491,7 @@ export default function HouseholdAssignments({
           <label>
             Relationship
             <input
+              disabled={saving}
               maxLength={100}
               value={relationship}
               onChange={(event) => setRelationship(event.target.value)}
@@ -384,6 +501,7 @@ export default function HouseholdAssignments({
           <label>
             Effective date
             <input
+              disabled={saving}
               required
               type="date"
               value={effectiveDate}
@@ -395,18 +513,19 @@ export default function HouseholdAssignments({
           </button>
         </form>
 
-        {currentMemberships.length > 0 && (
+        {openMemberships.length > 0 && (
           <form className="assignment-form" onSubmit={transferMember}>
             <h3>Transfer or end a membership</h3>
             <label>
-              Current member
+              Open membership
               <select
+                disabled={saving}
                 required
                 value={managedMembership}
                 onChange={(event) => setManagedMembership(event.target.value)}
               >
                 <option value="">Select member</option>
-                {currentMemberships.map((membership) => (
+                {openMemberships.map((membership) => (
                   <option key={membership.id} value={membership.id}>
                     {residentById.has(membership.resident)
                       ? residentName(residentById.get(membership.resident)!)
@@ -418,6 +537,7 @@ export default function HouseholdAssignments({
             <label>
               Transfer destination
               <select
+                disabled={saving}
                 required
                 value={destinationHousehold}
                 onChange={(event) =>
@@ -440,6 +560,7 @@ export default function HouseholdAssignments({
             <label>
               Effective date
               <input
+                disabled={saving}
                 required
                 type="date"
                 value={transitionDate}
@@ -464,14 +585,15 @@ export default function HouseholdAssignments({
             </div>
             <small>
               A transfer starts the destination membership on this date. Ending
-              closes the current record on this date.
+              closes the selected record on this date. Transfers create
+              a non-head membership in the destination household.
             </small>
           </form>
         )}
 
         {memberships.some((membership) => membership.valid_to) && (
           <details>
-            <summary>Membership history</summary>
+            <summary>Membership records with an end date</summary>
             <div className="assignment-history">
               {memberships
                 .filter((membership) => membership.valid_to)
@@ -500,10 +622,27 @@ export default function HouseholdAssignments({
             ? `Currently assigned to ${unitById.get(currentOccupancy.housing_unit)?.label ?? currentOccupancy.housing_unit} since ${currentOccupancy.valid_from}.`
             : "No current housing unit is assigned."}
         </p>
+        {scheduledOccupancies.length > 0 && (
+          <details>
+            <summary>Scheduled housing assignments</summary>
+            <div className="assignment-history">
+              {scheduledOccupancies.map((occupancy) => (
+                <p key={occupancy.id}>
+                  {unitById.get(occupancy.housing_unit)?.label ??
+                    occupancy.housing_unit}
+                  {" — starts "}
+                  {occupancy.valid_from}
+                </p>
+              ))}
+            </div>
+          </details>
+        )}
+
         <form className="assignment-form" onSubmit={moveHousehold}>
           <label>
             Housing unit
             <select
+              disabled={saving}
               required
               value={housingUnit}
               onChange={(event) => setHousingUnit(event.target.value)}
@@ -521,6 +660,7 @@ export default function HouseholdAssignments({
           <label>
             Move effective date
             <input
+              disabled={saving}
               required
               type="date"
               value={moveDate}
@@ -533,7 +673,7 @@ export default function HouseholdAssignments({
         </form>
         {occupancies.some((occupancy) => occupancy.valid_to) && (
           <details>
-            <summary>Housing history</summary>
+            <summary>Housing records with an end date</summary>
             <div className="assignment-history">
               {occupancies
                 .filter((occupancy) => occupancy.valid_to)

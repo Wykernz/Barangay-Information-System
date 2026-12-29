@@ -290,3 +290,32 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Housing responsive containment */
+.housing-registry .housing-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.housing-registry {
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.housing-registry .housing-directory-panel,
+.housing-registry .housing-page-heading,
+.housing-registry .housing-stat-grid,
+.housing-registry .housing-filter-bar {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.housing-registry .housing-stat-grid > *,
+.housing-registry .housing-filter-bar > * {
+  min-width: 0;
+}
+
+.housing-registry .housing-filter-bar {
+  flex-wrap: wrap;
+}

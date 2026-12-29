@@ -39,9 +39,26 @@ const syntheticResident = () => ({
 });
 const server = createServer(async (req, res) => {
   try {
-    const path = new URL(req.url, "http://localhost").pathname;
+    const url = new URL(req.url, "http://localhost");
+    const path = url.pathname;
     res.setHeader("Cache-Control", "no-store");
     if (path.startsWith("/api/")) {
+      if (
+        path === "/api/v1/residents/duplicate-check/" &&
+        req.method === "POST"
+      ) {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        assert.ok(typeof payload.given_name === "string");
+        assert.ok(typeof payload.family_name === "string");
+        assert.match(payload.birth_date, /^\d{4}-\d{2}-\d{2}$/);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({
+          candidates: [],
+          truncated: false,
+        }));
+      }
       if (req.method !== "GET") {
         assert.ok(
           path === "/api/v1/residents/" || path === `/api/v1/residents/${id}/`,
@@ -69,22 +86,51 @@ const server = createServer(async (req, res) => {
         res.writeHead(201, { "Content-Type": "application/json" });
         return res.end(JSON.stringify(createdResident));
       }
-      let data = { results: [], count: 0, next: null };
+      let data = {
+        results: [],
+        count: 0,
+        next: null,
+        previous: null,
+      };
       if (path === "/api/v1/session/")
         data = {
           username: "synthetic-reviewer",
           display_name: "Synthetic staff",
           health_only: false,
+          managed: false,
+          password_change_required: false,
+          role: null,
+          authorization_revision: null,
         };
-      if (path === "/api/v1/residents/")
+      if (path === "/api/v1/residents/") {
+        const records = [
+          syntheticResident(),
+          ...(createdResident ? [createdResident] : []),
+        ];
+        const archiveFilter = url.searchParams.get("is_archived");
+        const results = records.filter(record =>
+          archiveFilter === null ||
+          String(record.is_archived) === archiveFilter
+        );
         data = {
-          results: [
-            syntheticResident(),
-            ...(createdResident ? [createdResident] : []),
-          ],
-          count: createdResident ? 2 : 1,
+          results,
+          count: results.length,
           next: null,
+          previous: null,
         };
+      }
+      if (path === "/api/v1/residents/filter-options/")
+        data = {
+          puroks: ["Synthetic Purok"],
+          record_statuses: ["Active"],
+        };
+      if (path === `/api/v1/residents/${id}/`)
+        data = syntheticResident();
+      if (
+        createdResident &&
+        path === `/api/v1/residents/${createdResident.id}/`
+      )
+        data = createdResident;
       if (path === "/api/v1/households/")
         data.results = [
           {
@@ -616,9 +662,93 @@ try {
     "Failed save preserves draft",
   );
   assert.equal(residentWriteAttempts, 1, "No automatic retry");
+
+  await eventually(
+    () => evaluate(
+      "document.body.textContent.includes('Registration requires review')"
+    ),
+    "Unconfirmed registration recovery warning",
+  );
+
+  assert.ok(
+    await evaluate(
+      "Array.from(document.querySelectorAll('.resident-form-page a')).some(el => el.textContent.includes('Review resident directory') && el.getAttribute('href') === '/residents')"
+    ),
+    "Recovery provides a resident directory review link",
+  );
+
+  await evaluate(
+    "document.querySelector('.resident-form-page form').requestSubmit()"
+  );
+
+  await new Promise(done => setTimeout(done, 500));
+
+  assert.equal(
+    residentWriteAttempts,
+    1,
+    "Unconfirmed registration blocks another mutation",
+  );
+
+  assert.ok(
+    await evaluate(
+      "!!document.querySelector('.resident-form-page[open]') && document.querySelector('.person-field--firstName input').value === 'Synthetic'"
+    ),
+    "Recovery lock preserves the registration draft",
+  );
+
+  console.log(
+    "PASS: uncertain save warning, review link, draft preservation and duplicate submission protection",
+  );
+
+  // Reconcile against the isolated synthetic directory.
+  // The fixture's first write returned 503 without creating a record.
+  assert.equal(createdResident, undefined);
+
+  await command("Page.navigate", { url: `${origin}/residents` });
+
+  await eventually(
+    () => evaluate(
+      "!document.querySelector('.resident-form-page[open]') && Array.from(document.querySelectorAll('button')).some(el => el.textContent.trim() === 'Add resident')"
+    ),
+    "Return to resident directory for reconciliation",
+  );
+
+  const reconciliation = await evaluate(
+    "(async () => { const response = await fetch('/api/v1/residents/?is_archived=false', {cache:'no-store'}); return {status:response.status, data:await response.json()}; })()"
+  );
+
+  assert.equal(reconciliation.status, 200);
+  assert.ok(Array.isArray(reconciliation.data.results));
+
+  assert.ok(
+    !reconciliation.data.results.some(
+      record => record.given_name === "Synthetic" &&
+        record.family_name === "Browser Save"
+    ),
+    "Synthetic directory confirms no matching registration",
+  );
+
+  assert.equal(residentWriteAttempts, 1);
+
+  await evaluate(
+    "Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Add resident').click()"
+  );
+
+  await eventually(
+    () => evaluate("!!document.querySelector('.resident-form-page[open]')"),
+    "New registration after directory reconciliation",
+  );
+
+  await fill(".person-field--firstName input", "Synthetic");
+  await fill(".person-field--surname input", "Browser Save");
+  await fill('[aria-label="Birth month"]', "01", true);
+  await fill('[aria-label="Birth day"]', "01", true);
+  await fill('[aria-label="Birth year"]', "2000");
+
   await evaluate(
     "document.querySelector('.profile-form-actions button:not(.secondary)').click()",
   );
+
   await eventually(
     () =>
       evaluate(
@@ -628,7 +758,7 @@ try {
   );
   assert.equal(residentWriteAttempts, 2);
   console.log(
-    "PASS: native required validation, failed save/draft preservation, explicit retry and server-confirmed save; isolated synthetic server only",
+    "PASS: native required validation, failed save/draft preservation, duplicate submission protection, directory reconciliation and server-confirmed registration; isolated synthetic server only",
   );
 } finally {
   socket?.close();

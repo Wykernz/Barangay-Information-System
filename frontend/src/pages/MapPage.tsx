@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   boundaryLabel,
@@ -16,6 +16,8 @@ import {
 import {
   gisApi,
   householdUrl,
+  householdLocationLabel,
+  householdLocationStatus,
   type MapConfiguration,
   type MapHousehold,
   type Position,
@@ -27,7 +29,33 @@ export default function MapPage() {
   const [configuration, setConfiguration] = useState<MapConfiguration | null>(
     null,
   );
-  const [households, setHouseholds] = useState<MapHousehold[]>([]);
+  const [householdRecords, setHouseholds] = useState<MapHousehold[]>([]);
+  const households = useMemo(() => {
+    const conflicting = new Set<string>();
+    const revisionByUnit = new Map<string, string | null>();
+
+    for (const row of householdRecords) {
+      if (!row.housing_unit) continue;
+      const unit = row.housing_unit;
+      const revision = row.location?.id ?? null;
+
+      if (
+        row.location_conflict ||
+        (revisionByUnit.has(unit) &&
+          revisionByUnit.get(unit) !== revision)
+      ) {
+        conflicting.add(unit);
+      }
+
+      revisionByUnit.set(unit, revision);
+    }
+
+    return householdRecords.map((row) =>
+      row.housing_unit && conflicting.has(row.housing_unit)
+        ? { ...row, location_conflict: true, location: null }
+        : row,
+    );
+  }, [householdRecords]);
   const [loadingHouseholds, setLoadingHouseholds] = useState(true);
   const [householdLoadError, setHouseholdLoadError] = useState(false);
   const [boundary, setBoundary] = useState<Boundary | null>(null);
@@ -60,8 +88,13 @@ export default function MapPage() {
       configuration.center[0] < boundary.bbox[1] ||
       configuration.center[0] > boundary.bbox[3]);
   const [search, setSearch] = useState("");
-  const [unmapped, setUnmapped] = useState(false);
+  const [locationFilter, setLocationFilter] = useState("all");
   const [occupancyFilter, setOccupancyFilter] = useState("all");
+  const conflictingUnits = new Set(
+    households
+      .filter((row) => row.location_conflict && row.housing_unit)
+      .map((row) => row.housing_unit as string),
+  );
   const linkedUnits = new Map<string, boolean>();
   for (const row of households) {
     if (!row.housing_unit) continue;
@@ -69,18 +102,33 @@ export default function MapPage() {
       row.housing_unit,
       (linkedUnits.get(row.housing_unit) ?? false) ||
         Boolean(
-          row.location && row.location.verification_status !== "rejected",
+          !conflictingUnits.has(row.housing_unit) &&
+            householdLocationStatus(row) === "mapped",
         ),
     );
   }
-  const mappedUnits = [...linkedUnits.values()].filter(Boolean).length;
+  const invalidUnits = new Set(
+    households
+      .filter(
+        (row) =>
+          row.housing_unit &&
+          householdLocationStatus(row) === "invalid" &&
+          !conflictingUnits.has(row.housing_unit),
+      )
+      .map((row) => row.housing_unit as string),
+  );
+  const mappedUnits = [...linkedUnits.entries()].filter(
+    ([unit, mapped]) => mapped && !invalidUnits.has(unit),
+  ).length;
+  const reviewUnits = new Set([...conflictingUnits, ...invalidUnits]);
   const searchKey = search.trim().toLowerCase();
   const visibleHouseholds = households.filter((row) => {
-    const mapped = Boolean(
-      row.location && row.location.verification_status !== "rejected",
-    );
+    const locationStatus = householdLocationStatus(row);
     return (
-      (!unmapped || !mapped) &&
+      (locationFilter === "all" ||
+        locationStatus === locationFilter ||
+        (locationFilter === "needs-location" &&
+          ["unmapped", "rejected"].includes(locationStatus))) &&
       (occupancyFilter === "all" ||
         row.is_active === (occupancyFilter === "active")) &&
       [
@@ -89,6 +137,7 @@ export default function MapPage() {
         row.housing_unit,
         row.housing_label,
         row.house_number,
+        householdLocationLabel(row),
         row.location?.source,
         row.location?.latitude,
         row.location?.longitude,
@@ -102,6 +151,8 @@ export default function MapPage() {
   useEffect(() => {
     let active = true;
     let configured = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     setConfigurationError("");
     setBoundaryError("");
     setBoundary(null);
@@ -110,11 +161,12 @@ export default function MapPage() {
     setHouseholdLoadError(false);
     setHouseholds([]);
     gisApi
-      .config()
+      .config(signal)
       .then((config) => {
+        signal.throwIfAborted();
         configured = true;
         if (active) setConfiguration(config);
-        return fetch(config.boundary_url);
+        return fetch(config.boundary_url, { signal });
       })
       .then(async (response) => {
         if (!response.ok) throw Error("Boundary unavailable");
@@ -142,7 +194,7 @@ export default function MapPage() {
         }
       });
     gisApi
-      .households()
+      .households(signal)
       .then((rows) => {
         if (active) {
           setHouseholds(rows);
@@ -160,6 +212,7 @@ export default function MapPage() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [loadAttempt]);
   useEffect(() => {
@@ -171,16 +224,41 @@ export default function MapPage() {
     if (!saving) setParams({ household: id });
   }
   async function save() {
-    if (!selected || !draft || saving) return;
+    if (
+      !selected ||
+      !draft ||
+      saving ||
+      loadingHouseholds ||
+      householdLoadError ||
+      !configuration?.can_edit ||
+      !selected.is_active ||
+      !selected.housing_unit ||
+      selected.occupancy_conflict ||
+      selected.location_conflict ||
+      conflictingUnits.has(selected.housing_unit)
+    ) return;
     setSaving(true);
     setError("");
     setMessage("");
     try {
       const saved = await gisApi.save(selected, draft, source, accuracy);
+      if (
+        saved.id !== selected.id ||
+        saved.housing_unit !== selected.housing_unit ||
+        saved.occupancy_conflict ||
+        saved.location_conflict ||
+        !saved.location
+      ) {
+        throw new Error("Location response requires reconciliation.");
+      }
       setHouseholds((rows) =>
         rows.map((row) =>
           row.housing_unit === saved.housing_unit
-            ? { ...row, location: saved.location }
+            ? {
+                ...row,
+                location: saved.location,
+                location_conflict: saved.location_conflict,
+              }
             : row,
         ),
       );
@@ -193,11 +271,15 @@ export default function MapPage() {
       const status = axios.isAxiosError(failure)
         ? failure.response?.status
         : undefined;
+      setEditing(false);
+      setDraft(null);
       setError(
         status === 409
-          ? "Location changed. Reload before trying again."
-          : "Location was not saved. Check access, housing assignment, source and coordinates.",
+          ? "Location or housing assignment changed. Refresh records before editing again."
+          : "Location save could not be confirmed. Refresh records before attempting another correction.",
       );
+      setHouseholdLoadError(true);
+      setHouseholds([]);
     } finally {
       setSaving(false);
     }
@@ -226,6 +308,15 @@ export default function MapPage() {
         <p role="alert" className="error">
           {error}
         </p>
+      )}
+      {householdLoadError && (
+        <button
+          className="secondary"
+          disabled={saving || loadingHouseholds}
+          onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+        >
+          Refresh household records
+        </button>
       )}
       {message && <p role="status">{message}</p>}
       {configurationError && (
@@ -270,17 +361,35 @@ export default function MapPage() {
               <strong>
                 {loadingHouseholds || householdLoadError
                   ? "—"
-                  : linkedUnits.size - mappedUnits}
+                  : linkedUnits.size - mappedUnits - reviewUnits.size}
               </strong>
-              <span>Unmapped linked units</span>
+              <span>Unmapped or rejected linked units</span>
             </div>
             <div>
               <strong>
                 {loadingHouseholds || householdLoadError
                   ? "—"
-                  : households.filter((row) => !row.housing_unit).length}
+                  : reviewUnits.size}
+              </strong>
+              <span>Units requiring location review</span>
+            </div>
+            <div>
+              <strong>
+                {loadingHouseholds || householdLoadError
+                  ? "—"
+                  : households.filter(
+                      (row) => !row.housing_unit && !row.occupancy_conflict,
+                    ).length}
               </strong>
               <span>Households without a unit</span>
+            </div>
+            <div>
+              <strong>
+                {loadingHouseholds || householdLoadError
+                  ? "—"
+                  : households.filter((row) => row.occupancy_conflict).length}
+              </strong>
+              <span>Households requiring assignment review</span>
             </div>
           </div>
           <details className="assignment-guide">
@@ -351,10 +460,24 @@ export default function MapPage() {
             <GeographicMap
               configuration={configuration}
               provider={provider}
-              households={households}
-              selected={selected}
+              households={households.filter(
+                (row) => householdLocationStatus(row) === "mapped",
+              )}
+              selected={
+                selected && householdLocationStatus(selected) !== "mapped"
+                  ? { ...selected, location: null }
+                  : selected
+              }
               draft={draft}
-              editing={editing && !saving}
+              editing={
+                editing &&
+                !saving &&
+                !loadingHouseholds &&
+                !householdLoadError &&
+                !selected?.location_conflict &&
+                !selected?.occupancy_conflict &&
+                !conflictingUnits.has(selected?.housing_unit ?? "")
+              }
               boundary={boundary}
               boundaryFocus={boundaryFocus}
               hazard={
@@ -405,11 +528,11 @@ export default function MapPage() {
                     Housing unit: {selected.housing_label ?? "Not assigned"}
                   </p>
                   <p>
-                    {selected.location
+                    {selected.location && !selected.location_conflict
                       ? `${selected.location.latitude}, ${selected.location.longitude} · ${selected.location.verification_status}`
-                      : "Location not recorded"}
+                      : householdLocationLabel(selected)}
                   </p>
-                  {selected.location && (
+                  {selected.location && !selected.location_conflict && (
                     <p>
                       Source: {selected.location.source} · Accuracy:{" "}
                       {selected.location.accuracy_m
@@ -420,7 +543,9 @@ export default function MapPage() {
                   <Link to={householdUrl(selected.id)}>
                     View household details
                   </Link>
-                  <Directions location={selected.location} />
+                  <Directions
+                    location={selected.location_conflict ? null : selected.location}
+                  />
                   {households
                     .filter(
                       (row) =>
@@ -446,8 +571,19 @@ export default function MapPage() {
                       this household.
                     </p>
                   )}
+                  {selected.location_conflict && (
+                    <p role="alert">
+                      Multiple current location revisions require review.
+                      Location capture and correction are unavailable until
+                      the conflict is resolved.
+                    </p>
+                  )}
                   {configuration.can_edit &&
+                    !householdLoadError &&
+                    !loadingHouseholds &&
+                    !selected.location_conflict &&
                     selected.housing_unit &&
+                    !conflictingUnits.has(selected.housing_unit) &&
                     selected.is_active &&
                     !selected.occupancy_conflict &&
                     !editing && (
@@ -478,7 +614,12 @@ export default function MapPage() {
                         </p>
                       </div>
                     )}
-                  {editing && (
+                  {editing &&
+                    !loadingHouseholds &&
+                    !householdLoadError &&
+                    !selected.location_conflict &&
+                    !selected.occupancy_conflict &&
+                    !conflictingUnits.has(selected.housing_unit ?? "") && (
                     <form
                       onSubmit={(event) => {
                         event.preventDefault();
@@ -561,12 +702,18 @@ export default function MapPage() {
                 stored with the database housing records.
               </p>
               <label>
-                <input
-                  type="checkbox"
-                  checked={unmapped}
-                  onChange={(event) => setUnmapped(event.target.checked)}
-                />{" "}
-                Unmapped or rejected locations
+                Location status
+                <select
+                  value={locationFilter}
+                  onChange={(event) => setLocationFilter(event.target.value)}
+                >
+                  <option value="all">All locations</option>
+                  <option value="mapped">Recorded locations</option>
+                  <option value="needs-location">Unmapped or rejected</option>
+                  <option value="invalid">Invalid locations</option>
+                  <option value="conflict">Location conflicts</option>
+                  <option value="assignment-conflict">Assignment conflicts</option>
+                </select>
               </label>
               {visibleHouseholds.map((row) => (
                 <div className="gis-household" key={row.id}>
@@ -578,11 +725,7 @@ export default function MapPage() {
                     {row.label}
                   </button>
                   <small>
-                    {row.location?.verification_status === "rejected"
-                      ? "Location rejected"
-                      : row.location
-                        ? "Location recorded"
-                        : "Location not recorded"}
+                    {householdLocationLabel(row)}
                   </small>
                 </div>
               ))}

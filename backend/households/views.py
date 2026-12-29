@@ -36,6 +36,7 @@ from .services import (
     end_membership,
     membership_for_update,
     move_household,
+    occupancy_for_update,
     reassign_family,
     transfer_resident,
 )
@@ -358,6 +359,29 @@ class HouseholdMembershipViewSet(HistoricalPeriodViewSet):
 
 
 class HouseholdOccupancyViewSet(HistoricalPeriodViewSet):
+    def get_queryset(self):
+        if self.action in ("update", "partial_update"):
+            # Acquire the household lock before any occupancy row lock.
+            return self.queryset.all()
+        return super().get_queryset()
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        occupancy = self.get_object()
+
+        try:
+            with occupancy_for_update(occupancy=occupancy) as locked:
+                serializer = self.get_serializer(
+                    locked,
+                    data=request.data,
+                    partial=partial,
+                )
+                serializer.is_valid(raise_exception=True)
+                self.perform_update(serializer)
+                return Response(serializer.data)
+        except HouseholdWorkflowError as error:
+            return workflow_error(error)
+
     serializer_class = HouseholdOccupancySerializer
     queryset = HouseholdOccupancy.objects.select_related("household", "housing_unit")
     filterset_fields = ("household", "housing_unit", "valid_to")

@@ -14,6 +14,8 @@ import {
   gisApi,
   householdMapUrl,
   householdUrl,
+  householdLocationLabel,
+  householdLocationStatus,
   type MapHousehold,
 } from "./api";
 import HouseNumberEditor from "./HouseNumberEditor";
@@ -109,18 +111,20 @@ export function DatabaseHouseholdDirectory() {
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return rows.filter((row) => {
-      const hasLocation = Boolean(
-        row.location && row.location.verification_status !== "rejected",
-      );
+      const locationStatus = householdLocationStatus(row);
       return (
         (status === "all" || row.is_active === (status === "active")) &&
-        (location === "all" || hasLocation === (location === "mapped")) &&
+        (location === "all" ||
+          locationStatus === location ||
+          (location === "unmapped" &&
+            ["unmapped", "rejected"].includes(locationStatus))) &&
         [
           row.label,
           row.reference,
           row.housing_unit,
           row.housing_label,
           row.house_number,
+          householdLocationLabel(row),
           row.location?.source,
           row.location?.latitude,
           row.location?.longitude,
@@ -226,7 +230,10 @@ export function DatabaseHouseholdDirectory() {
             >
               <option value="all">All locations</option>
               <option value="mapped">Mapped</option>
-              <option value="unmapped">Unmapped</option>
+              <option value="unmapped">Unmapped or rejected</option>
+              <option value="invalid">Invalid locations</option>
+              <option value="conflict">Location conflicts</option>
+              <option value="assignment-conflict">Assignment conflicts</option>
             </select>
           </label>
         </div>
@@ -280,9 +287,9 @@ export function DatabaseHouseholdDirectory() {
                       <Link to={householdUrl(row.id)}>{row.reference}</Link>
                       <small>{row.label}</small>
                     </td>
-                    <td>{summary?.member_counts[row.id] ?? "—"}</td>
-                    <td>Not recorded</td>
                     <td>Not available</td>
+                    <td>Not recorded</td>
+                    <td>{summary?.member_counts[row.id] ?? "—"}</td>
                     <td>Not available</td>
                     <td>
                       {row.housing_label ?? "Not assigned"}
@@ -298,11 +305,7 @@ export function DatabaseHouseholdDirectory() {
                       </span>
                     </td>
                     <td>
-                      {row.location?.verification_status === "rejected"
-                        ? "Rejected"
-                        : row.location
-                          ? "Mapped"
-                          : "Unmapped"}
+                      {householdLocationLabel(row)}
                     </td>
                     <td>
                       <div className="household-row-actions">
@@ -546,14 +549,10 @@ export function DatabaseHouseholdDetail() {
               <div>
                 <span>Location status</span>
                 <strong>
-                  {row.location?.verification_status === "rejected"
-                    ? "Rejected"
-                    : row.location
-                      ? "Recorded"
-                      : "Not recorded"}
+                  {householdLocationLabel(row)}
                 </strong>
               </div>
-              {row.location && (
+              {row.location && !row.location_conflict && (
                 <>
                   <div>
                     <span>Coordinates</span>
@@ -573,12 +572,20 @@ export function DatabaseHouseholdDetail() {
                 </>
               )}
             </div>
+            {row.location_conflict && (
+              <p role="alert" className="notice">
+                Multiple current location revisions require review.
+                Coordinates cannot be selected automatically.
+              </p>
+            )}
             <div className="household-detail-actions">
               <Link className="button-link" to={householdMapUrl(row.id)}>
                 <MapPinned size={16} aria-hidden="true" />{" "}
                 {row.location ? "View on map" : "View location on map"}
               </Link>
-              <Directions location={row.location} />
+              <Directions
+                location={row.location_conflict ? null : row.location}
+              />
             </div>
           </section>
           <section className="household-detail-card">

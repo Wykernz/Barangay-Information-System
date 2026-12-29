@@ -41,8 +41,19 @@ async function all<T>(url: string, signal: AbortSignal) {
     if (!data.next) return rows;
   }
 }
-const today = () =>
-  new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+const today = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const value = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+
+  return `${value("year")}-${value("month")}-${value("day")}`;
+};
 
 export default function FamilyRegistry({
   householdId,
@@ -62,6 +73,8 @@ export default function FamilyRegistry({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reconciliation, setReconciliation] = useState("");
+  const reconciliationLock = useRef(false);
   const [search, setSearch] = useState("");
   const [household, setHousehold] = useState(householdId ?? "");
   const [selected, setSelected] = useState(familyId);
@@ -130,9 +143,30 @@ export default function FamilyRegistry({
       ? `${r.family_name}, ${r.given_name} (${r.reference})`
       : "Resident unavailable";
   };
+  const currentDate = today();
+
   const current = members.filter(
-    (m) => m.valid_from <= today() && (!m.valid_to || m.valid_to >= today()),
+    (m) =>
+      m.valid_from <= currentDate &&
+      (!m.valid_to || m.valid_to >= currentDate),
   );
+
+  const scheduled = members.filter(
+    (m) => m.valid_from > currentDate,
+  );
+
+  const ended = members.filter(
+    (m) => !!m.valid_to && m.valid_to < currentDate,
+  );
+
+  const selectedMembership = current.find(
+    (m) =>
+      m.id === member &&
+      m.household === active?.household &&
+      !m.valid_to,
+  );
+
+  const mutationBlocked = busy || loading || !!reconciliation;
   const visibleFamilies = families.filter(
     (family) =>
       (!household || family.household === household) &&
@@ -144,7 +178,12 @@ export default function FamilyRegistry({
     action: (signal: AbortSignal) => Promise<unknown>,
     message: string,
   ) {
-    if (mutation.current && !mutation.current.signal.aborted) return;
+    if (
+      loading ||
+      reconciliationLock.current ||
+      (mutation.current && !mutation.current.signal.aborted)
+    )
+      return;
     const controller = new AbortController();
     mutation.current = controller;
     setBusy(true);
@@ -156,8 +195,16 @@ export default function FamilyRegistry({
       await action(controller.signal);
       controller.signal.throwIfAborted();
       setNotice(message);
-      onChanged?.();
+      setMember("");
+      setEffective(today());
+      setLoading(true);
       setRefresh((n) => n + 1);
+
+      try {
+        onChanged?.();
+      } catch {
+        setNotice(`${message} Refresh related records before continuing.`);
+      }
     } catch (caught) {
       if (!controller.signal.aborted) {
         const status = axios.isAxiosError(caught)
@@ -171,7 +218,27 @@ export default function FamilyRegistry({
               : status === 404
                 ? "This family or membership is no longer available. Refresh the registry."
                 : householdError(caught),
-        );
+);
+if (
+  status === undefined ||
+  status === 408 ||
+  status === 409 ||
+  status >= 500
+) {
+  reconciliationLock.current = true;
+  setReconciliation(
+    "The operation could not be confirmed. Review refreshed family and membership records before making another change.",
+  );
+  setEditor(null);
+  setMember("");
+  setLoading(true);
+  setRefresh((n) => n + 1);
+} else if (status === 404) {
+  setEditor(null);
+  setMember("");
+  setLoading(true);
+  setRefresh((n) => n + 1);
+}
       }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -180,21 +247,149 @@ export default function FamilyRegistry({
   }
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!editor) return;
+    if (!editor || mutationBlocked) return;
+
+    const label = editor.label.trim();
+    const existing = editor.id
+      ? families.find((family) => family.id === editor.id)
+      : undefined;
+
+    if (!label || label.length > 150) {
+      setError("Enter a family label of 1 to 150 characters.");
+      return;
+    }
+
+    if (
+      !editor.household ||
+      (householdId && editor.household !== householdId) ||
+      (editor.id &&
+        (!existing || existing.household !== editor.household)) ||
+      (!editor.id &&
+        !households.some(
+          (h) => h.id === editor.household && h.is_active,
+        ))
+    ) {
+      setError("Choose an eligible household for this family.");
+      return;
+    }
+
     void mutate(async (signal) => {
-      const payload = {
-        label: editor.label.trim(),
-        household: editor.household,
-      };
+      const payload = editor.id
+        ? { label }
+        : { label, household: editor.household };
       const { data } = editor.id
         ? await api.patch<Family>(`families/${editor.id}/`, payload, { signal })
         : await api.post<Family>("families/", payload, { signal });
       signal.throwIfAborted();
+
+      if (
+        !data ||
+        typeof data.id !== "string" ||
+        !data.id ||
+        data.household !== editor.household ||
+        data.label !== label ||
+        typeof data.is_active !== "boolean" ||
+        (editor.id && data.id !== editor.id)
+      ) {
+        throw new Error("Unexpected family save response.");
+      }
+
       setSelected(data.id);
       setParams({ family: data.id });
       setEditor(null);
     }, "Family saved to the database.");
   }
+  function changeFamilyStatus() {
+    if (!active || mutationBlocked) return;
+
+    const nextStatus = !active.is_active;
+
+    if (
+      !window.confirm(
+        nextStatus
+          ? `Restore ${active.label}? Historical memberships remain unchanged.`
+          : `Archive ${active.label}? Historical records will be retained.`,
+      )
+    )
+      return;
+
+    void mutate(async (signal) => {
+      const { data } = await api.patch<Family>(
+        `families/${active.id}/`,
+        { is_active: nextStatus },
+        { signal },
+      );
+
+      signal.throwIfAborted();
+
+      if (
+        !data ||
+        data.id !== active.id ||
+        data.household !== active.household ||
+        data.is_active !== nextStatus
+      ) {
+        throw new Error("Unexpected family lifecycle response.");
+      }
+    }, nextStatus ? "Family restored." : "Family archived; history retained.");
+  }
+
+  function assignMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (mutationBlocked) return;
+
+    if (
+      !active?.is_active ||
+      !owner?.is_active ||
+      !selectedMembership
+    ) {
+      setError("Choose an eligible current household membership.");
+      return;
+    }
+
+    if (
+      target &&
+      !families.some(
+        (family) =>
+          family.id === target &&
+          family.household === active.household &&
+          family.is_active,
+      )
+    ) {
+      setError("Choose an active family in the same household.");
+      return;
+    }
+
+    if ((target || null) === selectedMembership.family) {
+      setError("This member already has the selected family assignment.");
+      return;
+    }
+
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(effective) ||
+      effective <= selectedMembership.valid_from ||
+      effective > currentDate
+    ) {
+      setError(
+        "Choose an effective date after the membership began and no later than today.",
+      );
+      return;
+    }
+
+    void mutate(
+      (signal) =>
+        api.post(
+          `household-memberships/${selectedMembership.id}/family/`,
+          {
+            family: target || null,
+            effective_date: effective,
+          },
+          { signal },
+        ),
+      "Family assignment saved; previous segment retained.",
+    );
+  }
+
   return (
     <section className="panel family-registry" aria-label="Family registry">
       <p className="eyebrow">COMMUNITY RECORDS</p>
@@ -205,6 +400,23 @@ export default function FamilyRegistry({
       </p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      {reconciliation && (
+        <section className="notice" aria-label="Family operation review">
+          <h3>Review required</h3>
+          <p>{reconciliation}</p>
+          <button
+            type="button"
+            disabled={busy || loading || !!error}
+            onClick={() => {
+              reconciliationLock.current = false;
+              setReconciliation("");
+              setNotice("Registry review acknowledged.");
+            }}
+          >
+            I reviewed the refreshed records
+          </button>
+        </section>
+      )}
       <button
         disabled={busy || loading}
         onClick={() => setRefresh((n) => n + 1)}
@@ -223,7 +435,7 @@ export default function FamilyRegistry({
             <label>
               Household
               <select
-                disabled={busy}
+                disabled={mutationBlocked}
                 value={household}
                 onChange={(e) => {
                   setHousehold(e.target.value);
@@ -241,7 +453,7 @@ export default function FamilyRegistry({
             </label>
           )}
           <button
-            disabled={busy}
+            disabled={mutationBlocked}
             onClick={() =>
               setEditor({ label: "", household: householdId ?? household })
             }
@@ -250,7 +462,7 @@ export default function FamilyRegistry({
           </button>
           {editor && (
             <form onSubmit={save}>
-              <fieldset disabled={busy}>
+              <fieldset disabled={mutationBlocked}>
                 <legend>{editor.id ? "Edit family" : "New family"}</legend>
                 <label>
                   Family label
@@ -313,7 +525,7 @@ export default function FamilyRegistry({
                   <tr key={f.id}>
                     <td>
                       <button
-                        disabled={busy}
+                        disabled={mutationBlocked}
                         onClick={() => {
                           setSelected(f.id);
                           setParams({ family: f.id });
@@ -361,6 +573,10 @@ export default function FamilyRegistry({
           {active && (
             <section aria-label="Selected family">
               <h2>{active.label}</h2>
+              <p>Status: {active.is_active ? "Active" : "Archived"}</p>
+              {owner && !owner.is_active && (
+                <p role="status">The owning household is archived.</p>
+              )}
               {owner && (
                 <p>
                   <Link to={householdMapUrl(owner.id)}>
@@ -369,7 +585,7 @@ export default function FamilyRegistry({
                 </p>
               )}
               <button
-                disabled={busy}
+                disabled={mutationBlocked}
                 onClick={() =>
                   setEditor({
                     id: active.id,
@@ -381,26 +597,17 @@ export default function FamilyRegistry({
                 Edit label
               </button>
               <button
-                disabled={busy}
-                onClick={() =>
-                  void mutate(
-                    (signal) =>
-                      api.patch(
-                        `families/${active.id}/`,
-                        {
-                          is_active: !active.is_active,
-                        },
-                        { signal },
-                      ),
-                    active.is_active
-                      ? "Family archived; history retained."
-                      : "Family restored.",
-                  )
-                }
+                disabled={mutationBlocked}
+                onClick={changeFamilyStatus}
               >
                 {active.is_active ? "Archive family" : "Restore family"}
               </button>
-              <h3>Current members</h3>
+              <h3>
+                Current members ({current.filter((m) => m.family === active.id).length})
+              </h3>
+              {!current.some((m) => m.family === active.id) && (
+                <p>No current family members.</p>
+              )}
               <ul>
                 {current
                   .filter((m) => m.family === active.id)
@@ -413,25 +620,9 @@ export default function FamilyRegistry({
                     </li>
                   ))}
               </ul>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void mutate(
-                    (signal) =>
-                      api.post(
-                        `household-memberships/${member}/family/`,
-                        {
-                          family: target || null,
-                          effective_date: effective,
-                        },
-                        { signal },
-                      ),
-                    "Family assignment saved; previous segment retained.",
-                  );
-                }}
-              >
+              <form onSubmit={assignMember}>
                 <fieldset
-                  disabled={busy || !active.is_active || !owner?.is_active}
+                  disabled={mutationBlocked || !active.is_active || !owner?.is_active}
                 >
                   <legend>Assign or move household member</legend>
                   <label>
@@ -484,22 +675,38 @@ export default function FamilyRegistry({
                     />
                   </label>
                   <p>
-                    Use a date after the member’s current segment began. To add
-                    a resident to this household first, open its household
-                    record.
+                    Choose a date after the current membership began.
+                    Reassignment preserves the previous membership segment.
+                    Unassigned removes the family association, not the
+                    household membership. To admit a new household member,
+                    open the household record.
                   </p>
                   <button type="submit">Save assignment</button>
                 </fieldset>
               </form>
+              {scheduled.some((m) => m.family === active.id) && (
+                <details>
+                  <summary>Scheduled memberships</summary>
+                  <ul>
+                    {scheduled
+                      .filter((m) => m.family === active.id)
+                      .map((m) => (
+                        <li key={m.id}>
+                          {person(m.resident)} · Starts {m.valid_from}
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
               <details>
-                <summary>Family membership history</summary>
+                <summary>Ended membership history</summary>
                 <ul>
-                  {members
+                  {ended
                     .filter((m) => m.family === active.id)
                     .map((m) => (
                       <li key={m.id}>
                         {person(m.resident)} · {m.valid_from} to{" "}
-                        {m.valid_to ?? "present"}
+                        {m.valid_to}
                       </li>
                     ))}
                 </ul>

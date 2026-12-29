@@ -71,11 +71,11 @@ it("loads persisted families and shows their household members and history", asy
     </MemoryRouter>,
   );
   fireEvent.click(await screen.findByRole("button", { name: "Family 1" }));
-  expect(screen.getByRole("heading", { name: "Current members" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Current members (1)" })).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "Person, Synthetic (R-TEST)" }),
   ).toBeTruthy();
-  expect(screen.getByText("Family membership history")).toBeTruthy();
+  expect(screen.getByText("Ended membership history")).toBeTruthy();
 });
 it("opens a linked family and returns to its household map", async () => {
   render(
@@ -102,7 +102,49 @@ it("does not announce a successful save when the API rejects a family", async ()
   fireEvent.click(screen.getByRole("button", { name: "Save family" }));
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   expect(screen.queryByText("Family saved to the database.")).toBeNull();
+
+  expect(
+    await screen.findByRole("region", {
+      name: "Family operation review",
+    }),
+  ).toBeTruthy();
+
+  expect(screen.getByText("Review required")).toBeTruthy();
+  expect(screen.queryByLabelText("Family label")).toBeNull();
+
+  const review = await screen.findByRole("button", {
+    name: "I reviewed the refreshed records",
+  });
+
+  await waitFor(() => {
+    expect((review as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  const add = screen.getByRole("button", {
+    name: "Add family",
+  });
+
+  expect((add as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.click(add);
+  expect(screen.queryByLabelText("Family label")).toBeNull();
+  expect(api.post).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(review);
+
+  await waitFor(() => {
+    expect((screen.getByRole("button", {
+      name: "Add family",
+    }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  fireEvent.click(screen.getByRole("button", {
+    name: "Add family",
+  }));
+
   expect(screen.getByLabelText("Family label")).toBeTruthy();
+  expect(api.post).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Family saved to the database.")).toBeNull();
 });
 
 it("a directly linked family defaults assignments to that family", async () => {
@@ -111,7 +153,7 @@ it("a directly linked family defaults assignments to that family", async () => {
       <FamilyRegistry />
     </MemoryRouter>,
   );
-  await screen.findByRole("heading", { name: "Current members" });
+  await screen.findByRole("heading", { name: "Current members (1)" });
   expect((screen.getByLabelText("Family") as HTMLSelectElement).value).toBe(
     "f1",
   );

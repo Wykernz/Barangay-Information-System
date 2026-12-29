@@ -80,12 +80,43 @@ beforeEach(() => {
     this.removeAttribute("open");
   };
 
-  vi.mocked(api.get).mockImplementation(async (url) => {
+  vi.mocked(api.get).mockImplementation(async (url, config) => {
     if (url === "auth/csrf/") return { data: {} };
+
+    if (url === "residents/filter-options/") {
+      return {
+        status: 200,
+        data: {
+          puroks: [],
+          record_statuses: ["Active"],
+        },
+      };
+    }
+
+    if (url === `residents/${resident.id}/`) {
+      return {
+        status: 200,
+        data: { ...resident, is_archived: archived },
+      };
+    }
+
+    const archiveFilter =
+      config?.params instanceof URLSearchParams
+        ? config.params.get("is_archived")
+        : (config?.params as { is_archived?: boolean | string } | undefined)?.is_archived;
+
+    const visible =
+      archiveFilter === false || archiveFilter === "false"
+        ? !archived
+        : archiveFilter === true || archiveFilter === "true"
+          ? archived
+          : true;
 
     const results =
       url === "residents/"
-        ? [{ ...resident, is_archived: archived }]
+        ? visible
+          ? [{ ...resident, is_archived: archived }]
+          : []
         : url === "households/"
           ? [household]
           : url === "household-memberships/" && includeMembership
@@ -105,6 +136,7 @@ beforeEach(() => {
             : [];
 
     return {
+      status: 200,
       data: {
         results,
         count: results.length,
@@ -201,7 +233,7 @@ test("database archive uses the dedicated endpoint and updates the directory", a
   expect(api.get).toHaveBeenCalledWith("auth/csrf/");
   expectNoGenericMutation();
 
-  fireEvent.click(screen.getByLabelText("Show archived records"));
+  fireEvent.click(screen.getByLabelText("Include archived records"));
 
   expect(
     await screen.findByRole("button", {
@@ -216,7 +248,7 @@ test("database directory restore uses the dedicated endpoint", async () => {
 
   await screen.findByText(/No matching records/);
 
-  fireEvent.click(screen.getByLabelText("Show archived records"));
+  fireEvent.click(screen.getByLabelText("Include archived records"));
 
   fireEvent.click(
     await screen.findByRole("button", {
@@ -275,7 +307,7 @@ test.each([
     });
 
     expect(
-      screen.getByRole("link", {
+      await screen.findByRole("link", {
         name: "View Lifecycle, Synthetic",
       }),
     ).toBeTruthy();
@@ -429,13 +461,15 @@ test("database archive remains authoritative when local membership is unresolved
     expect(within(dialog).getByRole("alert").textContent).toContain(detail);
   });
 
-  expect(screen.getByText("Active record")).toBeTruthy();
+  expect(await screen.findByText("Active record")).toBeTruthy();
 
-  expect(
-    screen.getByRole("region", {
-      name: "Household Membership",
-    }).textContent,
-  ).toBe(historyBefore);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("region", {
+        name: "Household Membership",
+      }).textContent,
+    ).toBe(historyBefore);
+  });
 
   expect(api.post).toHaveBeenCalledTimes(1);
   expect(api.post).toHaveBeenCalledWith(archiveUrl, {});
@@ -477,7 +511,7 @@ test("database archive and restore preserve completed membership history", async
     }),
   );
 
-  fireEvent.click(await screen.findByLabelText("Show archived records"));
+  fireEvent.click(await screen.findByLabelText("Include archived records"));
 
   fireEvent.click(
     await screen.findByRole("link", {
@@ -507,11 +541,13 @@ test("database archive and restore preserve completed membership history", async
 
   expect(await screen.findByText("Active record")).toBeTruthy();
 
-  expect(
-    screen.getByRole("region", {
-      name: "Household Membership",
-    }).textContent,
-  ).toBe(historyBefore);
+  await waitFor(() => {
+    expect(
+      screen.getByRole("region", {
+        name: "Household Membership",
+      }).textContent,
+    ).toBe(historyBefore);
+  });
 
   expect(api.post).toHaveBeenCalledTimes(2);
   expect(api.post).toHaveBeenNthCalledWith(1, archiveUrl, {});
@@ -544,7 +580,7 @@ test("failed database restoration preserves the archived record", async () => {
     ).toBeGreaterThan(0);
   });
 
-  expect(screen.getByText("Archived record")).toBeTruthy();
+  expect(await screen.findByText("Archived record")).toBeTruthy();
 
   expect(
     screen.getByRole("button", {

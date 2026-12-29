@@ -81,6 +81,10 @@ export function propertyFixture(path, query) {
       username: "synthetic-property-check",
       display_name: "Synthetic GIS staff",
       health_only: false,
+      managed: false,
+      password_change_required: false,
+      role: null,
+      authorization_revision: null,
     };
   if (path === "/api/v1/gis/config/")
     return {

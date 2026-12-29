@@ -25,6 +25,7 @@ export default function HousingLifecycleControls({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [recoveryRequired, setRecoveryRequired] = useState(false);
 
   const request = useRef<AbortController | null>(null);
 
@@ -33,7 +34,7 @@ export default function HousingLifecycleControls({
   }, []);
 
   function choose(next: Operation) {
-    if (pending || disabled) return;
+    if (pending || disabled || recoveryRequired) return;
 
     setOperation(next);
     setConfirmation("");
@@ -52,7 +53,15 @@ export default function HousingLifecycleControls({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!operation || pending || disabled || request.current) return;
+    if (
+      !operation ||
+      pending ||
+      disabled ||
+      recoveryRequired ||
+      request.current
+    ) {
+      return;
+    }
 
     if (operation === "delete" && confirmation !== "DELETE") {
       return;
@@ -69,6 +78,8 @@ export default function HousingLifecycleControls({
     setNotice("");
 
     const url = `housing-units/${encodeURIComponent(unit.id)}/`;
+    let mutationStarted = false;
+    let keepParentLocked = false;
 
     try {
       await api.get("auth/csrf/", {
@@ -76,6 +87,8 @@ export default function HousingLifecycleControls({
       });
 
       controller.signal.throwIfAborted();
+
+      mutationStarted = true;
 
       if (selectedOperation === "delete") {
         await api.delete(url, {
@@ -96,6 +109,16 @@ export default function HousingLifecycleControls({
 
       controller.signal.throwIfAborted();
 
+      if (
+        !data ||
+        data.id !== unit.id ||
+        data.is_active !== (selectedOperation === "restore")
+      ) {
+        throw new Error(
+          "The server returned an unexpected housing lifecycle state.",
+        );
+      }
+
       onChanged(data);
 
       setNotice(
@@ -107,6 +130,12 @@ export default function HousingLifecycleControls({
       setOperation(null);
       setConfirmation("");
     } catch (failure) {
+      if (mutationStarted && !controller.signal.aborted) {
+        keepParentLocked = true;
+        setRecoveryRequired(true);
+        setOperation(null);
+        setConfirmation("");
+      }
       if (controller.signal.aborted) return;
 
       const response = (
@@ -144,9 +173,32 @@ export default function HousingLifecycleControls({
 
       if (!controller.signal.aborted) {
         setPending(false);
-        onPendingChange(false);
+        if (!keepParentLocked) {
+          onPendingChange(false);
+        }
       }
     }
+  }
+
+  if (recoveryRequired) {
+    return (
+      <section className="housing-lifecycle">
+        <div role="alert">
+          {error && <p>{error}</p>}
+          <p>
+            Reload the housing record and review its current status
+            before attempting another lifecycle change.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => window.location.reload()}
+        >
+          Reload housing record
+        </button>
+      </section>
+    );
   }
 
   return (

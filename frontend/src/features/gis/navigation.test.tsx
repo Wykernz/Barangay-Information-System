@@ -262,8 +262,14 @@ test("denied save never displays successful persistence", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save location" }));
   expect(await screen.findByRole("alert")).toHaveProperty(
     "textContent",
-    expect.stringContaining("not saved"),
+    expect.stringContaining(
+      "Location save could not be confirmed. Refresh records before attempting another correction.",
+    ),
   );
+  expect(gisApi.save).toHaveBeenCalledTimes(1);
+  expect(
+    screen.queryByRole("button", { name: "Save location" }),
+  ).toBeNull();
   expect(screen.queryByText(/House location saved to the database/)).toBeNull();
 });
 

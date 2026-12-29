@@ -50,6 +50,37 @@ def redis_limits(settings, isolated_rate_limits):
 
 
 @pytest.fixture
+def _django_db_helper(request):
+    """Use committed records only for the isolated replay test."""
+    if request.node.name != (
+        "test_concurrent_code_replay_accepts_only_one_session"
+    ):
+        request.getfixturevalue("_django_db_helper")
+        yield
+        return
+
+    assert os.environ.get("BIMS_ISOLATED_CONCURRENCY") == "1"
+
+    request.getfixturevalue("django_db_setup")
+    blocker = request.getfixturevalue("django_db_blocker")
+
+    with blocker.unblock():
+        assert connection.vendor == "postgresql"
+        assert connection.get_autocommit()
+        assert connection.settings_dict["HOST"] == "127.0.0.1"
+        assert str(connection.settings_dict["PORT"]) not in {
+            "5432",
+            "55432",
+        }
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT current_database()")
+            assert cursor.fetchone()[0] == "test_bims_test_base"
+
+        yield
+
+
+@pytest.fixture
 def committed_administrator(
     django_db_setup,
     django_db_blocker,
@@ -117,6 +148,7 @@ def committed_administrator(
             user.delete()
 
 
+@pytest.mark.django_db
 def test_concurrent_code_replay_accepts_only_one_session(
     committed_administrator,
 ):

@@ -30,11 +30,23 @@ import { ProfileActions } from "./components/ProfileActions";
 import { ProfileFeedback } from "./components/ProfileFeedback";
 import { ProfileDialog } from "./ProfileDialog";
 import { AGE_GROUPS, ageGroups } from "./ageGroups";
-import { matchesCategory } from "./categoryFilter";
+import {
+  matchesCategory,
+  supportsServerResidentCategory,
+} from "./categoryFilter";
+import { useResidentDirectory } from "./useResidentDirectory";
+import { useResidentFilterOptions } from "./useResidentFilterOptions";
+import { useResidentProfile } from "./useResidentProfile";
 import { BirthdateInput } from "./components/BirthdateInput";
 import { HouseholdMembers } from "./components/HouseholdMembers";
 import { BUILDING_USES, BUILDING_USE_OPTIONS } from "./buildingUses";
-import { archiveResident, residentError, restoreResident } from "./residentApi";
+import {
+  archiveResident,
+  checkResidentDuplicates,
+  residentError,
+  restoreResident,
+  type ResidentDuplicateResult,
+} from "./residentApi";
 import {
   assignHouseholdMember,
   endHouseholdMember,
@@ -155,6 +167,7 @@ export function ProfilingPage({
     householdLoadError,
     residentLoading,
     householdLoading,
+    residentDirectoryRevision,
     refreshResidents,
     refreshHouseholds,
   } = useDemo();
@@ -168,13 +181,13 @@ export function ProfilingPage({
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const registryLoading =
+  const localRegistryLoading =
     module === "residents"
       ? residentLoading
       : module === "households"
         ? householdLoading
         : false;
-  const registryError =
+  const localRegistryError =
     module === "residents"
       ? residentLoadError
       : module === "households"
@@ -193,9 +206,21 @@ export function ProfilingPage({
     );
   }, [params]);
   const [draft, setDraft] = useState<RecordRow | null>(null);
+  const originalResident = useRef<RecordRow | null>(null);
   const [photo, setPhoto] = useState<File>();
   const [photoPreview, setPhotoPreview] = useState("");
   const [saving, setSaving] = useState(false);
+  const submissionLock = useRef(false);
+  const residentRecoveryLock = useRef(false);
+  const [residentRecovery, setResidentRecovery] = useState<{
+    confirmedId: string | null;
+  } | null>(null);
+  const duplicateController = useRef<AbortController | null>(null);
+  const [duplicateReview, setDuplicateReview] = useState<{
+    identity: string;
+    result: ResidentDuplicateResult;
+  } | null>(null);
+  const [duplicateReviewed, setDuplicateReviewed] = useState(false);
   const [residentLifecycleBusy, setResidentLifecycleBusy] = useState(false);
   const residentLifecycleLock = useRef(false);
   const [residentFormDirty, setResidentFormDirty] = useState(false);
@@ -244,15 +269,134 @@ export function ProfilingPage({
     params,
     module,
   ]);
+  const category = params.get("category") ?? "";
+  const supportedCategory = supportsServerResidentCategory(category);
+
+  const serverDirectory =
+    module === "residents" &&
+    databaseOnly &&
+    !!saveResident &&
+    !id &&
+    supportedCategory;
+
+  const useServerFilterOptions =
+    module === "residents" &&
+    databaseOnly &&
+    !!saveResident &&
+    !id;
+
+  const filterOptions = useResidentFilterOptions(
+    useServerFilterOptions,
+    residentDirectoryRevision,
+  );
+
+  const directoryCriteria = {
+    pageSize: 10,
+    search,
+    includeArchived: showArchived,
+    residencyClassification: classificationFilter,
+    recordStatus: recordStatusFilter,
+    purok: purokFilter,
+    category,
+  };
+
+  const directoryCriteriaKey = JSON.stringify(directoryCriteria);
+  const [previousCriteria, setPreviousCriteria] =
+    useState(directoryCriteriaKey);
+
+  const criteriaChanged = previousCriteria !== directoryCriteriaKey;
+  const requestedPage = criteriaChanged ? 1 : page;
+
+  useEffect(() => {
+    if (criteriaChanged) {
+      setPreviousCriteria(directoryCriteriaKey);
+      setPage(1);
+    }
+  }, [criteriaChanged, directoryCriteriaKey]);
+
+  const directory = useResidentDirectory(
+    serverDirectory,
+    { ...directoryCriteria, page: requestedPage },
+    residentDirectoryRevision,
+  );
+
+  const residentSectionKey =
+    module === "residents" ? id ?? "" : "";
+
+  const [residentSection, setResidentSection] = useState({
+    key: "",
+    section: "personal",
+  });
+
+  useEffect(() => {
+    setResidentSection((previous) =>
+      previous.key === residentSectionKey
+        ? previous
+        : { key: residentSectionKey, section: "personal" },
+    );
+  }, [residentSectionKey]);
+
+  const serverProfile =
+    module === "residents" &&
+    databaseOnly &&
+    !!saveResident &&
+    !!id;
+
+  const residentProfile = useResidentProfile(
+    serverProfile,
+    id,
+    residentDirectoryRevision,
+  );
+
+  const registryLoading = serverProfile
+    ? residentProfile.loading
+    : serverDirectory
+      ? directory.loading
+      : localRegistryLoading;
+
+  const registryError = serverProfile
+    ? residentProfile.error
+    : serverDirectory
+      ? directory.error
+      : localRegistryError;
+
   const [unit, setUnit] = useState("");
   const [moving, setMoving] = useState(false);
-  const foundRecord = records[module].find((row) => row.id === id);
+  const foundRecord = serverProfile
+    ? residentProfile.record ?? undefined
+    : records[module].find((row) => row.id === id);
   const current =
     module === "residents" &&
     databaseOnly &&
     foundRecord?._storage !== "database"
       ? undefined
       : foundRecord;
+  const newDatabaseResident =
+    module === "residents" &&
+    !!draft &&
+    !!saveResident &&
+    !isExistingResident(draft);
+
+  const duplicateIdentity = draft
+    ? JSON.stringify([
+        draft.id,
+        draft.firstName?.trim() ?? "",
+        draft.surname?.trim() ?? "",
+        draft.birthdate ?? "",
+      ])
+    : "";
+
+  const activeDuplicateReview =
+    newDatabaseResident && duplicateReview?.identity === duplicateIdentity
+      ? duplicateReview
+      : null;
+
+  useLayoutEffect(() => {
+    setDuplicateReview(null);
+    setDuplicateReviewed(false);
+    return () => duplicateController.current?.abort();
+  }, [duplicateIdentity, module, id]);
+
   const memberships = state.memberships.filter((item) => !item.end);
   const householdMembers = memberships.filter(
     (item) => item.householdId === id,
@@ -264,7 +408,9 @@ export function ProfilingPage({
     ? databaseResidents
     : records.residents;
   // Use one filtered collection for rows and empty states, including archive visibility.
-  const visibleRows = sorted(records[module]).filter(
+  const localVisibleRows = serverDirectory
+    ? []
+    : sorted(records[module]).filter(
     (row) =>
       (module !== "residents" ||
         !databaseOnly ||
@@ -285,17 +431,66 @@ export function ProfilingPage({
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  const pageCount = Math.max(1, Math.ceil(visibleRows.length / 10));
-  const currentPage = Math.min(page, pageCount);
-  const pageRows = visibleRows.slice((currentPage - 1) * 10, currentPage * 10);
-  const puroks = [
-    ...new Set(directoryResidents.map((row) => row.purok).filter(Boolean)),
-  ].sort();
-  const recordStatuses = [
-    ...new Set(
-      directoryResidents.map((row) => row.recordStatus || "Not recorded"),
-    ),
-  ].sort();
+  const visibleRows = serverDirectory
+    ? directory.result?.rows ?? []
+    : localVisibleRows;
+
+  const resultCount = serverDirectory
+    ? directory.result?.count ?? 0
+    : localVisibleRows.length;
+
+  const pageCount = Math.max(1, Math.ceil(resultCount / 10));
+
+  const currentPage = serverDirectory
+    ? requestedPage
+    : Math.min(page, pageCount);
+
+  const pageRows = serverDirectory
+    ? visibleRows
+    : visibleRows.slice((currentPage - 1) * 10, currentPage * 10);
+
+  useEffect(() => {
+    if (!serverDirectory) return;
+
+    if (directory.result && requestedPage > pageCount) {
+      setPage(pageCount);
+    }
+  }, [serverDirectory, directory.result, requestedPage, pageCount]);
+  const localPuroks = useServerFilterOptions
+    ? []
+    : [
+        ...new Set(
+          directoryResidents.map((row) => row.purok).filter(Boolean),
+        ),
+      ].sort();
+
+  const localRecordStatuses = useServerFilterOptions
+    ? []
+    : [
+        ...new Set(
+          directoryResidents.map(
+            (row) => row.recordStatus || "Not recorded",
+          ),
+        ),
+      ].sort();
+
+  const puroks = useServerFilterOptions
+    ? [
+        ...new Set([
+          ...(filterOptions.options?.puroks ?? []),
+          ...(purokFilter ? [purokFilter] : []),
+        ]),
+      ].sort()
+    : localPuroks;
+
+  const recordStatuses = useServerFilterOptions
+    ? [
+        ...new Set([
+          ...(filterOptions.options?.recordStatuses ?? []),
+          ...(recordStatusFilter ? [recordStatusFilter] : []),
+        ]),
+      ].sort()
+    : localRecordStatuses;
   const returnHousehold = params.get("household");
   const returnFamily = params.get("family");
   const unitFor = (householdId: string) =>
@@ -320,10 +515,23 @@ export function ProfilingPage({
     if (id && params.get("edit") === "1" && current) edit(current);
   }, [module, id, returnHousehold, params.get("edit"), current?.id]);
   function edit(row?: RecordRow) {
+    if (
+      submissionLock.current ||
+      residentLifecycleLock.current ||
+      residentRecoveryLock.current
+    )
+      return;
+    residentRecoveryLock.current = false;
+    setResidentRecovery(null);
+    duplicateController.current?.abort();
+    setDuplicateReview(null);
+    setDuplicateReviewed(false);
     setResidentFormDirty(false);
     setPhoto(undefined);
     setError("");
     setMessage("");
+    originalResident.current =
+      module === "residents" && row ? { ...row } : null;
     setDraft(
       row
         ? { ...row }
@@ -380,22 +588,63 @@ export function ProfilingPage({
       );
   }
   function closeResidentForm() {
+    if (submissionLock.current) return;
+
+    if (residentRecoveryLock.current) {
+      if (
+        !window.confirm(
+          "Close this form? Review the resident directory and household membership before attempting another registration.",
+        )
+      )
+        return;
+
+      residentRecoveryLock.current = false;
+      setResidentRecovery(null);
+      originalResident.current = null;
+      setDraft(null);
+      setPhoto(undefined);
+      setError("");
+      setResidentFormDirty(false);
+      refreshResidents();
+      refreshRelationships();
+      return;
+    }
+    if (duplicateController.current) return;
     if (saving) return;
     if (
       residentFormDirty &&
       !window.confirm("Discard unsaved resident changes?")
     )
       return;
+    originalResident.current = null;
     setDraft(null);
     setPhoto(undefined);
     setError("");
     setResidentFormDirty(false);
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (
+      submissionLock.current ||
+      residentLifecycleLock.current ||
+      (module === "residents" && residentRecoveryLock.current)
+    )
+      return;
+
+    submissionLock.current = true;
+    try {
+      await submitProfile(event);
+    } finally {
+      submissionLock.current = false;
+    }
+  }
+
+  async function submitProfile(event: FormEvent<HTMLFormElement>) {
     // Validate the draft and compute relationship changes before applying UI state.
     // This adapter is not a database transaction; the backend contract requires one.
     event.preventDefault();
-    if (!draft || saving) return;
+    if (!draft || saving || duplicateController.current) return;
     if (
       module === "housing" &&
       !BUILDING_USE_OPTIONS.includes(draft.buildingUse || "Not recorded")
@@ -575,16 +824,73 @@ export function ProfilingPage({
     delete row.relationship;
     delete row.headId;
     delete row.unitId;
+    // Duplicate detection is advisory and never merges records.
+    if (newDatabaseResident) {
+      const controller = new AbortController();
+      duplicateController.current = controller;
+      setSaving(true);
+      setError("");
+
+      try {
+        const result = await checkResidentDuplicates(
+          {
+            firstName: draft.firstName ?? "",
+            surname: draft.surname ?? "",
+            birthdate: draft.birthdate ?? "",
+          },
+          controller.signal,
+        );
+
+        controller.signal.throwIfAborted();
+
+        if (result.candidates.length > 0) {
+          const unchanged =
+            activeDuplicateReview !== null &&
+            JSON.stringify(activeDuplicateReview.result) ===
+              JSON.stringify(result);
+
+          if (!unchanged || !duplicateReviewed) {
+            setDuplicateReview({
+              identity: duplicateIdentity,
+              result,
+            });
+            setDuplicateReviewed(false);
+            return;
+          }
+        }
+
+        setDuplicateReview(null);
+        setDuplicateReviewed(false);
+      } catch (caught) {
+        if (!controller.signal.aborted) {
+          setDuplicateReview(null);
+          setDuplicateReviewed(false);
+          setError(
+            `Duplicate review could not be completed. ${residentError(caught)}`,
+          );
+        }
+        return;
+      } finally {
+        if (duplicateController.current === controller) {
+          duplicateController.current = null;
+          setSaving(false);
+        }
+      }
+    }
+
     let saved = row;
+    let confirmedResident: RecordRow | null = null;
     if (
       module === "residents" &&
       saveResident &&
       (row._storage === "database" ||
-        !records.residents.some((item) => item.id === row.id))
+        !isExistingResident(row))
     ) {
       setSaving(true);
       try {
         saved = await saveResident(row, photo);
+        confirmedResident = saved;
+        save("residents", saved);
         next = {
           ...next,
           memberships: next.memberships.map((item) =>
@@ -660,8 +966,39 @@ export function ProfilingPage({
             };
           }
         }
-      } catch (caught) {
-        setError(`Resident could not be saved. ${residentError(caught)}`);
+      } catch {
+        residentRecoveryLock.current = true;
+        setDuplicateReview(null);
+        setDuplicateReviewed(false);
+
+        if (confirmedResident) {
+          setResidentRecovery({
+            confirmedId: confirmedResident.id,
+          });
+
+          setDraft({
+            ...draft,
+            ...confirmedResident,
+          });
+
+          setPhoto(undefined);
+          setResidentFormDirty(false);
+
+          setError(
+            "Resident profile saved. Household assignment or subsequent processing could not be confirmed. Review the existing resident and household membership before making further changes.",
+          );
+
+          refreshRelationships();
+        } else {
+          setResidentRecovery({ confirmedId: null });
+
+          setError(
+            "The resident save could not be confirmed. Do not register this person again until the resident directory has been reviewed.",
+          );
+
+          refreshResidents();
+        }
+
         return;
       } finally {
         setSaving(false);
@@ -801,7 +1138,7 @@ export function ProfilingPage({
       }
     }
     change(next);
-    save(module, saved);
+    if (!confirmedResident) save(module, saved);
     setDraft(null);
     setPhoto(undefined);
     setMessage(
@@ -1100,15 +1437,21 @@ export function ProfilingPage({
   function isExistingResident(draft: RecordRow) {
     return (
       draft._storage === "database" ||
+      originalResident.current?.id === draft.id ||
       records.residents.some((resident) => resident.id === draft.id)
     );
   }
   function isRequiredBirthdate(draft: RecordRow) {
-    const saved = records.residents.find(
-      (resident) => resident.id === draft.id,
-    );
+    const saved =
+      originalResident.current?.id === draft.id
+        ? originalResident.current
+        : records.residents.find(
+            (resident) => resident.id === draft.id,
+          );
+
     return (
-      !isExistingResident(draft) || Boolean(saved?.birthdate || draft.birthdate)
+      !isExistingResident(draft) ||
+      Boolean(saved?.birthdate || draft.birthdate)
     );
   }
   function isRequiredField(field: (typeof fields)[number], draft: RecordRow) {
@@ -1217,7 +1560,13 @@ export function ProfilingPage({
   }
   async function updateArchive(row: RecordRow, archived: boolean) {
     if (module === "residents") {
-      if (residentLifecycleLock.current) return false;
+      if (
+        residentLifecycleLock.current ||
+        submissionLock.current ||
+        residentRecoveryLock.current ||
+        draft
+      )
+        return false;
 
       setError("");
       setMessage("");
@@ -1253,7 +1602,16 @@ export function ProfilingPage({
           ? await archiveResident(row.id)
           : await restoreResident(row.id);
 
+        if (
+          saved.id !== row.id ||
+          saved._storage !== "database" ||
+          saved.archived !== String(archived)
+        ) {
+          throw new Error("Unexpected resident lifecycle response.");
+        }
+
         save(module, saved);
+        refreshRelationships();
 
         setMessage(
           archived
@@ -1263,7 +1621,11 @@ export function ProfilingPage({
 
         return true;
       } catch (caught) {
-        setError(residentError(caught));
+        setError(
+          `${residentError(caught)} Refresh and review the resident's current status before repeating this action.`,
+        );
+        refreshResidents();
+        refreshRelationships();
         return false;
       } finally {
         residentLifecycleLock.current = false;
@@ -1345,7 +1707,7 @@ export function ProfilingPage({
         <ProfileDialog
           personProfile
           busy={saving}
-          title={`${records.residents.some((row) => row.id === draft.id) ? "Edit" : "Register"} resident`}
+          title={`${isExistingResident(draft) ? "Edit" : "Register"} resident`}
           close={closeResidentForm}
         >
           <form
@@ -1362,10 +1724,13 @@ export function ProfilingPage({
                 {error}
               </p>
             )}
-            <fieldset disabled={saving} className="person-form-fieldset">
+            <fieldset
+              disabled={saving || !!residentRecovery}
+              className="person-form-fieldset"
+            >
               <ResidentProfileLayout
                 draft={draft}
-                existing={records.residents.some((row) => row.id === draft.id)}
+                existing={isExistingResident(draft)}
                 fields={Object.fromEntries(
                   fields.map((field) => [field.key, renderProfileField(field)]),
                 )}
@@ -1374,7 +1739,7 @@ export function ProfilingPage({
                 photoDisabled={
                   !saveResident ||
                   (draft._storage !== "database" &&
-                    records.residents.some((row) => row.id === draft.id))
+                    isExistingResident(draft))
                 }
                 onPhotoChange={(event) => {
                   const file = event.target.files?.[0];
@@ -1488,6 +1853,96 @@ export function ProfilingPage({
                   </select>
                 </label>
               </ResidentProfileLayout>
+            </fieldset>
+            <fieldset
+              disabled={saving}
+              style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+            >
+              {residentRecovery && (
+                <section
+                  className="notice"
+                  role="region"
+                  aria-labelledby="resident-recovery-heading"
+                >
+                  <h3 id="resident-recovery-heading">
+                    {residentRecovery.confirmedId
+                      ? "Resident profile saved"
+                      : "Registration requires review"}
+                  </h3>
+                  <p>
+                    {residentRecovery.confirmedId
+                      ? "The resident record exists. Verify household membership before attempting another assignment."
+                      : "The save outcome is uncertain. Review the resident directory before registering this person again."}
+                  </p>
+                  <Link
+                    to={
+                      residentRecovery.confirmedId
+                        ? `/residents/${encodeURIComponent(residentRecovery.confirmedId)}`
+                        : "/residents"
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {residentRecovery.confirmedId
+                      ? "Open saved resident profile (new tab)"
+                      : "Review resident directory (new tab)"}
+                  </Link>
+                  <p>
+                    Saving from this form is disabled to prevent an
+                    accidental repeated registration.
+                  </p>
+                </section>
+              )}
+              {!residentRecovery && activeDuplicateReview && (
+                <section
+                  className="notice"
+                  role="region"
+                  aria-labelledby="duplicate-review-heading"
+                >
+                  <h3 id="duplicate-review-heading">
+                    Possible existing residents
+                  </h3>
+                  <p role="status">
+                    Review these records before registering a separate resident.
+                    Matches may include archived residents.
+                  </p>
+                  <ul>
+                    {activeDuplicateReview.result.candidates.map(
+                      (candidate) => (
+                        <li key={candidate.resident_id}>
+                          <strong>{candidate.display_name}</strong>
+                          <p>Reference: {candidate.reference}</p>
+                          <p>{candidate.reasons.join(" ")}</p>
+                          <Link
+                            to={`/residents/${encodeURIComponent(candidate.resident_id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Review existing profile (new tab)
+                          </Link>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                  {activeDuplicateReview.result.truncated && (
+                    <p>
+                      Additional matching records exist. Review the
+                      resident directory before continuing.
+                    </p>
+                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={duplicateReviewed}
+                      onChange={(event) =>
+                        setDuplicateReviewed(event.target.checked)
+                      }
+                    />
+                    I reviewed the possible matches and confirmed
+                    that a separate record is needed.
+                  </label>
+                </section>
+              )}
               <div className="profile-form-actions">
                 <button
                   type="button"
@@ -1495,11 +1950,23 @@ export function ProfilingPage({
                   onClick={closeResidentForm}
                   disabled={saving}
                 >
-                  Cancel
+                  {residentRecovery ? "Close and review records" : "Cancel"}
                 </button>
-                <button disabled={saving}>
+                <button
+                  disabled={
+                    saving ||
+                    !!residentRecovery ||
+                    (!!activeDuplicateReview && !duplicateReviewed)
+                  }
+                >
                   <Save size={17} aria-hidden="true" />
-                  {saving ? "Saving…" : "Save profile"}
+                  {saving
+                    ? "Processing…"
+                    : residentRecovery
+                      ? "Review required"
+                      : activeDuplicateReview
+                        ? "Confirm and register"
+                        : "Save profile"}
                 </button>
               </div>
             </fieldset>
@@ -1575,7 +2042,37 @@ export function ProfilingPage({
           presentation samples are excluded.
         </p>
       )}
-      {module === "residents" && residentLoadError && (
+      {serverProfile && residentProfile.error && (
+        <div role="alert" className="notice">
+          <p>{residentProfile.error}</p>
+          <button
+            type="button"
+            className="secondary"
+            disabled={saving || !!draft || residentLifecycleBusy}
+            onClick={refreshResidents}
+          >
+            Retry resident profile
+          </button>
+        </div>
+      )}
+      {serverDirectory && directory.error && (
+        <div role="alert" className="notice">
+          <p>{directory.error}</p>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              if (requestedPage !== 1) setPage(1);
+              else directory.retry();
+            }}
+          >
+            {requestedPage !== 1 ? "Return to first page" : "Retry directory"}
+          </button>
+        </div>
+      )}
+      {module === "residents" &&
+        !serverProfile &&
+        residentLoadError && (
         <p role="alert" className="error">
           {residentLoadError}
         </p>
@@ -1596,15 +2093,48 @@ export function ProfilingPage({
               </p>
             </div>
             <span className="profile-count">
-              {
-                (module === "residents" && databaseOnly
-                  ? databaseResidents
-                  : records[module]
-                ).filter((row) => row.archived !== "true").length
-              }{" "}
-              active records
+              {serverDirectory
+                ? registryLoading || registryError
+                  ? "Matching count unavailable"
+                  : `${resultCount} matching records`
+                : registryLoading || registryError
+                  ? "Record count unavailable"
+                  : `${
+                    (module === "residents" && databaseOnly
+                      ? databaseResidents
+                      : records[module]
+                    ).filter((row) => row.archived !== "true").length
+                  } active records`}
             </span>
           </div>
+          {module === "residents" &&
+            databaseOnly &&
+            !!saveResident &&
+            !serverDirectory && (
+              <p className="muted">
+                This filter uses the existing resident collection.
+              </p>
+            )}
+          {useServerFilterOptions && filterOptions.loading && (
+            <p role="status" className="muted">
+              Loading resident filter options...
+            </p>
+          )}
+          {useServerFilterOptions && filterOptions.error && (
+            <div className="error" role="alert">
+              <p>
+                Resident filter options could not be loaded.
+                {` ${filterOptions.error}`}
+              </p>
+              <button
+                type="button"
+                className="secondary"
+                onClick={filterOptions.retry}
+              >
+                Retry filter options
+              </button>
+            </div>
+          )}
           <div className="profile-toolbar">
             {params.get("category") && (
               <div role="status">
@@ -1650,6 +2180,10 @@ export function ProfilingPage({
                   Filter by purok
                   <select
                     value={purokFilter}
+                    disabled={
+                      useServerFilterOptions &&
+                      (filterOptions.loading || !!filterOptions.error)
+                    }
                     onChange={(event) => {
                       setPurokFilter(event.target.value);
                       setPage(1);
@@ -1667,6 +2201,10 @@ export function ProfilingPage({
                   Filter by record status
                   <select
                     value={recordStatusFilter}
+                    disabled={
+                      useServerFilterOptions &&
+                      (filterOptions.loading || !!filterOptions.error)
+                    }
                     onChange={(event) => {
                       setRecordStatusFilter(event.target.value);
                       setPage(1);
@@ -1704,9 +2242,23 @@ export function ProfilingPage({
                 checked={showArchived}
                 onChange={(event) => setShowArchived(event.target.checked)}
               />
-              Show archived records
+              Include archived records
             </label>
           </div>
+          {useServerFilterOptions &&
+            (purokFilter || recordStatusFilter) && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setPurokFilter("");
+                  setRecordStatusFilter("");
+                  setPage(1);
+                }}
+              >
+                Clear purok and status filters
+              </button>
+            )}
           <div className="table-scroll">
             <table>
               <caption className="sr-only">
@@ -1781,7 +2333,9 @@ export function ProfilingPage({
                             </span>
                           </td>
                           <td>
-                            {member ? (
+                            {relationshipsLoading || relationshipsError ? (
+                              "Unavailable"
+                            ) : member ? (
                               <Link to={`/households/${member.householdId}`}>
                                 {records.households.find(
                                   (house) => house.id === member.householdId,
@@ -1796,9 +2350,16 @@ export function ProfilingPage({
                       {module === "households" && (
                         <>
                           <td>
-                            {records.residents.find(
-                              (person) => person.id === head?.residentId,
-                            )?.name ?? "Unassigned"}
+                            {residentLoading ||
+                            residentLoadError ||
+                            relationshipsLoading ||
+                            relationshipsError
+                              ? "Unavailable"
+                              : head
+                                ? records.residents.find(
+                                    (person) => person.id === head.residentId,
+                                  )?.name ?? "Person unavailable"
+                                : "Unassigned"}
                           </td>
                           <td>{row.purok ?? "Not recorded"}</td>
                           <td>
@@ -1848,12 +2409,12 @@ export function ProfilingPage({
               </tbody>
             </table>
           </div>
-          {visibleRows.length > 0 && (
+          {resultCount > 0 && !registryLoading && !registryError && (
             <nav className="registry-pagination" aria-label="Registry pages">
               <span className="registry-result-count">
                 Showing {(currentPage - 1) * 10 + 1}–
-                {Math.min(currentPage * 10, visibleRows.length)} of{" "}
-                {visibleRows.length} records
+                {Math.min(currentPage * 10, resultCount)} of{" "}
+                {resultCount} records
               </span>
               <button
                 className="secondary"
@@ -1869,14 +2430,14 @@ export function ProfilingPage({
               <button
                 className="secondary"
                 type="button"
-                disabled={currentPage === pageCount}
+                disabled={currentPage >= pageCount}
                 onClick={() => setPage(currentPage + 1)}
               >
                 Next
               </button>
             </nav>
           )}
-          {!visibleRows.length && !registryLoading && !registryError && (
+          {!resultCount && !registryLoading && !registryError && (
             <p className="profile-empty">
               No matching records. Try another search or show archived records.
             </p>
@@ -1888,6 +2449,17 @@ export function ProfilingPage({
           <ResidentProfileDetails
             key={current.id}
             resident={current}
+            selectedSection={
+              residentSection.key === residentSectionKey
+                ? residentSection.section
+                : "personal"
+            }
+            onSectionChange={(section) =>
+              setResidentSection({
+                key: residentSectionKey,
+                section,
+              })
+            }
             actions={
               <>
                 <button type="button" onClick={() => edit(current)}>

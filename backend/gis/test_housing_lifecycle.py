@@ -147,3 +147,86 @@ def test_archived_mapped_unit_cannot_be_deleted(client, unit, actor):
         pk=unit.pk,
         is_active=False,
     ).exists()
+
+
+
+def test_archived_unit_rejects_location_verification(client, unit, actor):
+    from gis.services import verify_housing_location
+
+    location = capture(unit, actor)
+    before = (
+        location.verification_status,
+        location.verified_at,
+        location.verified_by_id,
+        location.updated_at,
+    )
+
+    assert client.post(unit_url(unit) + "archive/").status_code == 200
+
+    with pytest.raises(ValidationError, match="Inactive housing units"):
+        verify_housing_location(location=location, actor=actor)
+
+    location.refresh_from_db()
+
+    assert (
+        location.verification_status,
+        location.verified_at,
+        location.verified_by_id,
+        location.updated_at,
+    ) == before
+
+
+def test_archived_unit_rejects_verification_api(client, unit, actor):
+    location = capture(unit, actor)
+
+    before = (
+        location.verification_status,
+        location.verified_at,
+        location.verified_by_id,
+        location.updated_at,
+    )
+
+    assert client.post(unit_url(unit) + "archive/").status_code == 200
+
+    response = client.post(
+        f"/api/v1/housing-locations/{location.pk}/verify/",
+        {},
+        format="json",
+    )
+
+    assert response.status_code == 400, response.data
+
+    location.refresh_from_db()
+
+    assert (
+        location.verification_status,
+        location.verified_at,
+        location.verified_by_id,
+        location.updated_at,
+    ) == before
+
+
+def test_restored_unit_allows_location_verification(client, unit, actor):
+    from gis.services import verify_housing_location
+
+    location = capture(unit, actor)
+
+    assert client.post(unit_url(unit) + "archive/").status_code == 200
+    assert client.post(unit_url(unit) + "restore/").status_code == 200
+
+    verified = verify_housing_location(
+        location=location,
+        actor=actor,
+    )
+
+    assert verified.pk == location.pk
+
+    location.refresh_from_db()
+
+    assert (
+        location.verification_status
+        == HousingLocation.VerificationStatus.VERIFIED
+    )
+    assert location.verified_by_id == actor.pk
+    assert location.verified_at is not None
+    assert HousingLocation.objects.filter(housing_unit=unit).count() == 1

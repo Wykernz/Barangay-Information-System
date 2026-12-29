@@ -1,3 +1,7 @@
+import { useLocation } from "react-router-dom";
+import {
+  supportsServerResidentCategory,
+} from "./features/profiling/categoryFilter";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -75,6 +79,28 @@ export default function Workspace({
   logoutError: string;
 }) {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const { pathname, search } = useLocation();
+  const route = pathname.replace(/\/+$/, "");
+  const query = new URLSearchParams(search);
+
+  const optimizedResidentDirectory =
+    route === "/residents" &&
+    supportsServerResidentCategory(query.get("category") ?? "") &&
+    !query.has("household") &&
+    !query.has("family");
+
+  // GIS routes retrieve their own geographic and contextual records.
+  const independentGisRoute =
+    route === "/gis" || route === "/gis/properties";
+
+  // Preserve complete collections for relationship workflows
+  // and unsupported demographic categories.
+  const requiresResidentCollection =
+    !optimizedResidentDirectory &&
+    !independentGisRoute &&
+    !["/settings", "/audit"].includes(route);
+
+  const requiresHouseholdCollection = !independentGisRoute;
   const links: [string, string, LucideIcon, string?][] = [
     ["/", "Overview", LayoutDashboard],
 
@@ -101,7 +127,13 @@ export default function Workspace({
     ["/settings", "Settings", Settings2],
   ];
   return (
-    <DemoProvider emptyProfiling persistResidents persistHouseholds>
+    <DemoProvider
+      emptyProfiling
+      persistResidents
+      persistHouseholds
+      loadResidentCollection={requiresResidentCollection}
+      loadHouseholdCollection={requiresHouseholdCollection}
+    >
       <ProfilingProvider empty persist>
         <div
           className={`workspace staff-shell${sidebarExpanded ? " sidebar-expanded" : ""}`}
