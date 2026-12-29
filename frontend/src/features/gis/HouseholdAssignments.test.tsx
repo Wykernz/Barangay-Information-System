@@ -162,7 +162,7 @@ test("uses the transactional transfer endpoint for a current member", async () =
     </MemoryRouter>,
   );
   await screen.findAllByText("Synthetic, Ana");
-  fireEvent.change(screen.getByLabelText("Current member"), {
+  fireEvent.change(screen.getByLabelText("Open membership"), {
     target: { value: "membership-1" },
   });
   fireEvent.change(screen.getByLabelText("Transfer destination"), {

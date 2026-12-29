@@ -34,6 +34,7 @@ type Store = {
   householdLoadError: string;
   residentLoading: boolean;
   householdLoading: boolean;
+  residentDirectoryRevision: number;
   refreshResidents: () => void;
   refreshHouseholds: () => void;
 };
@@ -51,13 +52,17 @@ export function DemoProvider({
   children,
   profilingFixtures = false,
   persistResidents = false,
+  loadResidentCollection = true,
   persistHouseholds = false,
+  loadHouseholdCollection = true,
   emptyProfiling = false,
 }: {
   children: ReactNode;
   profilingFixtures?: boolean;
   persistResidents?: boolean;
+  loadResidentCollection?: boolean;
   persistHouseholds?: boolean;
+  loadHouseholdCollection?: boolean;
   emptyProfiling?: boolean;
 }) {
   const seeded = () =>
@@ -80,14 +85,44 @@ export function DemoProvider({
   const [history, setHistory] = useState<Change[]>([]);
   const [residentLoadError, setResidentLoadError] = useState("");
   const [householdLoadError, setHouseholdLoadError] = useState("");
-  const [residentLoading, setResidentLoading] = useState(persistResidents);
-  const [householdLoading, setHouseholdLoading] = useState(persistHouseholds);
+  const residentCollectionEnabled =
+    persistResidents && loadResidentCollection;
+
+  const [residentLoading, setResidentLoading] =
+    useState(residentCollectionEnabled);
+  const householdCollectionEnabled =
+    persistHouseholds && loadHouseholdCollection;
+
+  const [householdLoading, setHouseholdLoading] =
+    useState(householdCollectionEnabled);
   const [residentRefresh, setResidentRefresh] = useState(0);
+  const [completedResidentRefresh, setCompletedResidentRefresh] =
+    useState<number | null>(null);
+
+  const residentCollectionPending =
+    residentCollectionEnabled &&
+    (residentLoading ||
+      completedResidentRefresh !== residentRefresh);
+  const [residentDirectoryRevision, setResidentDirectoryRevision] =
+    useState(0);
   const [householdRefresh, setHouseholdRefresh] = useState(0);
+  const [completedHouseholdRefresh, setCompletedHouseholdRefresh] =
+    useState<number | null>(null);
+
+  const householdCollectionPending =
+    householdCollectionEnabled &&
+    (householdLoading ||
+      completedHouseholdRefresh !== householdRefresh);
   const residentWriteVersion = useRef(0);
   const residentWrites = useRef(new Map<string, number>());
   useEffect(() => {
-    if (!persistResidents) return;
+    if (!residentCollectionEnabled) {
+      setCompletedResidentRefresh(null);
+      setResidentLoading(false);
+      setResidentLoadError("");
+      return;
+    }
+
     const controller = new AbortController();
     const startedAt = residentWriteVersion.current;
     setResidentLoading(true);
@@ -128,12 +163,21 @@ export function DemoProvider({
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setResidentLoading(false);
+        if (!controller.signal.aborted) {
+          setCompletedResidentRefresh(residentRefresh);
+          setResidentLoading(false);
+        }
       });
     return () => controller.abort();
-  }, [persistResidents, residentRefresh]);
+  }, [residentCollectionEnabled, residentRefresh]);
   useEffect(() => {
-    if (!persistHouseholds) return;
+    if (!householdCollectionEnabled) {
+      setCompletedHouseholdRefresh(null);
+      setHouseholdLoading(false);
+      setHouseholdLoadError("");
+      return;
+    }
+
     const controller = new AbortController();
     setHouseholdLoading(true);
     setHouseholdLoadError("");
@@ -171,13 +215,18 @@ export function DemoProvider({
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setHouseholdLoading(false);
+        if (!controller.signal.aborted) {
+          setCompletedHouseholdRefresh(householdRefresh);
+          setHouseholdLoading(false);
+        }
       });
     return () => controller.abort();
-  }, [persistHouseholds, householdRefresh]);
+  }, [householdCollectionEnabled, householdRefresh]);
   function save(module: string, row: RecordRow) {
-    if (module === "residents")
+    if (module === "residents") {
       residentWrites.current.set(row.id, ++residentWriteVersion.current);
+      setResidentDirectoryRevision((value) => value + 1);
+    }
     setRecords((current) => ({
       ...current,
       [module]: current[module].some((item) => item.id === row.id)
@@ -200,12 +249,23 @@ export function DemoProvider({
         history,
         save,
         saveResident: persistResidents ? persistResident : undefined,
-        residentLoadError,
+        residentLoadError: residentCollectionPending
+          ? ""
+          : residentLoadError,
         saveHousehold: persistHouseholds ? persistHousehold : undefined,
-        householdLoadError,
-        residentLoading,
-        householdLoading,
-        refreshResidents: () => setResidentRefresh((value) => value + 1),
+        householdLoadError:
+          householdCollectionEnabled && !householdCollectionPending
+            ? householdLoadError
+            : "",
+        residentLoading: residentCollectionPending,
+        householdLoading: householdCollectionPending,
+        residentDirectoryRevision,
+        refreshResidents: () => {
+          if (residentCollectionEnabled) {
+            setResidentRefresh((value) => value + 1);
+          }
+          setResidentDirectoryRevision((value) => value + 1);
+        },
         refreshHouseholds: () => setHouseholdRefresh((value) => value + 1),
         reset: () => {
           setRecords((current) => ({

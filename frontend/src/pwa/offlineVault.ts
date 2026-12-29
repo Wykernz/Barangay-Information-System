@@ -293,6 +293,13 @@ export async function queueLocationCommand(
     throw new Error("Prepare an offline copy before collecting locations.");
   const snapshot = await unlockOfflineSnapshot(pin);
   const validated = validateLocationCommand(command);
+
+  if (conflictedPropertyIds(snapshot).has(validated.housing_unit)) {
+    throw new Error(
+      "This property has an unresolved location conflict. Review it before collecting another location.",
+    );
+  }
+
   if (
     snapshot.queuedLocations?.some(
       (item) => item.operation_id === validated.operation_id,

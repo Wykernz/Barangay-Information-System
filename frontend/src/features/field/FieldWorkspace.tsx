@@ -612,16 +612,35 @@ export function LocationSync() {
         <button
           type="button"
           className="field-sync-primary"
-          disabled={busy || connection !== "reachable" || !pin}
-          onClick={() =>
-            void upload(
-              snapshot.queuedLocations!.map((item) => item.operation_id),
-            )
+          disabled={
+            busy ||
+            connection !== "reachable" ||
+            !pin ||
+            (() => {
+              const blocked = conflictedPropertyIds(snapshot);
+              return !(snapshot.queuedLocations ?? []).some(
+                (item) => !blocked.has(item.housing_unit),
+              );
+            })()
           }
+          onClick={() => {
+            const blocked = conflictedPropertyIds(snapshot);
+            const eligible = snapshot.queuedLocations!
+              .filter((item) => !blocked.has(item.housing_unit))
+              .map((item) => item.operation_id);
+
+            if (eligible.length) void upload(eligible);
+          }}
         >
-          Upload all queued locations
+          Upload eligible queued locations
         </button>
       ) : null}
+      {snapshot && conflictedPropertyIds(snapshot).size > 0 && (
+        <p role="status">
+          Properties with unresolved revision conflicts are excluded from
+          bulk upload. Their queued locations remain available for review.
+        </p>
+      )}
       {snapshot?.queuedLocations?.map((item) => {
         const conflict =
           conflicts[item.operation_id] ??

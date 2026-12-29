@@ -235,7 +235,9 @@ test("unsaved Cancel and Escape require explicit discard, keeping draft on refus
 
 test("pending save disables all mutations and navigation, then waits for server confirmation", async () => {
   let finish!: (value: { data: typeof saved }) => void;
-  vi.mocked(api.post).mockImplementation(
+  vi.mocked(api.post)
+    .mockResolvedValueOnce({ status: 200, data: { candidates: [], truncated: false } })
+    .mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         finish = resolve;
@@ -244,7 +246,7 @@ test("pending save disables all mutations and navigation, then waits for server 
   register();
   complete();
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
-  await waitFor(() => expect(api.post).toHaveBeenCalledOnce());
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
   expect(
     screen.getByRole("dialog", { name: "Register resident" }),
   ).toBeTruthy();
@@ -254,7 +256,11 @@ test("pending save disables all mutations and navigation, then waits for server 
     true,
   );
   fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
-  expect(api.post).toHaveBeenCalledOnce();
+  expect(api.post).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(api.post).mock.calls[0][0]).toBe(
+    "residents/duplicate-check/",
+  );
+  expect(vi.mocked(api.post).mock.calls[1][0]).toBe("residents/");
   finish({ data: { ...saved, id: "synthetic-new" } });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(
@@ -266,7 +272,9 @@ test("pending save disables all mutations and navigation, then waits for server 
 });
 
 test("failed save announces and focuses the error while preserving fields, household, family and photo", async () => {
-  vi.mocked(api.post).mockRejectedValue(new Error("Synthetic unavailable"));
+  vi.mocked(api.post)
+    .mockResolvedValueOnce({ status: 200, data: { candidates: [], truncated: false } })
+    .mockRejectedValueOnce(new Error("Synthetic unavailable"));
   register();
   complete();
   fireEvent.change(screen.getByLabelText("Household"), {
@@ -281,7 +289,9 @@ test("failed save announces and focuses the error while preserving fields, house
   });
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
   const error = await screen.findByRole("alert");
-  expect(error.textContent).toContain("Resident could not be saved");
+  expect(error.textContent).toContain(
+    "The resident save could not be confirmed",
+  );
   expect(document.activeElement).toBe(error);
   expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe(
     "Synthetic",
@@ -294,7 +304,9 @@ test("failed save announces and focuses the error while preserving fields, house
       .getByRole("img", { name: "Profile photo preview" })
       .getAttribute("src"),
   ).toBe("blob:synthetic-photo");
-  expect((vi.mocked(api.post).mock.calls[0][1] as FormData).get("photo")).toBe(
+  expect(api.post).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(api.post).mock.calls[1][0]).toBe("residents/");
+  expect((vi.mocked(api.post).mock.calls[1][1] as FormData).get("photo")).toBe(
     photo,
   );
 });

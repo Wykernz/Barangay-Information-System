@@ -161,6 +161,10 @@ const server = createServer(async (request, response) => {
                 username: "synthetic-responsive-check",
                 display_name: "Synthetic staff",
                 health_only: false,
+                managed: false,
+                password_change_required: false,
+                role: null,
+                authorization_revision: null,
               }
             : path === "/api/v1/overview/"
               ? syntheticOverview
@@ -850,7 +854,7 @@ try {
     readinessUnavailable = false;
     await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Check database')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('Database connection: reachable')"), "database reachability restored");
-    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload all queued locations')).click()");
+    await evaluate("Array.from(document.querySelectorAll('[aria-label=\"Location sync\"] button')).find(el => el.textContent.includes('Upload eligible queued locations')).click()");
     await eventually(() => evaluate("document.body.textContent.includes('1 conflict(s)') && document.body.textContent.includes('Synthetic field capture') && document.body.textContent.includes('12.500000, 124.500000')"), "conflict compares protected current point and leaves location queued");
     assert.equal(offlineUploadConflicts, 1, "conflict blocks the second command for the same property");
     assert.equal(offlineUploadOperations[0][1], "00000000-0000-4000-8000-000000000006", "prepared current revision is retained for offline correction");

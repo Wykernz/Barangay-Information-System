@@ -1,5 +1,18 @@
 import type { RecordRow } from "../../demo/catalog";
-import { ageGroups, isSenior } from "./ageGroups";
+import { AGE_GROUPS, ageGroups, isSenior } from "./ageGroups";
+
+/** Categories with equivalent server-side directory filtering. */
+export function supportsServerResidentCategory(
+  category: string,
+): boolean {
+  return (
+    !category ||
+    ["male", "female", "birthdate-missing", "senior"].includes(
+      category,
+    ) ||
+    AGE_GROUPS.some((group) => group.label === category)
+  );
+}
 
 export function matchesCategory(
   row: RecordRow,

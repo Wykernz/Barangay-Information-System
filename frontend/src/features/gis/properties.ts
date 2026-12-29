@@ -14,6 +14,7 @@ export type PropertyUnit = {
   address_text: string;
   purok_sitio?: string;
   property_type: string;
+  building_use?: string;
   is_active: boolean;
 };
 export type LocationRevision = {
@@ -104,10 +105,12 @@ export async function readPages<T>(
 ) {
   const rows: T[] = [];
   for (let page = 1; ; page++) {
+    signal.throwIfAborted();
     const { data } = await api.get<{ results: T[]; next: string | null }>(
       path,
       { params: { ...params, page }, signal },
     );
+    signal.throwIfAborted();
     rows.push(...data.results);
     if (!data.next) return rows;
   }
@@ -121,13 +124,21 @@ export async function loadPropertyData(
   );
   const [units, households, locationResult] = await Promise.all([
     readPages<PropertyUnit>("housing-units/", signal),
-    readPages<MapHousehold>("gis/households/", signal),
+    readPages<MapHousehold>("gis/households/", signal, {
+      page_size: "200",
+    }),
     configuration.gis_enabled
-      ? readPages<LocationRevision>("housing-locations/current/", signal)
+      ? readPages<LocationRevision>("housing-locations/current/", signal, {
+          page_size: "200",
+        })
           .then((locations) => ({ locations, locationError: false }))
-          .catch(() => ({ locations: null, locationError: true }))
+          .catch(() => {
+            signal.throwIfAborted();
+            return { locations: null, locationError: true };
+          })
       : Promise.resolve({ locations: null, locationError: false }),
   ]);
+  signal.throwIfAborted();
   return { configuration, units, households, ...locationResult };
 }
 export const propertyMapUrl = (id: string) =>
@@ -141,6 +152,14 @@ export async function savePropertyLocation(
   collectionMethod = "Staff map selection",
   operationId?: string,
 ) {
+  if (
+    !property.is_active ||
+    ["unknown", "conflict"].includes(property.locationState)
+  ) {
+    throw new Error(
+      "Refresh or resolve the property location before saving.",
+    );
+  }
   await api.get("auth/csrf/");
   return (
     await api.post<LocationRevision>("housing-locations/", {
@@ -169,18 +188,40 @@ export function buildProperties(
   data: Pick<PropertyData, "units" | "households" | "locations">,
 ): MapProperty[] {
   const linked = new Map<string, MapHousehold[]>();
+  const linkedIds = new Map<string, Set<string>>();
+
   for (const household of data.households) {
     if (!household.housing_unit) continue;
-    const rows = linked.get(household.housing_unit) ?? [];
-    if (!rows.some((row) => row.id === household.id)) rows.push(household);
-    linked.set(household.housing_unit, rows);
+
+    const unitId = household.housing_unit;
+    const rows = linked.get(unitId) ?? [];
+    const ids = linkedIds.get(unitId) ?? new Set<string>();
+
+    if (!ids.has(household.id)) {
+      ids.add(household.id);
+      rows.push(household);
+    }
+
+    linked.set(unitId, rows);
+    linkedIds.set(unitId, ids);
   }
   const revisions = new Map<string, LocationRevision[]>();
+  const revisionIds = new Map<string, Set<string>>();
+
   for (const revision of data.locations ?? []) {
     if (revision.superseded_by !== null) continue;
-    const rows = revisions.get(revision.housing_unit) ?? [];
-    if (!rows.some((row) => row.id === revision.id)) rows.push(revision);
-    revisions.set(revision.housing_unit, rows);
+
+    const unitId = revision.housing_unit;
+    const rows = revisions.get(unitId) ?? [];
+    const ids = revisionIds.get(unitId) ?? new Set<string>();
+
+    if (!ids.has(revision.id)) {
+      ids.add(revision.id);
+      rows.push(revision);
+    }
+
+    revisions.set(unitId, rows);
+    revisionIds.set(unitId, ids);
   }
   return [...new Map(data.units.map((unit) => [unit.id, unit])).values()].map(
     (unit) => {

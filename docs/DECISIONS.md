@@ -1551,3 +1551,13 @@ denial boundary, accounts/tests.py and test_mfa_http.py for exact old contract
 assertions, and the permitted consolidated acceptance document. No dependency or
 operational-domain expansion follows. Final evidence and residual limits are in
 STAFF_IDENTITY_BATCH2_ACCEPTANCE.md; implementation approval is not Git/deploy approval.
+
+## 2026-12-27 - B01.1 building-use persistence
+
+User explicitly authorizes local PRO-014 persistence using the existing exact
+BUILDING_USE_OPTIONS vocabulary. Unknown existing/new values default to Not recorded;
+no inference from property_type, occupancy or residency. Additive field/check,
+backward-compatible API omission, exact server filtering and existing housing
+forms/display are approved. Managed isolation, GIS/location/occupancy/offline
+projection remain unchanged. No production migration, commit or publication.
+See B01_1_BUILDING_USE.md and the external implementation report for validation.

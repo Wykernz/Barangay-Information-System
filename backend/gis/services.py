@@ -83,8 +83,22 @@ class LocationConflict(APIException):
 @transaction.atomic
 def verify_housing_location(*, location: HousingLocation, actor: User) -> HousingLocation:
     """Serialize verification with correction through the same housing-unit lock."""
-    HousingUnit.objects.select_for_update().get(pk=location.housing_unit_id)
+    unit = HousingUnit.objects.select_for_update().get(pk=location.housing_unit_id)
+    if not unit.is_active:
+        raise ValidationError("Inactive housing units cannot have their locations verified.")
     current = HousingLocation.objects.select_for_update().get(pk=location.pk)
+    current_ids = list(
+        HousingLocation.objects.select_for_update()
+        .filter(
+            housing_unit_id=location.housing_unit_id,
+            superseded_by__isnull=True,
+        )
+        .values_list("pk", flat=True)[:2]
+    )
+    if len(current_ids) > 1:
+        raise LocationConflict(
+            "Multiple current locations require review before verification."
+        )
     if (
         current.superseded_by_id is not None
         or current.verification_status != HousingLocation.VerificationStatus.UNVERIFIED

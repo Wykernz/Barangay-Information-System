@@ -56,7 +56,15 @@ class MapHouseholdOutput(serializers.Serializer):
     housing_label = serializers.CharField(allow_null=True)
     house_number = serializers.CharField(allow_blank=True)
     occupancy_conflict = serializers.BooleanField()
+    location_conflict = serializers.BooleanField()
     location = MapPointOutput(allow_null=True)
+
+
+class MapHouseholdPagination(PageNumberPagination):
+    """Keep the default page size; bound explicit map requests."""
+
+    page_size_query_param = "page_size"
+    max_page_size = 200
 
 
 class MapHouseholdPage(serializers.Serializer):
@@ -80,22 +88,102 @@ def require_map_access(user) -> None:
         )
 
 
-def household_map_row(household: Household) -> dict:
+def household_map_rows(households) -> list[dict]:
+    """Resolve map relationships in batches for the requested households."""
+    households = list(households)
+    if not households:
+        return []
+
     today = timezone.localdate()
-    occupancies = list(
+    household_ids = [household.pk for household in households]
+    occupancy_groups = {}
+
+    occupancies = (
         HouseholdOccupancy.objects.select_related("housing_unit")
-        .filter(household=household, valid_from__lte=today)
-        .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))[:2]
+        .filter(household_id__in=household_ids, valid_from__lte=today)
+        .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
+        .order_by("household_id", "-valid_from", "-created_at", "id")
     )
+
+    for occupancy in occupancies.iterator(chunk_size=500):
+        group = occupancy_groups.setdefault(occupancy.household_id, [])
+        # Two rows are sufficient to identify an ambiguous occupancy.
+        if len(group) < 2:
+            group.append(occupancy)
+
+    unit_ids = {
+        group[0].housing_unit_id
+        for group in occupancy_groups.values()
+        if len(group) == 1
+    }
+
+    current_locations = {}
+
+    if settings.GIS_ENABLED and unit_ids:
+        from gis.models import HousingLocation
+
+        revisions = (
+            HousingLocation.objects.filter(
+                housing_unit_id__in=unit_ids,
+                superseded_by__isnull=True,
+            )
+            .order_by("housing_unit_id", "-created_at", "-id")
+        )
+
+        for revision in revisions.iterator(chunk_size=500):
+            group = current_locations.setdefault(
+                revision.housing_unit_id, []
+            )
+            # Two revisions are sufficient to establish ambiguity.
+            if len(group) < 2:
+                group.append(revision)
+
+    return [
+        household_map_row(
+            household,
+            occupancies=occupancy_groups.get(household.pk, []),
+            current_locations=current_locations,
+        )
+        for household in households
+    ]
+
+
+def household_map_row(
+    household: Household,
+    *,
+    occupancies=None,
+    current_locations=None,
+) -> dict:
+    if occupancies is None:
+        today = timezone.localdate()
+        occupancies = list(
+            HouseholdOccupancy.objects.select_related("housing_unit")
+            .filter(household=household, valid_from__lte=today)
+            .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))[:2]
+        )
     # Ambiguous existing occupancy is surfaced, never resolved by choosing an arbitrary house.
     occupancy = occupancies[0] if len(occupancies) == 1 else None
     location = None
-    if occupancy and settings.GIS_ENABLED:
-        from gis.models import HousingLocation
+    location_conflict = False
 
-        revision = HousingLocation.objects.filter(
-            housing_unit=occupancy.housing_unit, superseded_by__isnull=True
-        ).first()
+    if occupancy and settings.GIS_ENABLED:
+        if current_locations is not None:
+            revisions = current_locations.get(
+                occupancy.housing_unit_id, []
+            )
+        else:
+            from gis.models import HousingLocation
+
+            revisions = list(
+                HousingLocation.objects.filter(
+                    housing_unit=occupancy.housing_unit,
+                    superseded_by__isnull=True,
+                ).order_by("-created_at", "-id")[:2]
+            )
+
+        location_conflict = len(revisions) > 1
+        revision = revisions[0] if len(revisions) == 1 else None
+
         if revision:
             location = {
                 "id": str(revision.id),
@@ -114,6 +202,7 @@ def household_map_row(household: Household) -> dict:
         "housing_label": occupancy.housing_unit.label if occupancy else None,
         "house_number": occupancy.housing_unit.house_number if occupancy else "",
         "occupancy_conflict": len(occupancies) > 1,
+        "location_conflict": location_conflict,
         "location": location,
     }
 
@@ -177,9 +266,12 @@ def configuration(request):
 @api_view(["GET"])
 def household_directory(request):
     require_map_access(request.user)
-    paginator = PageNumberPagination()
-    rows = paginator.paginate_queryset(Household.objects.all(), request)
-    return paginator.get_paginated_response([household_map_row(row) for row in rows])
+    paginator = MapHouseholdPagination()
+    queryset = Household.objects.all()
+    ordering = tuple(Household._meta.ordering or ())
+    queryset = queryset.order_by(*ordering, "pk")
+    rows = paginator.paginate_queryset(queryset, request)
+    return paginator.get_paginated_response(household_map_rows(rows))
 
 
 @extend_schema(operation_id="gis_household_detail", responses=MapHouseholdOutput)

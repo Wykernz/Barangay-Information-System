@@ -91,6 +91,7 @@ class HousingUnitSerializer(serializers.ModelSerializer):
             "address_text",
             "purok_sitio",
             "property_type",
+            "building_use",
             "is_active",
             "created_at",
             "updated_at",

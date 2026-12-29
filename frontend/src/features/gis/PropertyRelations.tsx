@@ -4,6 +4,46 @@ import { api } from "../../api";
 import { readPages } from "./properties";
 import type { MapHousehold } from "./api";
 
+const RELATION_REQUEST_LIMIT = 4;
+
+function createRelationLimiter(signal: AbortSignal) {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+
+  function drain() {
+    while (active < RELATION_REQUEST_LIMIT && waiting.length) {
+      waiting.shift()?.();
+    }
+  }
+
+  return function run<T>(request: () => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const start = () => {
+        if (signal.aborted) {
+          reject(signal.reason);
+          return;
+        }
+
+        active++;
+
+        void Promise.resolve()
+          .then(() => {
+            signal.throwIfAborted();
+            return request();
+          })
+          .then(resolve, reject)
+          .finally(() => {
+            active--;
+            drain();
+          });
+      };
+
+      waiting.push(start);
+      drain();
+    });
+  };
+}
+
 type Family = { id: string; label: string; is_active: boolean };
 type Membership = {
   resident: string;
@@ -27,13 +67,18 @@ export default function PropertyRelations({
   const [residentError, setResidentError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
+    const run = createRelationLimiter(controller.signal);
     setFamilies(null);
     setResidents(null);
     setFamilyError(false);
     setResidentError(false);
     void Promise.all(
       households.map((h) =>
-        readPages<Family>("families/", controller.signal, { household: h.id }),
+        run(() =>
+          readPages<Family>("families/", controller.signal, {
+            household: h.id,
+          }),
+        ),
       ),
     )
       .then((rows) => {
@@ -49,9 +94,13 @@ export default function PropertyRelations({
       const rows = (
         await Promise.all(
           households.map((h) =>
-            readPages<Membership>("household-memberships/", controller.signal, {
-              household: h.id,
-            }),
+            run(() =>
+              readPages<Membership>(
+                "household-memberships/",
+                controller.signal,
+                { household: h.id },
+              ),
+            ),
           ),
         )
       ).flat();
@@ -72,9 +121,11 @@ export default function PropertyRelations({
         ids.map(
           async (id) =>
             (
-              await api.get<Resident>(`residents/${encodeURIComponent(id)}/`, {
-                signal: controller.signal,
-              })
+              await run(() =>
+                api.get<Resident>(`residents/${encodeURIComponent(id)}/`, {
+                  signal: controller.signal,
+                }),
+              )
             ).data,
         ),
       );

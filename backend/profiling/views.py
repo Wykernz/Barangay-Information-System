@@ -1,7 +1,8 @@
 from django.db import transaction
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework.pagination import PageNumberPagination
+from rest_framework import filters, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -10,6 +11,7 @@ from audit.services import record_event
 from common.permissions import ChangeModelPermissions, StrictModelPermissions
 
 from .models import FormDefinition, Resident
+from .registry_filters import filter_resident_category
 from .resident_records import (
     resident_write_transaction,
     set_resident_archive_state,
@@ -78,7 +80,37 @@ class FormDefinitionViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(definition).data)
 
 
+class ResidentRegistryOrderingFilter(filters.OrderingFilter):
+    """Use a unique tie-breaker for every directory ordering."""
+
+    def get_ordering(self, request, queryset, view):
+        ordering = super().get_ordering(request, queryset, view)
+
+        if not ordering:
+            return ("id",)
+
+        if any(field.lstrip("-") == "id" for field in ordering):
+            return ordering
+
+        return (*ordering, "id")
+
+
+class ResidentRegistryPagination(PageNumberPagination):
+    """Bounded pagination for resident directory consumers."""
+
+    page_size = 50
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
 class ResidentViewSet(viewsets.ModelViewSet):
+    pagination_class = ResidentRegistryPagination
+    filter_backends = tuple(
+        ResidentRegistryOrderingFilter
+        if backend is filters.OrderingFilter
+        else backend
+        for backend in viewsets.ModelViewSet.filter_backends
+    )
     serializer_class = ResidentSerializer
     permission_classes = (StrictModelPermissions,)
     http_method_names = ("get", "post", "patch", "head", "options")
@@ -93,8 +125,10 @@ class ResidentViewSet(viewsets.ModelViewSet):
         "record_status",
         "residency_classification",
         "is_archived",
+        "purok",
     )
     search_fields = (
+        "id",
         "reference",
         "given_name",
         "middle_name",
@@ -106,8 +140,18 @@ class ResidentViewSet(viewsets.ModelViewSet):
         "given_name",
         "created_at",
         "updated_at",
+        "id",
     )
-    ordering = ("family_name", "given_name")
+    ordering = ("family_name", "given_name", "id")
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+
+        if self.action == "list":
+            category = self.request.query_params.get("category", "")
+            queryset = filter_resident_category(queryset, category)
+
+        return queryset
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -118,6 +162,54 @@ class ResidentViewSet(viewsets.ModelViewSet):
             return queryset.select_for_update(of=("self",))
 
         return queryset
+
+    @extend_schema(
+        responses=inline_serializer(
+            name="ResidentRegistryFilterOptions",
+            fields={
+                "puroks": serializers.ListField(
+                    child=serializers.CharField()
+                ),
+                "record_statuses": serializers.ListField(
+                    child=serializers.CharField()
+                ),
+            },
+        ),
+    )
+    @action(
+        detail=False,
+        methods=("get",),
+        url_path="filter-options",
+    )
+    def filter_options(self, request):
+        """Return distinct registry filter values without resident profiles."""
+        if not request.user.has_perm("profiling.view_resident"):
+            raise PermissionDenied("Resident view permission is required.")
+
+        queryset = self.get_queryset().order_by()
+
+        puroks = list(
+            queryset.exclude(purok__isnull=True)
+            .exclude(purok="")
+            .values_list("purok", flat=True)
+            .order_by("purok")
+            .distinct()
+        )
+
+        statuses = queryset.values_list(
+            "record_status", flat=True
+        ).order_by("record_status").distinct()
+
+        record_statuses = sorted({
+            value or "Not recorded" for value in statuses
+        })
+
+        response = Response({
+            "puroks": puroks,
+            "record_statuses": record_statuses,
+        })
+        response["Cache-Control"] = "private, no-store"
+        return response
 
     def create(self, request, *args, **kwargs):
         with resident_write_transaction():

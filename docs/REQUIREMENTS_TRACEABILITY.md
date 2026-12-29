@@ -1234,3 +1234,16 @@ acceptance evidence, not complete requirement certification.
 No production, physical-device, trusted HTTPS or operational
 endpoint acceptance is inferred. No additional offline/GIS
 completion credit is awarded.
+
+## 2026-12-27 - B01.1 persisted housing building use
+
+PRO-014 / PRO-004 / NFR-SEC-001 / NFR-MNT-001: HousingUnit.building_use,
+HousingUnitSerializer and HousingUnitViewSet persist/filter the unchanged approved
+vocabulary. Migration 0005 adds a defaulted field and SQL check, preserving existing
+identities/relations without inference. HousingRegistry/HousingDetailsEditor and
+shared adapters provide create/edit/read/filter compatibility. Focused tests:
+households/test_building_use.py, HousingRegistry.test.tsx, HousingDetailsEditor.test.tsx
+and householdApi.test.ts. Execution evidence/failures/timings are in the external
+BIMS-B01.1-IMPLEMENTATION-REPORT.md; design/API details in B01_1_BUILDING_USE.md.
+No operational migration or production/physical/offline acceptance is inferred.
+Offline/GIS completion remains 31/40 = 77.5%, delta zero.

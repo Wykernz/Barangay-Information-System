@@ -29,6 +29,13 @@ from .validation_api import (
 )
 
 
+class CurrentLocationPagination(PageNumberPagination):
+    """Bound explicit page sizes without limiting total map coverage."""
+
+    page_size_query_param = "page_size"
+    max_page_size = 200
+
+
 class HousingLocationViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -125,7 +132,12 @@ class HousingLocationViewSet(
 
         queryset = self.filter_queryset(self.get_queryset()).filter(superseded_by__isnull=True)
 
-        paginator = PageNumberPagination()
+        ordering = tuple(
+            queryset.query.order_by or self.ordering
+        )
+        queryset = queryset.order_by(*ordering, "pk")
+
+        paginator = CurrentLocationPagination()
 
         page = paginator.paginate_queryset(
             queryset,

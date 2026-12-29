@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { api } from "../../api";
+import { AxiosError } from "axios";
 import { DemoProvider } from "../../demo/store";
 import { ProfilingPage, ProfilingProvider } from "./Profiling";
 
@@ -19,9 +20,21 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () {
     this.removeAttribute("open");
   };
-  vi.spyOn(api, "get").mockImplementation(async (path) => ({
-    data: path === "residents/" ? { results: [], next: null } : {},
-  }));
+  vi.spyOn(api, "get").mockImplementation(async (path) => {
+    if (path === "residents/filter-options/") {
+      return {
+        status: 200,
+        data: { puroks: [], record_statuses: ["Active"] },
+      };
+    }
+
+    return {
+      status: 200,
+      data: path === "residents/"
+        ? { results: [], count: 0, next: null, previous: null }
+        : {},
+    };
+  });
 });
 afterEach(() => {
   cleanup();
@@ -61,12 +74,16 @@ function page(path = "/residents", databaseOnly = false) {
 }
 
 test("the staff residents directory hides session-only sample records", async () => {
-  vi.mocked(api.get).mockResolvedValue({
+  const directoryResponse = {
+    status: 200,
     data: {
+      count: 1,
+      previous: null,
       results: [
         {
           id: "saved-person",
           reference: "RES-SAVED",
+          is_archived: false,
           given_name: "Real",
           family_name: "Record",
           created_at: "2026-11-22T00:00:00Z",
@@ -75,18 +92,92 @@ test("the staff residents directory hides session-only sample records", async ()
       ],
       next: null,
     },
-  });
+  };
+
+  const fallback = vi.mocked(api.get).getMockImplementation()!;
+
+  vi.mocked(api.get).mockImplementation((path, config) =>
+    path === "residents/"
+      ? Promise.resolve(directoryResponse)
+      : fallback(path, config),
+  );
+
   page("/residents", true);
   expect(await screen.findByText("RES-SAVED")).toBeTruthy();
   expect(screen.queryByText("Bayonon, Adrian Joseph")).toBeNull();
 });
 
+function rejectResidentProfile(status: number) {
+  const fallback = vi.mocked(api.get).getMockImplementation()!;
+
+  vi.mocked(api.get).mockImplementation((path, config) => {
+    if (path !== "residents/DEMO-R001/") {
+      return fallback(path, config);
+    }
+
+    const error = new AxiosError(
+      `Synthetic HTTP ${status}`,
+      "ERR_BAD_REQUEST",
+    );
+
+    error.response = {
+      status,
+      statusText: String(status),
+      data: { detail: "Synthetic request failure" },
+      headers: {},
+      config: { headers: error.config?.headers ?? {} } as NonNullable<
+        AxiosError["config"]
+      >,
+    };
+
+    return Promise.reject(error);
+  });
+}
+
 test("the staff resident route rejects direct links to session-only sample profiles", async () => {
+  rejectResidentProfile(404);
   page("/residents/DEMO-R001", true);
   expect(
     await screen.findByText("Record not found. Return to the directory."),
   ).toBeTruthy();
 });
+test("resident profile permission failures are not treated as missing records", async () => {
+  rejectResidentProfile(403);
+  page("/residents/DEMO-R001", true);
+
+  expect(
+    await screen.findByRole("button", {
+      name: "Retry resident profile",
+    }),
+  ).toBeTruthy();
+
+  expect(
+    screen.queryByText("Record not found. Return to the directory."),
+  ).toBeNull();
+
+  expect(
+    screen.queryByRole("button", { name: "Edit details" }),
+  ).toBeNull();
+});
+
+test("malformed database profile responses never expose sample profiles", async () => {
+  page("/residents/DEMO-R001", true);
+
+  expect(
+    await screen.findByRole("button", {
+      name: "Retry resident profile",
+    }),
+  ).toBeTruthy();
+
+  expect(
+    screen.queryByText("Record not found. Return to the directory."),
+  ).toBeNull();
+
+  expect(
+    screen.queryByRole("button", { name: "Edit details" }),
+  ).toBeNull();
+});
+
 function complete() {
   fireEvent.click(screen.getByRole("button", { name: "Add resident" }));
   fireEvent.change(screen.getByLabelText("First name"), {
@@ -139,7 +230,9 @@ test("requested fields, generated identifiers, optional email and photo are pres
 });
 
 test("save waits for server confirmation then opens the generated resident", async () => {
-  const post = vi.spyOn(api, "post").mockResolvedValue({
+  const post = vi.spyOn(api, "post")
+    .mockResolvedValueOnce({ status: 200, data: { candidates: [], truncated: false } })
+    .mockResolvedValue({
     data: {
       id: "real-id",
       reference: "RES-SYNTHETIC",
@@ -163,26 +256,37 @@ test("save waits for server confirmation then opens the generated resident", asy
   expect(screen.getByLabelText("Current resident route").textContent).toBe(
     "/residents/real-id",
   );
-  expect(post.mock.calls[0][1]).toMatchObject({
+  expect(post.mock.calls[0][0]).toBe("residents/duplicate-check/");
+  expect(post.mock.calls[1][0]).toBe("residents/");
+  expect(post.mock.calls[1][1]).toMatchObject({
     nationality: "Synthetic nationality",
     record_status: "Active",
   });
 });
 
 test("failed saves keep the draft open and show a failure", async () => {
-  vi.spyOn(api, "post").mockRejectedValue(new Error("offline"));
+  const post = vi.spyOn(api, "post")
+    .mockResolvedValueOnce({ status: 200, data: { candidates: [], truncated: false } })
+    .mockRejectedValueOnce(new Error("offline"));
   page();
   complete();
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
   await waitFor(() =>
     expect(
-      screen.getAllByText(/Resident could not be saved/).length,
+      screen.getAllByText(/The resident save could not be confirmed/).length,
     ).toBeGreaterThan(0),
   );
   expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe(
     "Synthetic",
   );
-  expect(screen.getByRole("button", { name: "Save profile" })).toBeTruthy();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+
+  fireEvent.submit(
+    screen.getByRole("dialog").querySelector("form")!,
+  );
+
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.calls[1][0]).toBe("residents/");
 });
 
 test("reopening a database resident loads its persisted fields", async () => {

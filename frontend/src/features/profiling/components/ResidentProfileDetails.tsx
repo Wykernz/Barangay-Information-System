@@ -101,14 +101,27 @@ export function ResidentProfileDetails({
   resident,
   relationship,
   actions,
+  selectedSection,
+  onSectionChange,
 }: {
   resident: RecordRow;
   relationship: string;
   actions?: ReactNode;
+  selectedSection?: string;
+  onSectionChange?: (section: string) => void;
 }) {
   const panelId = useId();
   const databaseRecord = resident._storage === "database";
-  const [section, setSection] = useState("personal");
+  const [localSection, setLocalSection] = useState("personal");
+  const section = selectedSection ?? localSection;
+
+  function setSection(nextSection: string) {
+    if (onSectionChange) {
+      onSectionChange(nextSection);
+    } else {
+      setLocalSection(nextSection);
+    }
+  }
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   const [membershipError, setMembershipError] = useState(false);
   const [history, setHistory] = useState<AuditEvent[] | null>(null);

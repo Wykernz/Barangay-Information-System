@@ -2080,3 +2080,18 @@ Final Git inventory review and publication remain pending.
 Batch 4 redesign and subsequent security/operational work
 remain separate. No production readiness is established.
 Original offline/GIS remains 31/40 (77.5 percent), delta zero.
+
+## 2026-12-27 - B01.1 local building-use increment
+
+PRO-014 scoped housing persistence, additive migration/check, existing API omission
+compatibility, housing form/display/filter integration and focused acceptance tests
+are implemented locally. See B01_1_BUILDING_USE.md and the external
+BIMS-B01.1-IMPLEMENTATION-REPORT.md for exact final results, commands, failures,
+timings and review disposition. No commit/push/deployment/production migration.
+Original offline/GIS tracker remains 31/40 = 77.5%, previous 77.5%, delta 0
+percentage points. No whole-BIMS completion score or release readiness claim.
+
+Final local evidence: 78 backend tests (5.69s), 239 frontend tests/30 files
+(20.02s), typecheck/build, isolated schema/OpenAPI and targeted lint/format pass.
+Existing deploy W004/W008 warnings remain. Corrected failed iterations are recorded
+in B01_1_BUILDING_USE.md and the external report. Ready for engineering review only.

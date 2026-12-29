@@ -2,17 +2,20 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { api } from "../../api";
 import { PROPERTY_TYPES } from "../gis/properties";
+import { BUILDING_USE_OPTIONS } from "../profiling/buildingUses";
 import type { HousingUnit } from "./types";
 import "./housing-editor.css";
 
 type Draft = Pick<HousingUnit, "label" | "house_number" | "address_text"> & {
   property_type: string;
+  building_use: string;
 };
 const draftFor = (unit: HousingUnit): Draft => ({
   label: unit.label,
   house_number: unit.house_number || "",
   address_text: unit.address_text || "",
   property_type: unit.property_type || "",
+  building_use: unit.building_use ?? "Not recorded",
 });
 
 function saveError(error: unknown): string {
@@ -56,7 +59,9 @@ export default function HousingDetailsEditor({
     Object.entries(draft)
       .map(([key, value]) => [
         key,
-        key === "property_type" ? value : value.trim(),
+        key === "property_type" || key === "building_use"
+          ? value
+          : value.trim(),
       ])
       .filter(([key, value]) => value !== baseline.current[key as keyof Draft]),
   ) as Partial<Draft>;
@@ -170,6 +175,21 @@ export default function HousingDetailsEditor({
                 {Object.entries(PROPERTY_TYPES).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Building use
+              <select
+                value={draft.building_use}
+                onChange={(event) =>
+                  setDraft({ ...draft, building_use: event.target.value })
+                }
+              >
+                {BUILDING_USE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
                   </option>
                 ))}
               </select>
