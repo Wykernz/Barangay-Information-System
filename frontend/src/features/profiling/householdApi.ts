@@ -1,5 +1,9 @@
 import axios from "axios";
 import { api } from "../../api";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+} from "../../rateLimit";
 import type { RecordRow } from "../../demo/catalog";
 import type { Membership, Occupancy } from "./model";
 
@@ -128,6 +132,8 @@ export function householdError(error: unknown): string {
     return "Your staff session expired. Sign in again, then retry saving the household.";
   if (axios.isAxiosError(error) && error.response?.status === 403)
     return "Your account is not permitted to add or edit household records.";
+  if (axios.isAxiosError(error) && error.response?.status === 429)
+    return formatRateLimitMessage(getRateLimitWaitSeconds(error), "registry");
   if (axios.isAxiosError(error) && !error.response)
     return "The BIMS backend could not be reached. Start Django and check the frontend API proxy. No household was saved.";
   if (

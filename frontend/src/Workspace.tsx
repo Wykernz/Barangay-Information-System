@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChartNoAxesCombined,
   ClipboardList,
+  Database,
   FileLock2,
   HeartHandshake,
   HeartPulse,
@@ -40,6 +41,7 @@ import StaffNavigation from "./components/StaffNavigation";
 import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
 import AppointmentsPage from "./features/appointments/AppointmentsPage";
 import CasesPage from "./features/cases/CasesPage";
+import MigrationPage from "./features/migration/MigrationPage";
 import "./styles/workspace.css";
 import {
   ProfilingProvider,
@@ -126,6 +128,7 @@ export default function Workspace({
     ["/reports", "Reports", ChartNoAxesCombined, "Reports & Analytics"],
 
     ["/audit", "Activity log", Activity, "Administration"],
+    ["/migration", "Data migration", Database],
     ["/settings", "Settings", Settings2],
   ];
   return (
@@ -180,6 +183,7 @@ export default function Workspace({
                 <Route path="/field" element={<FieldWorkspace />} />
                 <Route path="/appointments" element={<AppointmentsPage />} />
                 <Route path="/cases" element={<CasesPage />} />
+                <Route path="/migration" element={<MigrationPage />} />
                 <Route
                   path="/field/sync"
                   element={

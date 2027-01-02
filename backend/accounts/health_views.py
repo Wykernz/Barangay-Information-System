@@ -15,4 +15,4 @@ class HealthWorkspaceSerializer(serializers.Serializer):
 @api_view(["GET"])
 @permission_classes([HealthAccessPermission])
 def health_workspace(request):
-    return Response({"health_only": health_only(request.user), "capture_available": False})
+    return Response({"health_only": health_only(request.user), "capture_available": True})

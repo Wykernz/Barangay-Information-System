@@ -6,7 +6,13 @@ import { api, getSession } from "../../api";
 import { watchLifecycleChange } from "../../pwa/lifecycle";
 import { OfflinePreparation } from "../../pwa/OfflineRecords";
 import { uploadLocationCommand } from "../../pwa/locationCommand";
-import { checkServer, type Connection } from "../../pwa/connection";
+import { checkServerStatus, type Connection } from "../../pwa/connection";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+  isRateLimitedError,
+  RateLimitError,
+} from "../../rateLimit";
 import { retryLocationUpload } from "../../pwa/locationRetry";
 import {
   BatchSyncInterrupted,
@@ -30,6 +36,9 @@ import {
 } from "../../pwa/offlineVault";
 
 function synchronizationError(error: unknown, fallback: string): string {
+  if (isRateLimitedError(error)) {
+    return formatRateLimitMessage(getRateLimitWaitSeconds(error), "sync");
+  }
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 401)
       return "Authentication required. Sign in again with the account that prepared this copy. The location remains queued.";
@@ -44,6 +53,7 @@ export function LocationSync() {
   const [snapshot, setSnapshot] = useState<OfflineSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const retryController = useRef<AbortController | null>(null);
   const probeController = useRef<AbortController | null>(null);
   const uploadInProgress = useRef(false);
@@ -55,6 +65,13 @@ export function LocationSync() {
   const [conflicts, setConflicts] = useState<
     Record<string, CurrentPropertyLocation | "unavailable">
   >({});
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((current) => (current <= 1 ? 0 : current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds > 0]);
   function lockWorkspace() {
     screen.current.abort();
     retryController.current?.abort();
@@ -64,6 +81,7 @@ export function LocationSync() {
     setConflicts({});
     setBatchResult(null);
     setMessage("");
+    setCooldownSeconds(0);
     if (!document.hidden) screen.current = new AbortController();
   }
   useEffect(() => {
@@ -74,22 +92,28 @@ export function LocationSync() {
       unwatchSession();
     };
   }, []);
-  async function probe(): Promise<boolean> {
+  async function probe(throwOnRateLimit = false): Promise<boolean> {
     probeController.current?.abort();
     setConnection("checking");
     const controller = new AbortController();
     probeController.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 6000);
     try {
-      const result = await checkServer(controller.signal);
+      const result = await checkServerStatus(controller.signal);
       if (
         controller.signal.aborted ||
         probeController.current !== controller ||
         document.hidden
       )
         return false;
-      setConnection(result);
-      return result === "reachable";
+      setConnection(result.connection);
+      if (result.rateLimited) {
+        setCooldownSeconds(result.retryAfter ?? 0);
+        setMessage(formatRateLimitMessage(result.retryAfter, "sync"));
+        if (throwOnRateLimit) throw new RateLimitError(result.retryAfter);
+        return false;
+      }
+      return result.connection === "reachable";
     } finally {
       window.clearTimeout(timeout);
     }
@@ -105,6 +129,7 @@ export function LocationSync() {
         setConflicts({});
         setBatchResult(null);
         setMessage("");
+        setCooldownSeconds(0);
       } else {
         screen.current = new AbortController();
         void probe();
@@ -131,6 +156,7 @@ export function LocationSync() {
       setConflicts({});
       setBatchResult(null);
       setMessage("");
+      setCooldownSeconds(0);
 
       if (!document.hidden) {
         screen.current = new AbortController();
@@ -226,6 +252,7 @@ export function LocationSync() {
     if (
       !snapshot ||
       busy ||
+      cooldownSeconds > 0 ||
       uploadInProgress.current ||
       retryController.current ||
       !currentScreen()
@@ -248,7 +275,7 @@ export function LocationSync() {
     setBatchResult(null);
 
     try {
-      if (!(await probe())) {
+      if (!(await probe(true))) {
         throw new Error(
           "Barangay database is unavailable. The encrypted queue was not changed.",
         );
@@ -380,6 +407,11 @@ export function LocationSync() {
       if (error instanceof BatchSyncInterrupted) {
         setBatchResult(error.result);
 
+        if (isRateLimitedError(error.originalError)) {
+          const wait = getRateLimitWaitSeconds(error.originalError);
+          setCooldownSeconds(wait ?? 0);
+        }
+
         setMessage(
           synchronizationError(
             error.originalError,
@@ -387,6 +419,10 @@ export function LocationSync() {
           ),
         );
       } else {
+        if (isRateLimitedError(error)) {
+          const wait = getRateLimitWaitSeconds(error);
+          setCooldownSeconds(wait ?? 0);
+        }
         setMessage(
           synchronizationError(
             error,
@@ -440,6 +476,7 @@ export function LocationSync() {
     if (
       !snapshot ||
       busy ||
+      cooldownSeconds > 0 ||
       uploadInProgress.current ||
       retryController.current ||
       !currentScreen()
@@ -456,7 +493,7 @@ export function LocationSync() {
     try {
       const attempts = await retryLocationUpload(stored, {
         signal: controller.signal,
-        ready: probe,
+        ready: () => probe(true),
         authorize: async () => {
           const session = await getSession();
           const info = await offlineSnapshotInfo();
@@ -524,6 +561,10 @@ export function LocationSync() {
       } else if (controller.signal.aborted || document.hidden) {
         return;
       } else {
+        if (isRateLimitedError(error)) {
+          const wait = getRateLimitWaitSeconds(error);
+          setCooldownSeconds(wait ?? 0);
+        }
         setMessage(
           synchronizationError(
             error,
@@ -576,7 +617,11 @@ export function LocationSync() {
             ? "checking"
             : "unavailable"}
       </p>
-      <button type="button" disabled={busy} onClick={() => void probe()}>
+      <button
+        type="button"
+        disabled={busy || cooldownSeconds > 0}
+        onClick={() => void probe()}
+      >
         Check database
       </button>
       <label>
@@ -614,6 +659,7 @@ export function LocationSync() {
           className="field-sync-primary"
           disabled={
             busy ||
+            cooldownSeconds > 0 ||
             connection !== "reachable" ||
             !pin ||
             (() => {
@@ -677,7 +723,11 @@ export function LocationSync() {
             <button
               type="button"
               disabled={
-                busy || !pin || propertyBlocked || connection !== "reachable"
+                busy ||
+                cooldownSeconds > 0 ||
+                !pin ||
+                propertyBlocked ||
+                connection !== "reachable"
               }
               className="field-sync-primary"
               onClick={() => void upload([item.operation_id])}
@@ -686,7 +736,9 @@ export function LocationSync() {
             </button>
             <button
               type="button"
-              disabled={busy || !pin || propertyBlocked}
+              disabled={
+                busy || cooldownSeconds > 0 || !pin || propertyBlocked
+              }
               className="field-sync-secondary"
               onClick={() => void retryWhileOpen(item.operation_id)}
             >
@@ -776,7 +828,13 @@ export function LocationSync() {
           )}
         </section>
       )}
-      {message && <p role="status">{message}</p>}
+      {cooldownSeconds > 0 ? (
+        <p role="status">
+          {formatRateLimitMessage(cooldownSeconds, "sync")}
+        </p>
+      ) : (
+        message && <p role="status">{message}</p>
+      )}
     </section>
   );
 }

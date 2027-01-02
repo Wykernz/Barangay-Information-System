@@ -1,5 +1,9 @@
 import axios from "axios";
 import { api } from "../../api";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+} from "../../rateLimit";
 
 export type AppointmentStatus =
   "SCHEDULED" | "APPROVED" | "REJECTED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
@@ -98,6 +102,8 @@ export function appointmentError(error: unknown): string {
       return "Your session expired. Sign in again before managing appointments.";
     if (status === 403)
       return "Your account is not permitted to perform this appointment action.";
+    if (status === 429)
+      return formatRateLimitMessage(getRateLimitWaitSeconds(error), "registry");
     if (status === 409 && detail) return detail;
     if (status === 400)
       return detail || "Check the appointment details and try again.";

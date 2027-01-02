@@ -1,5 +1,9 @@
 import axios from "axios";
 import { api } from "../../api";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+} from "../../rateLimit";
 
 export type CaseStatus =
   | "REGISTERED"
@@ -100,6 +104,14 @@ export function caseError(error: unknown): {
           "Explicit Case Officers or Case Administrators access is required. Case records are omitted for accounts without explicit case access.",
       };
     if (status === 409 && detail) return { forbidden: false, message: detail };
+    if (status === 429)
+      return {
+        forbidden: false,
+        message: formatRateLimitMessage(
+          getRateLimitWaitSeconds(error),
+          "registry",
+        ),
+      };
     if (status === 400)
       return {
         forbidden: false,

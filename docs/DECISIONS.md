@@ -1,3 +1,67 @@
+## Phase F overview analytics, audited exports, and data migration authorization (2027-01-02)
+
+- User authorized proceeding to Phase F (`B06-REP-01`, `B06-SEC-03`,
+  `B06-DAT-01/02`, `MIG-001..003`, `IAM-008`, `ANA-001..003`, `PRO-013`).
+- Overview and server-audited aggregate export:
+  - Added permission-gated `appointments_summary` (`appointments.view_appointment`)
+    and `cases_summary` (explicit `Case Officers` / `Case Administrators` group
+    membership + `cases.view_complaintcase`; never implied by `is_superuser`).
+  - Added `POST /api/v1/reports/summary-export/` returning `Cache-Control: private, no-store`
+    formula-neutralized CSV (`text/csv`) and recording a metadata-minimized
+    `reports.summary_export` audit event (section names only, zero PII).
+  - Updated `Reports.tsx` to use the server-audited POST export with `429`
+    handling instead of client-only CSV generation.
+- Controlled data migration staging & promotion (`backend/migration_staging/`):
+  - Stages resident rows separately from canonical `Resident` records with
+    SHA-256 batch checksums, per-row validation (`ERROR`), duplicate candidate
+    warnings (`WARNING`, never auto-merged), explicit reviewer decisions
+    (`APPROVED_NEW` / `SKIPPED_DUPLICATE` / `REJECTED`), and idempotent atomic
+    promotion (`SELECT ... FOR UPDATE`, `on_delete=PROTECT` throughout).
+  - Requires `migration_staging.change_importbatch` for review and both
+    `migration_staging.change_importbatch` + `profiling.add_resident` for
+    promotion. Real-data cutover remains gated on privacy/records approvals.
+
+## Phase E health capture UI authorization (2027-01-02)
+
+- User authorized proceeding to Phase E (`B06-HEA-01/02`, `PRO-011`) after
+  Phase D.
+- Added strictly minimized `/api/v1/health/subjects/?q=...` endpoint protected
+  by `HealthAccessPermission` (`Health Workers`, `Healthcare Administrators`,
+  `Health Administrators`). Requires 2–100 character search, filters to active
+  non-archived residents, caps responses at 15 rows (`truncated` flag), and
+  returns only `id`, `reference`, `given_name`, `middle_name`, `family_name`,
+  `suffix`, `birth_date`, and `sex`. Health-only accounts remain blocked (`403`)
+  from `/api/v1/residents/` and all non-health endpoints.
+- Preserved append-only `HealthAssessment` history (no `PATCH`/`PUT`/`DELETE`),
+  unchanged empty audit metadata (`{}`), and zero offline storage of health
+  records. Flipped `capture_available` to `True` in `/api/v1/health/workspace/`.
+- No schema migration required (`accounts/0002_healthassessment` already exists).
+  Operational privacy, retention, and clinical workflow approvals remain
+  external gates before real-data use.
+
+## Phase D ready engineering bundle authorization (2027-01-02)
+
+- User authorized the Phase D ready engineering bundle:
+  - **B06-OFF-02** (HTTP `429` / `Retry-After` cooldown UX): parse only positive
+    base-10 integer `Retry-After` seconds (clamped to `3600s`; reject zero,
+    negative, float, HTTP-date, or malformed values). Never auto-submit login,
+    auto-upload, or auto-retry when a countdown reaches zero. Preserve input
+    drafts and encrypted offline queues across `429` responses at readiness,
+    CSRF/session, and upload stages; clear countdowns on workspace lock, tab
+    hide, offline event, expiry, unmount, or session lifecycle change.
+  - **B06-SEC-01** (auth audit events): emit sanitized `accounts.login_succeeded`,
+    `accounts.login_failed`, and `accounts.logout` events registered in
+    `EVENT_CATALOG` (`category="sessions"`, `security_event=True`). Never store
+    passwords, raw unknown usernames, CSRF tokens, session IDs, or health notes.
+    Rate-limited (`429`/`503`) and malformed (`400`) login attempts emit zero
+    audit rows to preserve DoS resistance. `accounts.login_succeeded` runs
+    inside the login transaction so rollback prevents false success events.
+  - **B06-OPS-01** (standalone `--schema` Redis runner): `scripts/test_backend_native.py`
+    ensures standalone `--schema` mode uses an isolated non-`6379` Redis URL
+    (starting/stopping `DisposableRedis` when `redis-server` is available, or
+    failing closed when missing). `security.E901`, `E902`, and `E903` remain
+    fully enforced; credentials are never logged.
+
 ## Phase C restricted complaints and cases authorization (2026-12-29)
 
 - User authorized proceeding to Phase C (`CAS-001..006`) after Phase B.

@@ -1,0 +1,150 @@
+/* Controlled Data Migration Staging — aligned with BIMS Ash & Pencil theme tokens */
+
+.migration-page {
+  display: grid;
+  gap: var(--bims-space-5);
+}
+
+.migration-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--bims-space-4);
+}
+
+.migration-header h1 {
+  margin: 4px 0 6px;
+  font-size: var(--bims-heading-size);
+  color: var(--text);
+}
+
+.migration-header p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+.migration-banner {
+  padding: var(--bims-space-4) var(--bims-space-5);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+
+.migration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--bims-space-5);
+  align-items: start;
+}
+
+.migration-panel {
+  display: grid;
+  gap: var(--bims-space-4);
+  padding: var(--bims-space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.migration-panel h2,
+.migration-panel h3 {
+  margin: 0;
+  color: var(--text);
+}
+
+.migration-form {
+  display: grid;
+  gap: var(--bims-space-3);
+}
+
+.migration-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.migration-form input,
+.migration-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated, var(--surface));
+  color: var(--text);
+  font: inherit;
+}
+
+.migration-batch-list,
+.migration-record-list {
+  display: grid;
+  gap: var(--bims-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.migration-card {
+  display: grid;
+  gap: var(--bims-space-2);
+  padding: var(--bims-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--canvas, var(--surface));
+}
+
+.migration-card.is-selected {
+  border-color: var(--accent, var(--border-strong));
+  box-shadow: inset 3px 0 0 var(--accent, var(--text));
+}
+
+.migration-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--bims-space-2);
+}
+
+.migration-meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.migration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bims-space-2);
+  align-items: center;
+}
+
+.migration-issues {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.migration-error {
+  margin: 0;
+  padding: var(--bims-space-3);
+  border: 1px solid var(--danger, var(--border-strong));
+  border-radius: var(--radius-sm);
+  color: var(--danger, var(--text));
+  background: var(--surface);
+}
+
+.migration-status {
+  margin: 0;
+  padding: var(--bims-space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--canvas, var(--surface));
+}

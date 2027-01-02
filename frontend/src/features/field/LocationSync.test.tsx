@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { getSession } from "../../api";
+import { AxiosError } from "axios";
 import { checkServer } from "../../pwa/connection";
 import {
   uploadLocationCommand,
@@ -22,7 +23,17 @@ import {
 import { LocationSync } from "./FieldWorkspace";
 
 vi.mock("../../api", () => ({ api: { get: vi.fn() }, getSession: vi.fn() }));
-vi.mock("../../pwa/connection", () => ({ checkServer: vi.fn() }));
+vi.mock("../../pwa/connection", async () => {
+  const checkServer = vi.fn();
+  return {
+    checkServer,
+    checkServerStatus: async (signal: AbortSignal) => ({
+      connection: await checkServer(signal),
+      rateLimited: false,
+      retryAfter: null,
+    }),
+  };
+});
 vi.mock("../../pwa/OfflineRecords", () => ({ OfflinePreparation: () => null }));
 vi.mock("../../pwa/locationCommand", async (importOriginal) => {
   const original =
@@ -372,4 +383,88 @@ test("backgrounding aborts an in-flight retry without removing the queued point"
   );
   expect(removeQueuedLocation).not.toHaveBeenCalled();
   hidden.mockRestore();
+});
+
+test("429 during location upload preserves queue, shows wait countdown, and clears on lock", async () => {
+  const command = prepareLocationCommand({
+    operationId: "00000000-0000-4000-8000-000000000011",
+    housingUnit: "00000000-0000-4000-8000-000000000012",
+    expectedLocation: null,
+    longitude: 124,
+    latitude: 12,
+    source: "Synthetic 429 upload",
+    collectionMethod: "Staff coordinate entry",
+    accuracy: "",
+    queuedAt: "2026-12-08T00:00:00Z",
+  });
+  vi.mocked(checkServer).mockResolvedValue("reachable");
+  vi.mocked(getSession).mockResolvedValue({
+    managed: false,
+    display_name: "synthetic-staff",
+    health_only: false,
+    role: null,
+    authorization_revision: null,
+    password_change_required: false,
+    username: "synthetic-staff",
+  });
+  vi.mocked(offlineSnapshotInfo).mockResolvedValue({
+    owner: "synthetic-staff",
+    expiresAt: Date.now() + 60000,
+  });
+  vi.mocked(unlockOfflineSnapshot).mockResolvedValue({
+    residents: [],
+    households: [],
+    queuedLocations: [command],
+  });
+  vi.mocked(uploadLocationCommand).mockRejectedValueOnce(
+    new AxiosError("Too Many Requests", "ERR_BAD_REQUEST", undefined, undefined, {
+      status: 429,
+      data: { detail: "Try again later." },
+      statusText: "Too Many Requests",
+      headers: { "retry-after": "20" },
+      config: { headers: {} } as never,
+    }),
+  );
+
+  render(
+    <MemoryRouter>
+      <LocationSync />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Offline app PIN"), {
+    target: { value: "12345678" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review queued locations" }),
+  );
+  await screen.findByText(/Synthetic 429 upload/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Upload location" }));
+
+  await screen.findByText(/Wait 20 seconds before trying again\./);
+  expect(removeQueuedLocation).not.toHaveBeenCalled();
+  expect(
+    (screen.getByRole("button", { name: "Upload location" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Retry up to 3 times while open",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  expect(
+    (screen.getByRole("button", { name: "Check database" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Lock sync workspace" }));
+  expect(
+    screen.queryByText(/Wait \d+ seconds? before trying again\./),
+  ).toBeNull();
+  expect(
+    (screen.getByRole("button", { name: "Check database" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(false);
 });

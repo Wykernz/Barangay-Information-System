@@ -114,3 +114,76 @@ class OverviewTests(TestCase):
         )
         self.client.force_authenticate(user=user)
         self.assertEqual(self.client.get("/api/v1/overview/").status_code, 403)
+
+    def test_overview_gates_appointments_and_explicit_case_summaries(self):
+        from django.contrib.auth.models import Group
+
+        from appointments.models import Appointment, AppointmentService
+        from cases.models import CaseCategory, ComplaintCase
+
+        service = AppointmentService.objects.create(
+            name="Synthetic Clearance",
+            duration_minutes=15,
+            capacity_per_slot=1,
+            created_by=self.user,
+        )
+        start = timezone.now()
+        Appointment.objects.create(
+            service=service,
+            visitor_name="Synthetic Visitor",
+            scheduled_start=start,
+            scheduled_end=start + timezone.timedelta(minutes=15),
+            status="SCHEDULED",
+            created_by=self.user,
+        )
+        category = CaseCategory.objects.create(name="Synthetic Dispute", created_by=self.user)
+        ComplaintCase.objects.create(
+            category=category,
+            summary="Confidential synthetic summary",
+            complainant_name="Private Complainant",
+            status="REGISTERED",
+            created_by=self.user,
+        )
+
+        # Superuser without explicit case group MUST still receive cases_summary=None.
+        superuser_resp = self.client.get("/api/v1/overview/")
+        self.assertEqual(superuser_resp.status_code, 200)
+        self.assertEqual(superuser_resp.data["appointments_summary"]["total"], 1)
+        self.assertEqual(superuser_resp.data["appointments_summary"]["scheduled"], 1)
+        self.assertIsNone(superuser_resp.data["cases_summary"])
+
+        # User with explicit Case Officers group receives aggregate case counts only.
+        case_group, _ = Group.objects.get_or_create(name="Case Officers")
+        self.user.groups.add(case_group)
+        case_resp = self.client.get("/api/v1/overview/")
+        self.assertEqual(case_resp.status_code, 200)
+        self.assertEqual(case_resp.data["cases_summary"]["total"], 1)
+        self.assertEqual(case_resp.data["cases_summary"]["open"], 1)
+        self.assertNotIn("Private Complainant", str(case_resp.data))
+
+    def test_summary_export_audits_and_respects_permissions(self):
+        from audit.models import AuditEvent
+
+        # Anonymous denied.
+        anon = APIClient()
+        self.assertEqual(anon.post("/api/v1/reports/summary-export/").status_code, 403)
+        self.assertFalse(AuditEvent.objects.filter(action="reports.summary_export").exists())
+
+        # GET rejected.
+        self.assertEqual(self.client.get("/api/v1/reports/summary-export/").status_code, 405)
+
+        # Authorized POST returns private, no-store CSV and writes payload-free audit event.
+        response = self.client.post("/api/v1/reports/summary-export/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertIn("private", response["Cache-Control"])
+        body = response.content.decode("utf-8")
+        self.assertIn("Metric,Count", body)
+        self.assertIn("Registered persons", body)
+        self.assertIn("Complaints & cases (total),Unavailable", body)
+
+        event = AuditEvent.objects.get(action="reports.summary_export")
+        self.assertEqual(event.actor_id, self.user.pk)
+        self.assertEqual(event.metadata["format"], "csv")
+        self.assertNotIn("cases", event.metadata["included_sections"])

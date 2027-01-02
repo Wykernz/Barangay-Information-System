@@ -16,6 +16,11 @@ import {
   signIn,
   validateStaffSession,
 } from "./api";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+  isRateLimitedError,
+} from "./rateLimit";
 import { clearOfflineSnapshot, offlineSnapshotInfo } from "./pwa/offlineVault";
 import { announceLifecycleChange, watchLifecycleChange } from "./pwa/lifecycle";
 import { OfflineRecords } from "./pwa/OfflineRecords";
@@ -32,19 +37,39 @@ const AdministratorGate = lazy(
 function Login() {
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    return watchLifecycleChange("session", () => {
+      setCooldownSeconds(0);
+    });
+  }, []);
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((current) => (current <= 1 ? 0 : current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds > 0]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (cooldownSeconds > 0) return;
     const data = new FormData(event.currentTarget);
     setError("");
     setPending(true);
     try {
       await signIn(String(data.get("username")), String(data.get("password")));
       await queryClient.invalidateQueries({ queryKey: ["session"] });
-    } catch {
-      setError(
-        "Unable to sign in. Check your credentials and connection, then try again.",
-      );
+    } catch (failure) {
+      if (isRateLimitedError(failure)) {
+        const wait = getRateLimitWaitSeconds(failure);
+        setCooldownSeconds(wait ?? 0);
+        setError(formatRateLimitMessage(wait, "login"));
+      } else {
+        setError(
+          "Unable to sign in. Check your credentials and connection, then try again.",
+        );
+      }
     } finally {
       setPending(false);
     }
@@ -85,12 +110,18 @@ function Login() {
             required
             maxLength={1024}
           />
-          {error && (
+          {cooldownSeconds > 0 ? (
             <p role="alert" className="error">
-              {error}
+              {formatRateLimitMessage(cooldownSeconds, "login")}
             </p>
+          ) : (
+            error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )
           )}
-          <button disabled={pending}>
+          <button disabled={pending || cooldownSeconds > 0}>
             {pending ? "Signing in…" : "Sign in"}
           </button>
         </form>

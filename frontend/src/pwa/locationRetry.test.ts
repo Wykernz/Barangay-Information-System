@@ -1,5 +1,6 @@
 import { AxiosError } from "axios";
 import { expect, test, vi } from "vitest";
+import { RateLimitError } from "../rateLimit";
 import { prepareLocationCommand } from "./locationCommand";
 import { retryLocationUpload } from "./locationRetry";
 
@@ -102,4 +103,50 @@ test("three unavailable readiness checks never submit a location", async () => {
     }),
   ).rejects.toThrow(/database is unavailable/);
   expect(send).not.toHaveBeenCalled();
+});
+
+test("429 during readiness, authorization, or upload stops immediately without pausing or retrying", async () => {
+  const pause = vi.fn().mockResolvedValue(undefined);
+  const sendOnReady429 = vi.fn();
+  await expect(
+    retryLocationUpload(command, {
+      signal: new AbortController().signal,
+      ready: async () => {
+        throw new RateLimitError(15);
+      },
+      authorize: async () => {},
+      send: sendOnReady429,
+      pause,
+    }),
+  ).rejects.toBeInstanceOf(RateLimitError);
+  expect(sendOnReady429).not.toHaveBeenCalled();
+  expect(pause).not.toHaveBeenCalled();
+
+  const sendOnAuth429 = vi.fn();
+  await expect(
+    retryLocationUpload(command, {
+      signal: new AbortController().signal,
+      ready: async () => true,
+      authorize: async () => {
+        throw httpError(429);
+      },
+      send: sendOnAuth429,
+      pause,
+    }),
+  ).rejects.toMatchObject({ response: { status: 429 } });
+  expect(sendOnAuth429).not.toHaveBeenCalled();
+  expect(pause).not.toHaveBeenCalled();
+
+  const send429 = vi.fn().mockRejectedValue(httpError(429));
+  await expect(
+    retryLocationUpload(command, {
+      signal: new AbortController().signal,
+      ready: async () => true,
+      authorize: async () => {},
+      send: send429,
+      pause,
+    }),
+  ).rejects.toMatchObject({ response: { status: 429 } });
+  expect(send429).toHaveBeenCalledTimes(1);
+  expect(pause).not.toHaveBeenCalled();
 });

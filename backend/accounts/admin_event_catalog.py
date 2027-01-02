@@ -93,6 +93,13 @@ EVENT_CATALOG = {
     "accounts.admin.sessions_revoke_denied": EventDefinition(
         "Session revocation rejected", "sessions", "denied", True
     ),
+    "accounts.login_succeeded": EventDefinition(
+        "Account sign-in succeeded", "sessions", "success", True
+    ),
+    "accounts.login_failed": EventDefinition(
+        "Account sign-in rejected", "sessions", "denied", True
+    ),
+    "accounts.logout": EventDefinition("Account signed out", "sessions", "success", True),
     "accounts.password_changed": EventDefinition(
         "Account password changed", "credentials", "success", True
     ),

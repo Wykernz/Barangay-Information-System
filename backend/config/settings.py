@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "households",
     "appointments",
     "cases",
+    "migration_staging",
 ]
 if GIS_ENABLED:
     # Preserve the local GIS label used by migrations and permissions.
@@ -117,6 +118,8 @@ SPECTACULAR_SETTINGS = {
         "AppointmentStatusEnum": "appointments.models.STATUS_CHOICES",
         "CaseStatusEnum": "cases.models.CASE_STATUS_CHOICES",
         "CaseActivityTypeEnum": "cases.models.ACTIVITY_TYPE_CHOICES",
+        "ImportBatchStatusEnum": "migration_staging.models.BATCH_STATUS_CHOICES",
+        "DataQualityIssueStatusEnum": "migration_staging.models.ISSUE_STATUS_CHOICES",
     },
 }
 TIME_ZONE = "Asia/Manila"

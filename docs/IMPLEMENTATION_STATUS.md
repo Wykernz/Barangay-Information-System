@@ -1,5 +1,131 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Phase F overview analytics, audited exports & migration staging — 2027-01-02
+
+Implemented the authorized Phase F deliverables (`B06-REP-01`, `B06-SEC-03`,
+`B06-DAT-01/02`, `MIG-001..003`, `IAM-008`):
+- **Overview & server-audited aggregate export:** Updated
+  `backend/common/overview.py` and `config/urls.py` with permission-gated
+  `appointments_summary`, explicitly case-group-gated `cases_summary` (denied
+  even to superusers without `Case Officers` / `Case Administrators`), and
+  `POST /api/v1/reports/summary-export/` (formula-neutralized CSV,
+  `private, no-store`, payload-free `reports.summary_export` audit event).
+  Updated `frontend/src/pages/Reports.tsx` and `Dashboard.tsx` types.
+- **Controlled data migration staging & promotion:** Added Django app
+  `backend/migration_staging/` (`ImportBatch`, `StagingRecord`,
+  `DataQualityIssue`, migration `0001_initial`, `on_delete=PROTECT` throughout),
+  transactional staging/review/idempotent-promotion services with SHA-256
+  checksums and duplicate-candidate warnings (never auto-merged), REST endpoints
+  at `/api/v1/migration-batches/`, and frontend
+  `frontend/src/features/migration/` wired at `/migration` in `Workspace.tsx`.
+  Added `ImportBatchStatusEnum` and `DataQualityIssueStatusEnum` overrides in
+  `config/settings.py`.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points** (Reports/Migration are outside the 10-phase
+  upgrade denominator).
+
+Validation:
+- Backend: `makemigrations --check --dry-run` (no drift), Ruff lint/format,
+  `manage.py check`, and `spectacular --validate` (**0 warnings, 0 errors**).
+  Isolated PostgreSQL 16 pytest (`common/tests.py` 5/5,
+  `migration_staging/test_migration_staging.py` 4/4,
+  `appointments/test_appointments.py` 3/3, `cases/test_cases.py` 2/2):
+  **14/14 passed** (24.02s; cluster stopped).
+- Frontend: Prettier clean on all new/touched files; `tsc --noEmit`,
+  `MigrationPage.test.tsx` (1/1), `Reports.test.tsx` (3/3),
+  `Dashboard.test.tsx` (5/5), and production `vite build` (10.29s; largest
+  chunk `437.36 kB`) passed.
+- Remaining: external **Phase G** authoritative GIS data/licensing/tolerance
+  (`B06-GIS-01..04`) and **Phase H** production deployment, backup/restore
+  drills, physical Android/iOS acceptance, and WCAG 2.2 AA audit
+  (`B06-OPS-02..04`, `B06-QA-02/03`, `B06-REL-01`).
+
+## Phase E health capture UI — 2027-01-02
+
+Implemented the authorized Phase E Health Capture UI (`B06-HEA-01/02`,
+`PRO-011`) with no schema migration required:
+- **Backend:** Added minimized `/api/v1/health/subjects/?q=...` lookup in
+  `backend/accounts/health_records.py` and `backend/config/urls.py`
+  (`HealthAccessPermission`, 2–100 char query, active/non-archived only, cap 15
+  with `truncated`, 8 minimal fields only; health-only accounts remain blocked
+  from `/api/v1/residents/`). Enriched `HealthAssessmentSerializer` with
+  read-only `person_reference`, `person_name`, and `created_by_username` while
+  keeping `PATCH`/`PUT`/`DELETE` disabled (`405`) and audit metadata `{}`.
+  Set `capture_available: True` in `backend/accounts/health_views.py`.
+- **Frontend:** Added `frontend/src/features/health/api.ts`, `health.css`, and
+  `HealthWorkspace.test.tsx`; replaced the stub in
+  `frontend/src/HealthWorkspace.tsx` with the access-gated, append-only Health
+  Profiling workspace (subject search, dated note capture with 2000-char
+  counters, local-date bounds, `429` draft preservation, and filterable
+  expandable assessment history). No offline health storage.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points** (Health Capture UI is outside the 10-phase
+  upgrade denominator).
+
+Validation:
+- Backend: Ruff lint and format passed on all 6 touched Python files;
+  `manage.py check` and `manage.py spectacular --validate` passed (0 issues,
+  0 warnings). Isolated PostgreSQL 16 pytest (`test_health_views.py`,
+  `test_health_records.py`, `test_health_assessment_api.py`,
+  `test_health_access_hardening.py`, `test_health_subjects.py`,
+  `test_access.py`, `test_staff_roles.py`): **109/109 passed** (10.41s;
+  cluster stopped).
+- Frontend: Prettier clean on all 4 new/touched files; `tsc --noEmit`,
+  `HealthWorkspace.test.tsx` (4/4) + `App.access.test.tsx` (20/20), and
+  production `vite build` (15.78s; largest chunk `437.35 kB`) passed.
+- Remaining: privacy/retention/clinical workflow sign-off before real-data use,
+  Phase F (Data Migration `MIG-001..003` + Reports/Exports expansion),
+  authoritative GIS data, and physical-device/HTTPS rollout acceptance.
+
+## Phase D ready engineering bundle — 2027-01-02
+
+Implemented the authorized Phase D ready engineering bundle:
+- **B06-OFF-02 (HTTP `429` / `Retry-After` cooldown UX):** Added
+  `frontend/src/rateLimit.ts` (strict integer `Retry-After` parsing, clamping
+  to 3600s, context-specific messages), `checkServerStatus()` in
+  `pwa/connection.ts`, immediate `429` abort in `pwa/locationRetry.ts`,
+  countdown/draft-preserving login cooldown in `App.tsx`, lock/visibility/expiry/
+  offline-safe sync cooldown in `FieldWorkspace.tsx` (`LocationSync`), and
+  consistent `429` messages across `residentApi.ts`, `householdApi.ts`,
+  `profiling/api.ts`, `appointments/api.ts`, and `cases/api.ts`.
+- **B06-SEC-01 (auth audit events):** Added sanitized `accounts.login_succeeded`,
+  `accounts.login_failed`, and `accounts.logout` events in
+  `backend/accounts/views.py` and registered them in
+  `backend/accounts/admin_event_catalog.py`. Unknown usernames, passwords, CSRF
+  tokens, and session IDs are never stored; `400`/`429`/`503` responses emit no
+  audit rows; `login_succeeded` participates in the login transaction.
+- **B06-OPS-01 (standalone `--schema` Redis runner):** Added
+  `configure_schema_redis()` in `scripts/test_backend_native.py` to manage an
+  isolated non-`6379` `DisposableRedis` instance (or reject port `6379` / fail
+  closed when `redis-server` is missing) while keeping `E901`/`E902`/`E903`
+  active.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points** (these items are outside the 10-phase upgrade
+  denominator).
+
+Validation:
+- Frontend: `tsc --noEmit` and production `vite build` passed (15.60s; largest
+  chunk 423.70 kB); focused Vitest suites **79/79 passed** across 9 files
+  (`rateLimit.test.ts` 22, `connection.test.ts` 11, `locationRetry.test.ts` 4,
+  `App.rateLimit.test.tsx` 2, `App.access.test.tsx` 20, `LocationSync.test.tsx`
+  10, `profiling/api.test.ts` 6, `AppointmentsPage.test.tsx` 2,
+  `CasesPage.test.tsx` 2). New frontend files formatted with Prettier; 12
+  existing touched files retain baseline Prettier warnings (not bulk-reformatted).
+- Backend: Ruff lint and format passed on all 5 touched Python files;
+  `scripts/test_schema_runner.py` **5/5 passed** (0.73s); `manage.py check` and
+  `manage.py spectacular --validate` passed (0 issues).
+- Isolated PostgreSQL 16: `accounts/tests.py`,
+  `accounts/test_administration_read_security.py` (56/56), and
+  `accounts/test_account_reactivation.py` (56/56) passed (**130/131** on first
+  run); after adding `temporary_password_issued_at` to the new test fixture to
+  satisfy `account_temporary_password_consistent`, `accounts/test_auth_audit.py`
+  passed **8/8** (19.42s). Disposable clusters stopped.
+- Remaining: native Debian WSL `--schema` run with live `redis-server`,
+  governance decisions (`B06-GOV-01..03`, `B06-REG-07/08`, `B06-OFF-01`),
+  export auditing (`B06-SEC-03`), Health capture UI (`B06-HEA-02`), Data
+  Migration (`B06-DAT-01/02`), authoritative GIS data, and physical-device/HTTPS
+  rollout acceptance.
+
 ## Phase C restricted complaints & cases + Appointments UI polish — 2026-12-29
 
 Implemented Ash & Pencil design polish for Appointments (`appointments.css`) and

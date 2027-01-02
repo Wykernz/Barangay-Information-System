@@ -1,5 +1,9 @@
 import axios from "axios";
 import { api } from "../../api";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+} from "../../rateLimit";
 import type { RecordRow } from "../../demo/catalog";
 
 export const residentFields = {
@@ -471,6 +475,9 @@ export function residentError(error: unknown): string {
 
     if (status === 403)
       return "Your account is not permitted to perform this resident operation. Contact an administrator.";
+
+    if (status === 429)
+      return formatRateLimitMessage(getRateLimitWaitSeconds(error), "registry");
 
     if (!error.response)
       return "The BIMS backend could not be reached or did not respond. Refresh the resident record to confirm its current state before retrying.";

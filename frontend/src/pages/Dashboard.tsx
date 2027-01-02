@@ -24,6 +24,23 @@ type Overview = {
   housing_units: number;
   occupied_units: number;
   mapped_units: number | null;
+  appointments_summary?: {
+    total: number;
+    scheduled: number;
+    approved: number;
+    completed: number;
+    cancelled: number;
+    rejected: number;
+    no_show: number;
+  } | null;
+  cases_summary?: {
+    total: number;
+    open: number;
+    resolved: number;
+    withdrawn: number;
+    referred: number;
+    closed: number;
+  } | null;
   age_groups: Record<string, number>;
   household_sizes?: Record<string, number>;
   water_sources?: Record<string, number>;

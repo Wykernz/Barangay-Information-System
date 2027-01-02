@@ -29,7 +29,7 @@ def test_health_workspace_requires_explicit_group_even_for_superuser(granted):
     groups.filter.assert_any_call(name__in=HEALTH_ACCESS_GROUPS)
 
     if granted:
-        assert response.data["capture_available"] is False
+        assert response.data["capture_available"] is True
 
 
 def test_health_workspace_rejects_anonymous_requests():

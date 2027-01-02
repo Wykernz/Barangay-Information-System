@@ -1,19 +1,46 @@
-"""Read-only, database-backed counts for the staff overview."""
+"""Read-only, database-backed counts and audited aggregate exports."""
 
+import csv
+import io
 from datetime import date
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from appointments.models import Appointment
+from audit.services import record_event
+from cases.models import ComplaintCase
+from cases.permissions import CASE_ACCESS_GROUPS
 from households.models import Family, Household, HouseholdOccupancy, HousingUnit
 from profiling.models import Resident
+
+
+class AppointmentSummarySerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    scheduled = serializers.IntegerField()
+    approved = serializers.IntegerField()
+    completed = serializers.IntegerField()
+    cancelled = serializers.IntegerField()
+    rejected = serializers.IntegerField()
+    no_show = serializers.IntegerField()
+
+
+class CaseSummarySerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    open = serializers.IntegerField()
+    resolved = serializers.IntegerField()
+    withdrawn = serializers.IntegerField()
+    referred = serializers.IntegerField()
+    closed = serializers.IntegerField()
 
 
 class OverviewSerializer(serializers.Serializer):
@@ -25,6 +52,8 @@ class OverviewSerializer(serializers.Serializer):
     housing_units = serializers.IntegerField()
     occupied_units = serializers.IntegerField()
     mapped_units = serializers.IntegerField(allow_null=True)
+    appointments_summary = AppointmentSummarySerializer(allow_null=True)
+    cases_summary = CaseSummarySerializer(allow_null=True)
     age_groups = serializers.DictField(child=serializers.IntegerField())
     household_sizes = serializers.DictField(child=serializers.IntegerField())
     water_sources = serializers.DictField(child=serializers.IntegerField())
@@ -181,17 +210,57 @@ def household_size_distribution(active_households, today):
     return household_sizes
 
 
-@extend_schema(responses=OverviewSerializer)
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
-def overview(request):
+def _csv_cell(value: object) -> str:
+    """Neutralize spreadsheet formula prefixes on exported text cells."""
+    text = str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{text}"
+    return text
+
+
+def _build_appointments_summary(user) -> dict | None:
+    if not user.has_perm("appointments.view_appointment"):
+        return None
+    counts = Appointment.objects.aggregate(
+        total=Count("id"),
+        scheduled=Count("id", filter=Q(status="SCHEDULED")),
+        approved=Count("id", filter=Q(status="APPROVED")),
+        completed=Count("id", filter=Q(status="COMPLETED")),
+        cancelled=Count("id", filter=Q(status="CANCELLED")),
+        rejected=Count("id", filter=Q(status="REJECTED")),
+        no_show=Count("id", filter=Q(status="NO_SHOW")),
+    )
+    return counts
+
+
+def _build_cases_summary(user) -> dict | None:
+    # Explicit case-group membership only; never implied by superuser or generic admin.
+    explicit_case_access = bool(
+        user.is_authenticated
+        and user.is_active
+        and user.groups.filter(name__in=CASE_ACCESS_GROUPS).exists()
+        and user.has_perm("cases.view_complaintcase")
+    )
+    if not explicit_case_access:
+        return None
+    return ComplaintCase.objects.aggregate(
+        total=Count("id"),
+        open=Count("id", filter=Q(status__in=("REGISTERED", "ASSIGNED", "IN_REVIEW"))),
+        resolved=Count("id", filter=Q(status="RESOLVED")),
+        withdrawn=Count("id", filter=Q(status="WITHDRAWN")),
+        referred=Count("id", filter=Q(status="REFERRED")),
+        closed=Count("id", filter=Q(status="CLOSED")),
+    )
+
+
+def build_overview_payload(user) -> dict:
     required = (
         "profiling.view_resident",
         "households.view_household",
         "households.view_housingunit",
     )
 
-    if not request.user.has_perms(required):
+    if not user.has_perms(required):
         raise PermissionDenied("Overview requires registry view permissions.")
 
     today = timezone.localdate()
@@ -245,7 +314,7 @@ def overview(request):
 
     mapped_units = None
 
-    if settings.GIS_ENABLED and request.user.has_perm("gis.view_housinglocation"):
+    if settings.GIS_ENABLED and user.has_perm("gis.view_housinglocation"):
         from gis.models import HousingLocation
 
         mapped_units = (
@@ -264,51 +333,131 @@ def overview(request):
             is_active=True,
             household__is_active=True,
         ).count()
-        if request.user.has_perm("households.view_family")
+        if user.has_perm("households.view_family")
         else None
     )
 
-    return Response(
-        {
-            "as_of": today,
-            "registered_persons": resident_counts["registered_persons"],
-            "verified_residents": resident_counts["verified_residents"],
-            "active_households": household_counts["total"],
-            "registered_families": registered_families,
-            "housing_units": housing_unit_count,
-            "occupied_units": occupied_unit_count,
-            "mapped_units": mapped_units,
-            "age_groups": age_groups,
-            "household_sizes": household_sizes,
-            "water_sources": choice_distribution(
-                active_households,
-                "water_source",
-                Household._meta.get_field("water_source").choices,
-            ),
-            "sanitation": choice_distribution(
-                active_households,
-                "sanitation_type",
-                Household._meta.get_field("sanitation_type").choices,
-            ),
-            "data_quality": {
-                "Residents missing birthdate": resident_counts["missing_birthdate"],
-                "Residents awaiting verification": resident_counts["awaiting_verification"],
-                "Residents missing residency classification": resident_counts[
-                    "pending_classification"
-                ],
-                "Households missing water source": household_counts["missing_water_source"],
-                "Households missing sanitation": household_counts["missing_sanitation"],
-                "Housing units without current occupancy": unoccupied_unit_count,
-            },
-            "residency": {
-                "Resident": resident_counts["resident_count"],
-                "Non-resident": resident_counts["non_resident_count"],
-                "Pending classification": resident_counts["pending_classification"],
-            },
-            "sex": {
-                "Male": resident_counts["male_count"],
-                "Female": resident_counts["female_count"],
-                "Other or not recorded": resident_counts["other_sex_count"],
-            },
-        }
+    return {
+        "as_of": today,
+        "registered_persons": resident_counts["registered_persons"],
+        "verified_residents": resident_counts["verified_residents"],
+        "active_households": household_counts["total"],
+        "registered_families": registered_families,
+        "housing_units": housing_unit_count,
+        "occupied_units": occupied_unit_count,
+        "mapped_units": mapped_units,
+        "appointments_summary": _build_appointments_summary(user),
+        "cases_summary": _build_cases_summary(user),
+        "age_groups": age_groups,
+        "household_sizes": household_sizes,
+        "water_sources": choice_distribution(
+            active_households,
+            "water_source",
+            Household._meta.get_field("water_source").choices,
+        ),
+        "sanitation": choice_distribution(
+            active_households,
+            "sanitation_type",
+            Household._meta.get_field("sanitation_type").choices,
+        ),
+        "data_quality": {
+            "Residents missing birthdate": resident_counts["missing_birthdate"],
+            "Residents awaiting verification": resident_counts["awaiting_verification"],
+            "Residents missing residency classification": resident_counts["pending_classification"],
+            "Households missing water source": household_counts["missing_water_source"],
+            "Households missing sanitation": household_counts["missing_sanitation"],
+            "Housing units without current occupancy": unoccupied_unit_count,
+        },
+        "residency": {
+            "Resident": resident_counts["resident_count"],
+            "Non-resident": resident_counts["non_resident_count"],
+            "Pending classification": resident_counts["pending_classification"],
+        },
+        "sex": {
+            "Male": resident_counts["male_count"],
+            "Female": resident_counts["female_count"],
+            "Other or not recorded": resident_counts["other_sex_count"],
+        },
+    }
+
+
+@extend_schema(responses=OverviewSerializer)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def overview(request):
+    return Response(build_overview_payload(request.user))
+
+
+@extend_schema(request=None, responses={(200, "text/csv"): OpenApiTypes.BINARY})
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def summary_export(request):
+    """Server-audited aggregate CSV export (zero personal details)."""
+    payload = build_overview_payload(request.user)
+    appointments = payload["appointments_summary"]
+    cases = payload["cases_summary"]
+
+    included_sections = ["registry"]
+    if payload["registered_families"] is not None:
+        included_sections.append("families")
+    if payload["mapped_units"] is not None:
+        included_sections.append("gis_recorded_locations")
+    if appointments is not None:
+        included_sections.append("appointments")
+    if cases is not None:
+        included_sections.append("cases")
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["Metric", "Count"])
+    rows = [
+        ("Reporting date (as of)", payload["as_of"].isoformat()),
+        ("Registered persons", payload["registered_persons"]),
+        ("Verified residents", payload["verified_residents"]),
+        ("Active households", payload["active_households"]),
+        (
+            "Registered families",
+            payload["registered_families"]
+            if payload["registered_families"] is not None
+            else "Unavailable",
+        ),
+        ("Active housing units", payload["housing_units"]),
+        ("Occupied housing units", payload["occupied_units"]),
+        (
+            "Housing units with recorded locations",
+            payload["mapped_units"] if payload["mapped_units"] is not None else "Unavailable",
+        ),
+        (
+            "Appointments (total)",
+            appointments["total"] if appointments is not None else "Unavailable",
+        ),
+        (
+            "Appointments (active scheduled/approved)",
+            (appointments["scheduled"] + appointments["approved"])
+            if appointments is not None
+            else "Unavailable",
+        ),
+        (
+            "Complaints & cases (total)",
+            cases["total"] if cases is not None else "Unavailable",
+        ),
+        (
+            "Complaints & cases (open)",
+            cases["open"] if cases is not None else "Unavailable",
+        ),
+    ]
+    for label, value in rows:
+        writer.writerow([_csv_cell(label), _csv_cell(value)])
+
+    record_event(
+        action="reports.summary_export",
+        target=request.user,
+        actor=request.user,
+        metadata={"format": "csv", "included_sections": included_sections},
     )
+
+    response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="payahan-bims-operational-summary.csv"'
+    response["Cache-Control"] = "private, no-store"
+    return response

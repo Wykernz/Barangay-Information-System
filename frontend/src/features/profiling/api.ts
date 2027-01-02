@@ -3,6 +3,10 @@
  */
 import axios from "axios";
 import { api } from "../../api";
+import {
+  formatRateLimitMessage,
+  getRateLimitWaitSeconds,
+} from "../../rateLimit";
 
 export type Page<T> = {
   count: number;
@@ -112,13 +116,13 @@ function failure(error: unknown): ProfilingRequestError {
     409: "This record changed. Reload it before trying again.",
     429: "Too many requests. Try again later.",
   };
-  return new ProfilingRequestError(
-    status,
-    fields,
-    status
-      ? (messages[status] ?? "The server could not complete the request.")
-      : "Cannot reach the server. No change was confirmed.",
-  );
+  const message =
+    status === 429
+      ? formatRateLimitMessage(getRateLimitWaitSeconds(error), "registry")
+      : status
+        ? (messages[status] ?? "The server could not complete the request.")
+        : "Cannot reach the server. No change was confirmed.";
+  return new ProfilingRequestError(status, fields, message);
 }
 async function request<T>(
   method: "get" | "post" | "patch",

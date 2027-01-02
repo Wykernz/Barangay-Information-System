@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { checkServer } from "./connection";
+import { checkServer, checkServerStatus } from "./connection";
 afterEach(() => vi.unstubAllGlobals());
 test.each([200, 401, 403])(
   "real JSON API response %s proves reachability, not sign-in",
@@ -50,4 +50,44 @@ test("database readiness failure is unavailable", async () => {
     ),
   );
   expect(await checkServer(new AbortController().signal)).toBe("unavailable");
+});
+
+test("429 readiness returns rateLimited metadata with parsed integer Retry-After", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response('{"detail":"Try again later."}', {
+        status: 429,
+        headers: {
+          "content-type": "application/json",
+          "Retry-After": "18",
+        },
+      }),
+    ),
+  );
+  expect(await checkServerStatus(new AbortController().signal)).toEqual({
+    connection: "unavailable",
+    rateLimited: true,
+    retryAfter: 18,
+  });
+});
+
+test("429 readiness ignores malformed Retry-After values", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response('{"detail":"Try again later."}', {
+        status: 429,
+        headers: {
+          "content-type": "application/json",
+          "Retry-After": "invalid-date",
+        },
+      }),
+    ),
+  );
+  expect(await checkServerStatus(new AbortController().signal)).toEqual({
+    connection: "unavailable",
+    rateLimited: true,
+    retryAfter: null,
+  });
 });

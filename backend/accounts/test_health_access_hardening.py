@@ -10,6 +10,7 @@ pytestmark = pytest.mark.django_db
 HEALTH_ENDPOINTS = (
     "/api/v1/health/workspace/",
     "/api/v1/health/assessments/",
+    "/api/v1/health/subjects/?q=test",
 )
 
 

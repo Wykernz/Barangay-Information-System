@@ -1,5 +1,70 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2027-01-02 Phase F overview, audited exports & migration staging (B06-REP-01, B06-SEC-03, B06-DAT-01/02)
+
+- `ANA-001..003`, `PRO-013`, `IAM-008`: `backend/common/overview.py` adds
+  permission-gated `appointments_summary`, explicitly case-group-gated
+  `cases_summary`, and `POST /api/v1/reports/summary-export/` with formula
+  neutralization, `private, no-store` headers, and `reports.summary_export`
+  auditing; `frontend/src/pages/Reports.tsx` uses the server-audited endpoint.
+- `MIG-001..003`: `backend/migration_staging/` (`ImportBatch`, `StagingRecord`,
+  `DataQualityIssue`, migration `0001_initial`, transactional services, API
+  routes at `/api/v1/migration-batches/`), plus
+  `frontend/src/features/migration/` wired at `/migration` in `Workspace.tsx`.
+  Added `ImportBatchStatusEnum` and `DataQualityIssueStatusEnum` overrides in
+  `config/settings.py` and UUID path parameter annotation for clean OpenAPI.
+- Evidence: isolated PostgreSQL 16 (`common/tests.py` 5/5,
+  `migration_staging/test_migration_staging.py` 4/4,
+  `appointments/test_appointments.py` 3/3, `cases/test_cases.py` 2/2):
+  **14/14 passed** (24.02s). Ruff lint/format, `manage.py check`, and
+  `spectacular --validate`: **0 warnings, 0 errors**. Frontend `tsc --noEmit`,
+  `Reports.test.tsx` (3/3), `Dashboard.test.tsx` (5/5),
+  `MigrationPage.test.tsx` (1/1), and production `vite build` (10.29s) passed.
+
+## 2027-01-02 Phase E health capture UI (B06-HEA-01/02, PRO-011, IAM-004)
+
+- `backend/accounts/health_records.py`, `backend/accounts/health_views.py`,
+  `backend/config/urls.py`: added `/api/v1/health/subjects/` minimized resident
+  lookup (8 fields, 2–100 char query, active/non-archived only, cap 15 with
+  `truncated`), enriched `HealthAssessmentSerializer` read-only labels
+  (`person_reference`, `person_name`, `created_by_username`), and flipped
+  `capture_available` to `True`.
+- `frontend/src/features/health/api.ts`, `health.css`,
+  `frontend/src/HealthWorkspace.tsx`: implemented explicit health-access gate,
+  minimized subject lookup, append-only dated assessment capture (CSRF + POST,
+  2000-char counters, local date validation, `429` draft preservation), and
+  filterable assessment history with expandable note details.
+- Evidence: isolated PostgreSQL 16 (`test_health_views.py`,
+  `test_health_records.py`, `test_health_assessment_api.py`,
+  `test_health_access_hardening.py`, `test_health_subjects.py`,
+  `test_access.py`, `test_staff_roles.py`): **109/109 passed** (10.41s).
+  Ruff lint/format, `manage.py check`, and `spectacular --validate`: 0 issues.
+  Frontend Prettier, `tsc --noEmit`, `HealthWorkspace.test.tsx` (4/4) +
+  `App.access.test.tsx` (20/20), and production `vite build` (15.78s) passed.
+
+## 2027-01-02 Phase D ready engineering bundle (B06-OFF-02, B06-SEC-01, B06-OPS-01)
+
+- `B06-OFF-02` (`IAM-007`, `NFR-SEC-001`): `frontend/src/rateLimit.ts`,
+  `pwa/connection.ts` (`checkServerStatus`), `pwa/locationRetry.ts`, `App.tsx`
+  (`Login`), `features/field/FieldWorkspace.tsx` (`LocationSync`), and error
+  adapters in `residentApi.ts`, `householdApi.ts`, `profiling/api.ts`,
+  `appointments/api.ts`, and `cases/api.ts`. Evidence: `tsc --noEmit`,
+  `vite build` (15.60s), `rateLimit.test.ts` (22/22), `connection.test.ts`
+  (11/11), `locationRetry.test.ts` (4/4), `App.rateLimit.test.tsx` (2/2),
+  `App.access.test.tsx` (20/20), `LocationSync.test.tsx` (10/10),
+  `profiling/api.test.ts` (6/6), `AppointmentsPage.test.tsx` (2/2),
+  `CasesPage.test.tsx` (2/2).
+- `B06-SEC-01` (`IAM-006`, `NFR-SEC-001`): `backend/accounts/views.py`
+  (`accounts.login_succeeded`, `accounts.login_failed`, `accounts.logout`),
+  `backend/accounts/admin_event_catalog.py`, `backend/accounts/test_auth_audit.py`.
+  Evidence on isolated PostgreSQL 16: `test_auth_audit.py` (8/8),
+  `accounts/tests.py` (11/11), `test_administration_read_security.py` (56/56),
+  `test_account_reactivation.py` (56/56); `manage.py check` and
+  `spectacular --validate` passed with 0 issues.
+- `B06-OPS-01` (`NFR-MNT-001`): `scripts/test_backend_native.py`
+  (`configure_schema_redis`) and `scripts/test_schema_runner.py` (5/5 passed).
+  Ruff lint and format checks passed on all touched Python files.
+
 ## 2026-12-29 Phase C restricted complaints & cases (CAS-001..006) + UI polish
 
 - Polished `AppointmentsPage.tsx` with theme-native `appointments.css` using

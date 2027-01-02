@@ -3,11 +3,13 @@
 import os
 import runpy
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 CLUSTERS = ROOT / ".local" / "test-clusters"
@@ -41,6 +43,36 @@ def free_loopback_port() -> int:
         return listener.getsockname()[1]
 
 
+def configure_schema_redis(location: Path):
+    """Ensure standalone --schema mode has an isolated non-6379 Redis URL.
+
+    Never disables SEC-01 checks (E901/E902/E903) or logs credentials.
+    Returns the owned DisposableRedis instance (to stop on exit) or None.
+    """
+    existing = os.environ.get("BIMS_RATE_LIMIT_REDIS_URL")
+    if existing:
+        parsed = urlsplit(existing)
+        if parsed.port in (None, 6379):
+            raise RuntimeError(
+                "Reserved operational Redis port 6379 cannot be used for "
+                "isolated schema acceptance."
+            )
+        return None
+    if not shutil.which("redis-server"):
+        raise RuntimeError(
+            "Standalone --schema mode requires redis-server on PATH or an isolated non-6379 "
+            "BIMS_RATE_LIMIT_REDIS_URL; SEC-01 checks E901/E902/E903 remain enforced."
+        )
+    from common.test_rate_limits_redis import DisposableRedis
+
+    redis_dir = location / "redis"
+    redis_dir.mkdir(parents=True, exist_ok=True)
+    server = DisposableRedis(redis_dir)
+    os.environ["BIMS_RATE_LIMIT_REDIS_URL"] = server.url
+    print("Isolated Redis started on a non-operational loopback port.", flush=True)
+    return server
+
+
 def main(arguments: list[str]) -> int:
     location = (CLUSTERS / str(uuid.uuid4())).resolve()
     if not location.is_relative_to(CLUSTERS.resolve()):
@@ -53,6 +85,8 @@ def main(arguments: list[str]) -> int:
     password_file.write_text(password, encoding="utf-8")
     port = free_loopback_port()
     started = False
+    redis_server = None
+    owns_redis_env = False
     try:
         run_tool(
             "initdb",
@@ -120,6 +154,10 @@ def main(arguments: list[str]) -> int:
             if port in (5432, 55432):
                 raise RuntimeError("Reserved operational port selected.")
 
+            if arguments == ["--schema"]:
+                redis_server = configure_schema_redis(location)
+                owns_redis_env = redis_server is not None
+
             os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
 
             import django
@@ -128,6 +166,7 @@ def main(arguments: list[str]) -> int:
 
             from django.core.management import call_command
             from django.db import connections
+
             from gis.multi_device_acceptance import (
                 run_acceptance,
                 verify_database,
@@ -178,9 +217,7 @@ def main(arguments: list[str]) -> int:
                     call_command("migrate", check=True, interactive=False, verbosity=0)
                     call_command("check")
                     call_command("check", deploy=True)
-                    call_command(
-                        "spectacular", validate=True, file=str(location / "schema.yml")
-                    )
+                    call_command("spectacular", validate=True, file=str(location / "schema.yml"))
                     print("PASS: Isolated migration state and OpenAPI validation.")
                     return 0
 
@@ -208,6 +245,14 @@ def main(arguments: list[str]) -> int:
             return int(result.code or 0)
         return 0
     finally:
+        if owns_redis_env:
+            os.environ.pop("BIMS_RATE_LIMIT_REDIS_URL", None)
+        if redis_server is not None:
+            try:
+                redis_server.stop()
+                print("Isolated Redis stopped.", flush=True)
+            except Exception:
+                print("Isolated Redis stop needs operator review.")
         password_file.unlink(missing_ok=True)
         stopped = not started
         if started:
@@ -217,9 +262,7 @@ def main(arguments: list[str]) -> int:
             except RuntimeError:
                 print("Isolated test cluster stop needs operator review.")
         if stopped:
-            print(
-                "Isolated synthetic test cluster stopped; ignored artifacts retained."
-            )
+            print("Isolated synthetic test cluster stopped; ignored artifacts retained.")
 
 
 if __name__ == "__main__":

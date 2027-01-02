@@ -1,9 +1,11 @@
 import axios from "axios";
+import { isRateLimitedError } from "../rateLimit";
 import type { PendingLocationCommand } from "./locationCommand";
 
 export const MAX_FOREGROUND_ATTEMPTS = 3;
 
 export function retryableLocationFailure(error: unknown): boolean {
+  if (isRateLimitedError(error)) return false;
   return (
     axios.isAxiosError(error) &&
     (!error.response || [502, 503, 504].includes(error.response.status)) &&
