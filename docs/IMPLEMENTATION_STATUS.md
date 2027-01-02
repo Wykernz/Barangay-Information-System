@@ -1,5 +1,44 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Phase H engineering prep — 2027-01-02
+
+Implemented the authorized Phase H Engineering Prep bundle (`B06-OPS-02`,
+`B06-QA-01`, `B06-OPS-04`, `B06-QA-03`):
+- **B06-OPS-02 (Caddy headers):** Updated `infra/Caddyfile.example` and
+  `infra/Caddyfile.demo.example` with `X-Content-Type-Options nosniff`,
+  spoofed-header stripping on `@api`, explicit `application/manifest+json` for
+  `/manifest.webmanifest`, `application/javascript` for `/sw.js`, and
+  `Cache-Control "no-cache"`. Added `scripts/test_caddy_configs.py`.
+- **B06-QA-01 (Ruff debt & CI):** Cleared all 7 backend Ruff lint findings
+  (import sorting + `__all__`/`# noqa: F811` fixture re-export in
+  `test_bootstrap_concurrency.py`) and added `.github/workflows/ci.yml`.
+- **B06-OPS-04 (coordinated recovery):** Added
+  `scripts/check_coordinated_recovery.py` verifying full-schema PostgreSQL 16
+  backup/restore across 9 tables plus private-media ZIP SHA-256 inventory and
+  tampered-checksum rejection on disposable loopback storage only.
+- **B06-QA-03 (WCAG 2.2 AA baseline):** Added explicit `type="button"` /
+  `aria-hidden` icons in `Reports.tsx`, `:focus-visible` + `min-height: 44px`
+  in `health.css`, `migration.css`, `appointments.css`, and `cases.css`,
+  `frontend/src/a11y.phases.test.tsx`, and `docs/ACCESSIBILITY_ACCEPTANCE.md`.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points** (external official-data, device, and live
+  rollout gates remain open).
+
+Validation:
+- Backend: `ruff check .` across `backend/` (**0 errors**);
+  `ruff check` on new scripts clean; `test_caddy_configs.py` +
+  `test_schema_runner.py` (**8/8 passed**, 0.93s);
+  `scripts/check_coordinated_recovery.py` (**PASS**: 9 tables, 2 media files,
+  tampered checksum rejected, 37s).
+- Frontend: Prettier clean on all 6 touched files; `tsc --noEmit`,
+  `a11y.phases.test.tsx` (5/5) + `Reports.test.tsx` (3/3) (**8/8 passed**),
+  and production `vite build` (8.26s; largest chunk `437.36 kB`) passed.
+- Remaining: strictly external/stakeholder gates — official GIS boundary/hazard
+  datasets (`B06-GIS-01..04`), live Debian WSL `--schema` run with
+  `redis-server`, physical Android/iOS acceptance (`B06-QA-02`), manual WCAG
+  screen-reader/contrast/device sign-off (`B06-QA-03`), production HTTPS/backup
+  operations (`B06-OPS-03/04`), and legal/privacy/pilot sign-off (`B06-REL-01`).
+
 ## Phase F overview analytics, audited exports & migration staging — 2027-01-02
 
 Implemented the authorized Phase F deliverables (`B06-REP-01`, `B06-SEC-03`,

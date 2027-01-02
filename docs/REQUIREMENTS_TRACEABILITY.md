@@ -1,5 +1,24 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2027-01-02 Phase H engineering prep (B06-OPS-02, B06-QA-01, B06-OPS-04, B06-QA-03)
+
+- `B06-OPS-02`: `infra/Caddyfile.example`, `infra/Caddyfile.demo.example`, and
+  `scripts/test_caddy_configs.py` (3/3 passed alongside `test_schema_runner.py`
+  5/5 = **8/8 passed**).
+- `B06-QA-01`: `.github/workflows/ci.yml` and import-sort/fixture-lint cleanup
+  in `bootstrap_system_admin.py`, `test_bootstrap_concurrency.py`,
+  `test_bootstrap_system_admin.py`, `profiling/registry_filters.py`, and
+  `profiling/views.py`. `ruff check .` across `backend/`: **0 errors**.
+- `B06-OPS-04`: `scripts/check_coordinated_recovery.py` passed on disposable
+  PostgreSQL 16 (**9 tables** + **2 private media files** backed up,
+  checksum-verified, tampered hash rejected, restored, and matched in 37s).
+- `B06-QA-03`: explicit `type="button"` / `aria-hidden` icons in `Reports.tsx`,
+  `:focus-visible` + `min-height: 44px` CSS baselines in `health.css`,
+  `migration.css`, `appointments.css`, and `cases.css`,
+  `frontend/src/a11y.phases.test.tsx` (5/5) + `Reports.test.tsx` (3/3)
+  (**8/8 passed**), `vite build` (8.26s), and `docs/ACCESSIBILITY_ACCEPTANCE.md`
+  checklist (manual sign-off pending).
+
 ## 2027-01-02 Phase F overview, audited exports & migration staging (B06-REP-01, B06-SEC-03, B06-DAT-01/02)
 
 - `ANA-001..003`, `PRO-013`, `IAM-008`: `backend/common/overview.py` adds

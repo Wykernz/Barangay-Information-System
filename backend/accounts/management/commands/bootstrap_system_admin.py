@@ -14,14 +14,14 @@ from accounts.admin_services import (
     administrator_is_ready,
 )
 from accounts.capabilities import Role
-from accounts.models import AccountAuthorization, User
-from accounts.staff_identities import validate_identity_text
 from accounts.mfa import (
     MFAUnavailable,
     encrypt_secret,
-    generate_secret,
     enroll_administrator,
+    generate_secret,
 )
+from accounts.models import AccountAuthorization, User
+from accounts.staff_identities import validate_identity_text
 from audit.services import record_event
 
 

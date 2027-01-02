@@ -1,3 +1,24 @@
+## Phase H engineering prep authorization (2027-01-02)
+
+- User authorized Phase H Engineering Prep (`B06-OPS-02`, `B06-QA-01`,
+  `B06-OPS-04`, `B06-QA-03`) for all remaining in-repo hardening/CI/recovery/
+  a11y tasks prior to external rollout approvals.
+- Caddy configs (`infra/Caddyfile.example`, `infra/Caddyfile.demo.example`)
+  now match `infra/railway/Caddyfile` security headers:
+  `X-Content-Type-Options nosniff`, stripped spoofable forwarding headers on
+  `@api`, explicit `application/manifest+json` for `/manifest.webmanifest`,
+  `application/javascript` for `/sw.js`, and `Cache-Control "no-cache"`.
+- Added `.github/workflows/ci.yml` (synthetic CI-only backend/frontend jobs)
+  and cleared all 7 pre-existing backend Ruff findings without behavior changes.
+- Added `scripts/check_coordinated_recovery.py` verifying coordinated
+  full-schema PostgreSQL 16 + private media ZIP backup/restore on disposable
+  loopback storage only (production backup encryption, custody, RPO/RTO, and
+  off-site drills remain external gates).
+- Added automated WCAG 2.2 AA DOM baseline tests (`a11y.phases.test.tsx`),
+  `:focus-visible` and `44px` touch-target CSS baselines on Phases B–F views,
+  and `docs/ACCESSIBILITY_ACCEPTANCE.md` manual verification checklist (manual
+  screen-reader/contrast/device sign-off remains pending).
+
 ## Phase F overview analytics, audited exports, and data migration authorization (2027-01-02)
 
 - User authorized proceeding to Phase F (`B06-REP-01`, `B06-SEC-03`,

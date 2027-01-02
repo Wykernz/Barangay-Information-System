@@ -7,9 +7,8 @@ from uuid import uuid4
 
 import pyotp
 import pytest
-
 from cryptography.fernet import Fernet
-from django.core.management import call_command, CommandError
+from django.core.management import CommandError, call_command
 
 from accounts.admin_services import (
     _lock_administration,
@@ -25,6 +24,8 @@ from accounts.test_credential_concurrency import concurrent
 from accounts.test_reactivation_concurrency import _django_db_helper
 from audit.models import AuditEvent
 
+__all__ = ["_django_db_helper"]
+
 
 pytestmark = pytest.mark.django_db
 
@@ -32,7 +33,7 @@ MODULE = "accounts.management.commands.bootstrap_system_admin"
 
 
 def test_simultaneous_first_administrator_bootstrap(
-    _django_db_helper,
+    _django_db_helper,  # noqa: F811
     monkeypatch,
 ):
     monkeypatch.setenv(

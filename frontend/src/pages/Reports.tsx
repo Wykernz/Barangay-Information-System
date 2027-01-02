@@ -145,14 +145,19 @@ export default function Reports() {
         </div>
         <div className="report-actions">
           <button
+            type="button"
             className="secondary"
             onClick={() => query.refetch()}
             disabled={query.isFetching}
           >
-            <RefreshCw size={16} /> Refresh
+            <RefreshCw size={16} aria-hidden="true" /> Refresh
           </button>
-          <button onClick={() => void download()} disabled={!data || exporting}>
-            <Download size={16} />{" "}
+          <button
+            type="button"
+            onClick={() => void download()}
+            disabled={!data || exporting}
+          >
+            <Download size={16} aria-hidden="true" />{" "}
             {exporting ? "Exporting…" : "Download summary CSV"}
           </button>
         </div>
@@ -175,7 +180,9 @@ export default function Reports() {
             Database totals could not be loaded. Check registry permissions and
             connection, then retry.
           </p>
-          <button onClick={() => query.refetch()}>Retry</button>
+          <button type="button" onClick={() => query.refetch()}>
+            Retry
+          </button>
         </div>
       )}
       {data && (

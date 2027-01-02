@@ -284,3 +284,18 @@
   border-radius: var(--radius-sm);
   color: var(--text);
 }
+
+.appointments-page button,
+.appointments-page input,
+.appointments-page select,
+.appointments-page textarea {
+  min-height: 44px;
+}
+
+.appointments-page button:focus-visible,
+.appointments-page input:focus-visible,
+.appointments-page select:focus-visible,
+.appointments-page textarea:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}

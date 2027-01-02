@@ -148,3 +148,16 @@
   color: var(--text);
   background: var(--canvas, var(--surface));
 }
+
+.migration-page button,
+.migration-page input,
+.migration-page textarea {
+  min-height: 44px;
+}
+
+.migration-page button:focus-visible,
+.migration-page input:focus-visible,
+.migration-page textarea:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}

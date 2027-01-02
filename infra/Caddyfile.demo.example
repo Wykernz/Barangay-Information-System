@@ -10,11 +10,27 @@ https://{$BIMS_DEMO_BIND}:8444 {
 	bind {$BIMS_DEMO_BIND}
 	tls internal
 
+	header X-Content-Type-Options nosniff
+
 	@api path /api /api/*
 	handle @api {
 		reverse_proxy 127.0.0.1:8001 {
+			header_up -Forwarded
+			header_up -X-Real-IP
 			header_up X-Forwarded-Proto https
+			header_up -X-Forwarded-Host
 		}
+	}
+
+	@asset path /assets/* /icons/* /maps/* /sw.js /manifest.webmanifest
+	handle @asset {
+		root * {$BIMS_FRONTEND_DIST}
+		header Cache-Control "no-cache"
+		@worker path /sw.js
+		header @worker Content-Type application/javascript
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type application/manifest+json
+		file_server
 	}
 
 	handle {

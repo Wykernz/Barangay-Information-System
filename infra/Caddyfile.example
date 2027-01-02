@@ -7,11 +7,16 @@ https://{$BIMS_LAN_HOST} {
     bind {$BIMS_LAN_BIND}
     tls {$BIMS_TLS_CERT} {$BIMS_TLS_KEY}
 
+    header X-Content-Type-Options nosniff
+
     @api path /api /api/*
     handle @api {
         reverse_proxy 127.0.0.1:8000 {
-            # Override any client-supplied forwarded protocol before Django.
+            # Strip spoofable client forwarding headers before Django.
+            header_up -Forwarded
+            header_up -X-Real-IP
             header_up X-Forwarded-Proto https
+            header_up -X-Forwarded-Host
         }
     }
 
@@ -20,10 +25,22 @@ https://{$BIMS_LAN_HOST} {
         file_server
     }
 
+    @asset path /assets/* /icons/* /maps/* /sw.js /manifest.webmanifest
+    handle @asset {
+        root * {$BIMS_FRONTEND_DIST}
+        header Cache-Control "no-cache"
+        @worker path /sw.js
+        header @worker Content-Type application/javascript
+        @manifest path /manifest.webmanifest
+        header @manifest Content-Type application/manifest+json
+        file_server
+    }
+
     # frontend/dist contains only the public PWA shell. Never place private
     # media, database files, environment files or keys under this directory.
     handle {
         root * {$BIMS_FRONTEND_DIST}
+        header Cache-Control "no-cache"
         try_files {path} /index.html
         file_server
     }

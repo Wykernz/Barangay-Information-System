@@ -259,3 +259,18 @@
   color: var(--text);
   background: var(--canvas, var(--surface));
 }
+
+.health-page button,
+.health-page input,
+.health-page textarea,
+.health-page summary {
+  min-height: 44px;
+}
+
+.health-page button:focus-visible,
+.health-page input:focus-visible,
+.health-page textarea:focus-visible,
+.health-page summary:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}

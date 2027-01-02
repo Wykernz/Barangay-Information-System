@@ -6,14 +6,13 @@ from unittest.mock import patch
 
 import pyotp
 from cryptography.fernet import Fernet
-from django.core.management import call_command, CommandError
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 
 from accounts.admin_services import administrator_is_ready
 from accounts.capabilities import Role
 from accounts.models import AccountAuthorization, AdministratorMFA, User
 from audit.models import AuditEvent
-
 
 MODULE = "accounts.management.commands.bootstrap_system_admin"
 SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"

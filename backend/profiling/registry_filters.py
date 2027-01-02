@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-
 AGE_GROUPS = {
     "Early Childhood (0–5 years)": (0, 5),
     "Children (6–12 years)": (6, 12),

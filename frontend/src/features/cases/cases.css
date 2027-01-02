@@ -248,3 +248,18 @@
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
 }
+
+.cases-page button,
+.cases-page input,
+.cases-page select,
+.cases-page textarea {
+  min-height: 44px;
+}
+
+.cases-page button:focus-visible,
+.cases-page input:focus-visible,
+.cases-page select:focus-visible,
+.cases-page textarea:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
