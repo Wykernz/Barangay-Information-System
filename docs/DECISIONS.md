@@ -1,3 +1,15 @@
+## Phase G prep — GIS pre-import validator & runbook (2027-01-02)
+
+- Added pure-Python (GDAL-free) pre-import validator
+  `scripts/check_gis_datasets.py` matching `manage.py import_boundary` and
+  `frontend/src/features/gis/hazards.ts` contracts (bounded 10 MiB, UTF-8
+  JSON, EPSG:4326 metadata, no legacy/nested `crs`, HTTPS source/licence URLs,
+  closed WGS84 Polygon/MultiPolygon rings, and hazard legend `risk_class`
+  integrity).
+- Added `docs/GIS_OPERATIONS_RUNBOOK.md` documenting exact operator steps for
+  `B06-GIS-01..04` once officially reviewed datasets are supplied. Zero
+  official coordinates, tolerances, or hazard polygons were invented.
+
 ## Phase H engineering prep authorization (2027-01-02)
 
 - User authorized Phase H Engineering Prep (`B06-OPS-02`, `B06-QA-01`,

@@ -1,5 +1,32 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Phase G prep — GIS pre-import validator & runbook — 2027-01-02
+
+Implemented the in-repo Phase G preparation tools (`B06-GIS-01..04`) without
+inventing any official coordinates, tolerances, or hazard layers:
+- Added `scripts/check_gis_datasets.py` (pure Python, no GDAL required) to
+  validate boundary GeoJSON (`FeatureCollection`, `EPSG:4326`, no legacy/nested
+  `crs`, HTTPS source/licence URLs, ISO date, closed WGS84 rings) and hazard
+  manifests (`version: 1`, `risk_class` legend match, `review_authority` for
+  `locally_reviewed`).
+- Added `scripts/test_gis_datasets.py` (12 tests) and wired it into
+  `.github/workflows/ci.yml`.
+- Added `docs/GIS_OPERATIONS_RUNBOOK.md` covering dry-run/apply
+  `import_boundary`, explicit capability assignment, approval/activation,
+  revalidation, and hazard review.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points.**
+
+Validation:
+- Ruff lint and format clean on both new scripts.
+- `pytest -p no:cacheprovider scripts/test_gis_datasets.py scripts/test_caddy_configs.py scripts/test_schema_runner.py`:
+  **20/20 passed** (0.55s).
+- Live run against `frontend/public/maps/payahan.geojson` (`Polygon`,
+  `status=indicative`, not official approval) and
+  `frontend/public/maps/hazards/manifest.json` (`0 layer(s)`): **PASS**.
+- Phase H Engineering Prep committed & pushed to `origin/Main` at `ed07344`.
+- Phase G Prep changes are currently unstaged on `Main` for review.
+
 ## Phase H engineering prep — 2027-01-02
 
 Implemented the authorized Phase H Engineering Prep bundle (`B06-OPS-02`,

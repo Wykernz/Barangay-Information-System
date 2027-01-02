@@ -53,6 +53,7 @@ jobs:
         run: |
           python -m pytest -p no:cacheprovider \
             ../scripts/test_caddy_configs.py \
+            ../scripts/test_gis_datasets.py \
             ../scripts/test_schema_runner.py \
             common/tests.py \
             accounts/test_auth_audit.py \

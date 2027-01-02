@@ -1,5 +1,15 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2027-01-02 Phase G prep — GIS pre-import validator & runbook (B06-GIS-01..04)
+
+- `scripts/check_gis_datasets.py`, `scripts/test_gis_datasets.py` (12/12
+  passed; 20/20 combined with `test_caddy_configs.py` + `test_schema_runner.py`),
+  `docs/GIS_OPERATIONS_RUNBOOK.md`, and `.github/workflows/ci.yml` entry.
+- Verified against repository `frontend/public/maps/payahan.geojson`
+  (`status=indicative`, not official approval) and
+  `frontend/public/maps/hazards/manifest.json` (`0` layers). Official GIS
+  datasets, tolerances, and live PostGIS capability grants remain external.
+
 ## 2027-01-02 Phase H engineering prep (B06-OPS-02, B06-QA-01, B06-OPS-04, B06-QA-03)
 
 - `B06-OPS-02`: `infra/Caddyfile.example`, `infra/Caddyfile.demo.example`, and
