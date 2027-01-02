@@ -1,3 +1,28 @@
+## Phase C restricted complaints and cases authorization (2026-12-29)
+
+- User authorized proceeding to Phase C (`CAS-001..006`) after Phase B.
+- Explicit confidentiality access (`CAS-005`, `IAM-004`): `CaseAccessPermission`
+  requires an active authenticated account belonging explicitly to the
+  `Case Officers` or `Case Administrators` group, in addition to model
+  permissions. Generic administration, `is_staff`, and `is_superuser` do NOT
+  grant case access implicitly. `HealthWorkerIsolationMiddleware` continues
+  blocking health-only accounts.
+- Configurable categories and non-invented procedure (`CAS-001`, `CAS-006`):
+  authorized case staff configure `CaseCategory` records; no legal deadlines,
+  mediation steps, jurisdiction rules, or automatic retention deletion are
+  invented.
+- Case states (`CAS-003`): `REGISTERED`, `ASSIGNED`, `IN_REVIEW`, `RESOLVED`,
+  `WITHDRAWN`, `REFERRED`, `CLOSED`. Terminal `CLOSED` cannot transition.
+  `RESOLVED`, `WITHDRAWN`, `REFERRED`, and `CLOSED` require a disposition/reason
+  note. All state changes, assignments, notes, and attachments append to
+  immutable `CaseActivity` (`on_delete=PROTECT`).
+- Private evidence attachments (`CAS-004`): stored under `PRIVATE_MEDIA_ROOT`
+  with random UUID filenames (never public static), validated for size
+  (<= 10 MiB) and safe allowlisted extensions (`.pdf`, `.png`, `.jpg`, `.jpeg`,
+  `.txt`), served only via authenticated `CaseAccessPermission` download with
+  `Cache-Control: private, no-store`, and audited without leaking party names
+  or incident summaries.
+
 ## Phase B staff appointments authorization (2026-12-29)
 
 - User authorized starting Phase B (`APT-001..006`), reconciled onto `origin/Main`.

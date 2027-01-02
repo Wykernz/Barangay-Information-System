@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "profiling",
     "households",
     "appointments",
+    "cases",
 ]
 if GIS_ENABLED:
     # Preserve the local GIS label used by migrations and permissions.
@@ -114,6 +115,8 @@ SPECTACULAR_SETTINGS = {
     ],
     "ENUM_NAME_OVERRIDES": {
         "AppointmentStatusEnum": "appointments.models.STATUS_CHOICES",
+        "CaseStatusEnum": "cases.models.CASE_STATUS_CHOICES",
+        "CaseActivityTypeEnum": "cases.models.ACTIVITY_TYPE_CHOICES",
     },
 }
 TIME_ZONE = "Asia/Manila"

@@ -1,5 +1,27 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2026-12-29 Phase C restricted complaints & cases (CAS-001..006) + UI polish
+
+- Polished `AppointmentsPage.tsx` with theme-native `appointments.css` using
+  BIMS Ash & Pencil `theme.css` tokens (light and dark mode).
+- `CAS-005` / `IAM-004`: `CaseAccessPermission` requires explicit membership in
+  `Case Officers` or `Case Administrators` (never implied by `is_superuser`,
+  `is_staff`, or `Barangay Administrators`); `HealthWorkerIsolationMiddleware`
+  blocks health-only accounts.
+- `CAS-001..003`, `CAS-006`: configurable `CaseCategory`, `ComplaintCase`
+  (opaque `CAS-...` reference), append-only `CaseActivity`, transactional
+  assignment/note/transition workflow (`REGISTERED` -> `ASSIGNED`/`IN_REVIEW` ->
+  `RESOLVED`/`WITHDRAWN`/`REFERRED` -> `CLOSED`) with required disposition notes
+  and zero invented legal deadlines or retention deletion.
+- `CAS-004`: `CaseAttachment` stored under `PRIVATE_MEDIA_ROOT` with random UUID
+  filenames, validated size (<= 10 MiB) and extensions (`.pdf`, `.png`, `.jpg`,
+  `.jpeg`, `.txt`), served via authenticated `Cache-Control: private, no-store`
+  download endpoint with metadata-minimized audit logging.
+- Evidence: isolated PostgreSQL 16 `cases/test_cases.py` +
+  `appointments/test_appointments.py` (5/5 passed), Ruff, `manage.py check`,
+  OpenAPI validation (0 warnings/0 errors), frontend `tsc --noEmit`,
+  `AppointmentsPage.test.tsx` + `CasesPage.test.tsx`, Prettier, and Vite build.
+
 ## 2026-12-29 Phase B staff appointments (APT-001..006)
 
 - `APT-001`: configurable `AppointmentService`, `ServiceOperatingHour`, and

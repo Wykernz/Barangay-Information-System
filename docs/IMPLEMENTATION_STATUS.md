@@ -1,5 +1,32 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Phase C restricted complaints & cases + Appointments UI polish — 2026-12-29
+
+Implemented Ash & Pencil design polish for Appointments (`appointments.css`) and
+Phase C restricted Complaints & Cases (`CAS-001..006`):
+- Backend app `backend/cases/` (`CaseCategory`, `ComplaintCase`, append-only
+  `CaseActivity`, private `CaseAttachment`), canonical migration `0001_initial`,
+  explicit `CaseAccessPermission` (`Case Officers` / `Case Administrators` only;
+  denied even to superusers without explicit group assignment), private
+  `PRIVATE_MEDIA_ROOT` storage with audited `private, no-store` downloads, no
+  hard delete, and `/api/v1/case-categories/` + `/api/v1/cases/` endpoints.
+- Frontend `frontend/src/features/cases/` (`api.ts`, `cases.css`,
+  `CasesPage.tsx`, `CasesPage.test.tsx`) wired at `/cases` in `Workspace.tsx`.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points** (Cases is outside the 10-phase PWA/GIS upgrade
+  denominator).
+
+Validation:
+- Isolated PostgreSQL 16 (`cases/test_cases.py` +
+  `appointments/test_appointments.py`): **5/5 passed** (14.95s; cluster stopped).
+- Ruff lint/format, `manage.py check`, and `spectacular --validate`: **0 issues,
+  0 warnings, 0 errors**.
+- Frontend: `tsc --noEmit`, `AppointmentsPage.test.tsx` + `CasesPage.test.tsx`,
+  Prettier, and production `vite build` passed.
+- Pending: assigning `Case Officers` / `Case Administrators` groups and case
+  categories after legal/privacy approval, native PostGIS on Debian WSL, and
+  physical-device/HTTPS rollout acceptance.
+
 ## Phase B staff appointments — 2026-12-29
 
 Implemented staff-only Appointments (`APT-001..006`), reconciled onto `origin/Main`:

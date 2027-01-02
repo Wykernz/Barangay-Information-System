@@ -1,0 +1,286 @@
+/* Staff Appointments — aligned with BIMS Ash & Pencil theme tokens */
+
+.appointments-page {
+  display: grid;
+  gap: var(--bims-space-5);
+}
+
+.appointments-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bims-space-4);
+}
+
+.appointments-header h1 {
+  margin: 4px 0 6px;
+  font-size: var(--bims-heading-size);
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.appointments-header p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+.appointments-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--bims-space-3);
+}
+
+.appointments-stat-card {
+  display: grid;
+  gap: 6px;
+  padding: var(--bims-space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.appointments-stat-card span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--bims-caption-size);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.appointments-stat-card strong {
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.appointments-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--bims-space-5);
+  display: grid;
+  gap: var(--bims-space-4);
+}
+
+.appointments-card h2,
+.appointments-card h3 {
+  margin: 0;
+  color: var(--text);
+}
+
+.appointments-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--bims-space-3);
+}
+
+.appointments-form-grid label,
+.appointments-filter-bar label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--bims-caption-size);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.appointments-form-grid input,
+.appointments-form-grid select,
+.appointments-filter-bar input,
+.appointments-filter-bar select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 400;
+}
+
+.appointments-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--bims-space-3);
+}
+
+.appointments-filter-bar label {
+  flex: 1 1 180px;
+}
+
+.appointments-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.appointments-actions button {
+  padding: 5px 10px;
+  font-size: var(--bims-caption-size);
+  min-height: 30px;
+}
+
+.appointments-table-wrap {
+  overflow-x: auto;
+}
+
+.appointments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--bims-body-size);
+}
+
+.appointments-table th,
+.appointments-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.appointments-table th {
+  font-size: var(--bims-caption-size);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--surface-raised);
+}
+
+.appointments-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.apt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: var(--bims-caption-size);
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.apt-badge--scheduled {
+  border-color: var(--info);
+  color: var(--info);
+}
+
+.apt-badge--approved,
+.apt-badge--completed {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.apt-badge--rejected,
+.apt-badge--cancelled,
+.apt-badge--no_show {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.appointments-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: var(--bims-space-6) var(--bims-space-4);
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.appointments-empty strong {
+  color: var(--text);
+}
+
+.appointments-alert {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+  margin: 0;
+}
+
+.appointments-notice {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text);
+  margin: 0;
+}
+
+.appointments-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.appointments-history-list li {
+  padding: 10px 12px;
+  background: var(--surface-raised);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: var(--bims-body-size);
+}
+
+.appointments-config-details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--bims-space-4) var(--bims-space-5);
+}
+
+.appointments-config-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.appointments-config-grid {
+  margin-top: var(--bims-space-4);
+  display: grid;
+  gap: var(--bims-space-5);
+}
+
+.appointments-config-section {
+  display: grid;
+  gap: var(--bims-space-3);
+  padding-top: var(--bims-space-4);
+  border-top: 1px solid var(--border);
+}
+
+.appointments-config-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.appointments-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.appointments-pill-list li {
+  padding: 4px 10px;
+  font-size: var(--bims-caption-size);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}

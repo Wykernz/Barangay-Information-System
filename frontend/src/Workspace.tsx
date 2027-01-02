@@ -1,13 +1,12 @@
 import { useLocation } from "react-router-dom";
-import {
-  supportsServerResidentCategory,
-} from "./features/profiling/categoryFilter";
+import { supportsServerResidentCategory } from "./features/profiling/categoryFilter";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import {
   Activity,
   CalendarClock,
   ChartNoAxesCombined,
   ClipboardList,
+  FileLock2,
   HeartHandshake,
   HeartPulse,
   House,
@@ -40,6 +39,7 @@ import HealthWorkspace from "./HealthWorkspace";
 import StaffNavigation from "./components/StaffNavigation";
 import FieldWorkspace, { LocationSync } from "./features/field/FieldWorkspace";
 import AppointmentsPage from "./features/appointments/AppointmentsPage";
+import CasesPage from "./features/cases/CasesPage";
 import "./styles/workspace.css";
 import {
   ProfilingProvider,
@@ -92,8 +92,7 @@ export default function Workspace({
     !query.has("family");
 
   // GIS routes retrieve their own geographic and contextual records.
-  const independentGisRoute =
-    route === "/gis" || route === "/gis/properties";
+  const independentGisRoute = route === "/gis" || route === "/gis/properties";
 
   // Preserve complete collections for relationship workflows
   // and unsupported demographic categories.
@@ -122,6 +121,7 @@ export default function Workspace({
     ["/health", "Health", HeartPulse, "Programs & Services"],
     ["/social-assistance", "Social assistance", HeartHandshake],
     ["/appointments", "Appointments", CalendarClock],
+    ["/cases", "Complaints & cases", FileLock2],
 
     ["/reports", "Reports", ChartNoAxesCombined, "Reports & Analytics"],
 
@@ -179,6 +179,7 @@ export default function Workspace({
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/field" element={<FieldWorkspace />} />
                 <Route path="/appointments" element={<AppointmentsPage />} />
+                <Route path="/cases" element={<CasesPage />} />
                 <Route
                   path="/field/sync"
                   element={

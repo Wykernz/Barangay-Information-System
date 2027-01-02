@@ -20,6 +20,7 @@ from appointments.views import (
     ServiceOperatingHourViewSet,
 )
 from audit.views import AuditEventViewSet
+from cases.views import CaseCategoryViewSet, ComplaintCaseViewSet
 from common.overview import overview
 from common.readiness import readiness
 from households import map_views
@@ -71,6 +72,8 @@ router.register("appointment-services", AppointmentServiceViewSet, basename="app
 router.register("appointment-hours", ServiceOperatingHourViewSet, basename="appointment-hour")
 router.register("appointment-closures", ServiceClosureViewSet, basename="appointment-closure")
 router.register("appointments", AppointmentViewSet, basename="appointment")
+router.register("case-categories", CaseCategoryViewSet, basename="case-category")
+router.register("cases", ComplaintCaseViewSet, basename="case")
 if settings.GIS_ENABLED:
     from gis.boundary_status import boundary_status
     from gis.views import HousingLocationViewSet

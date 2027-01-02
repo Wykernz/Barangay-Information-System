@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CalendarClock, Plus } from "lucide-react";
+import "./appointments.css";
 import {
   APPOINTMENT_STATUS_LABELS,
   WEEKDAY_LABELS,
@@ -289,8 +290,8 @@ export default function AppointmentsPage() {
   ).length;
 
   return (
-    <section className="housing-registry">
-      <header className="housing-page-heading">
+    <section className="appointments-page">
+      <header className="appointments-header">
         <div>
           <p className="eyebrow">PROGRAMS & SERVICES / APPOINTMENTS</p>
           <h1>Staff appointments</h1>
@@ -309,49 +310,53 @@ export default function AppointmentsPage() {
       </header>
 
       {error && (
-        <p role="alert" className="notice">
+        <p role="alert" className="appointments-alert">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="notice">
+        <p role="status" className="appointments-notice">
           {notice}
         </p>
       )}
 
-      <section className="housing-stat-grid" aria-label="Appointment summary">
-        <div>
-          <CalendarClock size={19} />
-          <span>Loaded appointments</span>
+      <section className="appointments-stats" aria-label="Appointment summary">
+        <div className="appointments-stat-card">
+          <span>
+            <CalendarClock size={15} /> Loaded appointments
+          </span>
           <strong>{loading ? "—" : appointments.length}</strong>
         </div>
-        <div>
-          <CalendarClock size={19} />
-          <span>Scheduled</span>
+        <div className="appointments-stat-card">
+          <span>
+            <CalendarClock size={15} /> Scheduled
+          </span>
           <strong>{loading ? "—" : scheduledCount}</strong>
         </div>
-        <div>
-          <CalendarClock size={19} />
-          <span>Approved</span>
+        <div className="appointments-stat-card">
+          <span>
+            <CalendarClock size={15} /> Approved
+          </span>
           <strong>{loading ? "—" : approvedCount}</strong>
         </div>
-        <div>
-          <CalendarClock size={19} />
-          <span>Completed</span>
+        <div className="appointments-stat-card">
+          <span>
+            <CalendarClock size={15} /> Completed
+          </span>
           <strong>{loading ? "—" : completedCount}</strong>
         </div>
       </section>
 
       {scheduleOpen && (
-        <form className="panel housing-create-form" onSubmit={handleSchedule}>
+        <form className="appointments-card" onSubmit={handleSchedule}>
           <div>
             <h2>Schedule an appointment</h2>
-            <p>
+            <p className="muted">
               Slots are checked against configured closures, operating hours,
               and service capacity on save.
             </p>
           </div>
-          <div className="housing-create-fields">
+          <div className="appointments-form-grid">
             <label>
               Service
               <select
@@ -422,12 +427,14 @@ export default function AppointmentsPage() {
       )}
 
       {rescheduling && (
-        <form className="panel housing-create-form" onSubmit={handleReschedule}>
+        <form className="appointments-card" onSubmit={handleReschedule}>
           <div>
             <h2>Reschedule {rescheduling.reference}</h2>
-            <p>Previous dates and times are preserved in history.</p>
+            <p className="muted">
+              Previous dates and times are preserved in history.
+            </p>
           </div>
-          <div className="housing-create-fields">
+          <div className="appointments-form-grid">
             <label>
               New start
               <input
@@ -471,15 +478,15 @@ export default function AppointmentsPage() {
         </form>
       )}
 
-      <section className="panel housing-directory-panel">
+      <section className="appointments-card">
         <form
-          className="housing-filter-bar"
+          className="appointments-filter-bar"
           onSubmit={(e) => {
             e.preventDefault();
             setRefresh((v) => v + 1);
           }}
         >
-          <label className="housing-search">
+          <label>
             <span>Search appointments</span>
             <input
               value={search}
@@ -522,7 +529,7 @@ export default function AppointmentsPage() {
 
         {loading && <p role="status">Loading appointments…</p>}
         {!loading && appointments.length === 0 && (
-          <div className="housing-empty">
+          <div className="appointments-empty">
             <CalendarClock size={27} />
             <strong>No appointments recorded</strong>
             <span>
@@ -533,8 +540,8 @@ export default function AppointmentsPage() {
           </div>
         )}
         {!loading && appointments.length > 0 && (
-          <div className="housing-table-scroll">
-            <table>
+          <div className="appointments-table-wrap">
+            <table className="appointments-table">
               <thead>
                 <tr>
                   <th>Reference</th>
@@ -561,72 +568,80 @@ export default function AppointmentsPage() {
                       {formatDateTime(item.scheduled_start)} –{" "}
                       {formatDateTime(item.scheduled_end)}
                     </td>
-                    <td>{APPOINTMENT_STATUS_LABELS[item.status]}</td>
                     <td>
-                      {item.status === "SCHEDULED" && (
-                        <>
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => handleTransition(item, "approve")}
-                          >
-                            Approve
-                          </button>{" "}
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => handleTransition(item, "reject")}
-                          >
-                            Reject
-                          </button>{" "}
-                        </>
-                      )}
-                      {(item.status === "SCHEDULED" ||
-                        item.status === "APPROVED") && (
-                        <>
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => handleTransition(item, "complete")}
-                          >
-                            Complete
-                          </button>{" "}
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => handleTransition(item, "no-show")}
-                          >
-                            No-show
-                          </button>{" "}
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => handleTransition(item, "cancel")}
-                          >
-                            Cancel
-                          </button>{" "}
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={busy}
-                            onClick={() => setRescheduling(item)}
-                          >
-                            Reschedule
-                          </button>{" "}
-                        </>
-                      )}
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => openHistory(item)}
+                      <span
+                        className={`apt-badge apt-badge--${item.status.toLowerCase()}`}
                       >
-                        History
-                      </button>
+                        {APPOINTMENT_STATUS_LABELS[item.status]}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="appointments-actions">
+                        {item.status === "SCHEDULED" && (
+                          <>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => handleTransition(item, "approve")}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => handleTransition(item, "reject")}
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                        {(item.status === "SCHEDULED" ||
+                          item.status === "APPROVED") && (
+                          <>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => handleTransition(item, "complete")}
+                            >
+                              Complete
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => handleTransition(item, "no-show")}
+                            >
+                              No-show
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => handleTransition(item, "cancel")}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() => setRescheduling(item)}
+                            >
+                              Reschedule
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => openHistory(item)}
+                        >
+                          History
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -637,12 +652,15 @@ export default function AppointmentsPage() {
       </section>
 
       {selectedHistory && (
-        <section className="panel" aria-label="Appointment status history">
+        <section
+          className="appointments-card"
+          aria-label="Appointment status history"
+        >
           <h2>History for {selectedHistory.appointment.reference}</h2>
-          <ul>
+          <ul className="appointments-history-list">
             {selectedHistory.entries.map((entry) => (
               <li key={entry.id}>
-                {formatDateTime(entry.created_at)} —{" "}
+                <strong>{formatDateTime(entry.created_at)}</strong> —{" "}
                 {entry.previous_status
                   ? `${entry.previous_status} → ${entry.new_status}`
                   : entry.new_status}
@@ -651,67 +669,144 @@ export default function AppointmentsPage() {
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setSelectedHistory(null)}
-          >
-            Close history
-          </button>
+          <div>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setSelectedHistory(null)}
+            >
+              Close history
+            </button>
+          </div>
         </section>
       )}
 
-      <details className="panel">
+      <details className="appointments-config-details">
         <summary>Configure services, operating hours & closures</summary>
-        <form onSubmit={handleCreateService}>
-          <h3>Add appointment service</h3>
-          <div className="housing-create-fields">
-            <label>
-              Service name
-              <input
-                required
-                maxLength={150}
-                value={newServiceName}
-                onChange={(e) => setNewServiceName(e.target.value)}
-              />
-            </label>
-            <label>
-              Duration (minutes)
-              <input
-                required
-                type="number"
-                min={5}
-                max={480}
-                value={newServiceDuration}
-                onChange={(e) => setNewServiceDuration(e.target.value)}
-              />
-            </label>
-            <label>
-              Capacity per slot
-              <input
-                required
-                type="number"
-                min={1}
-                value={newServiceCapacity}
-                onChange={(e) => setNewServiceCapacity(e.target.value)}
-              />
-            </label>
-          </div>
-          <button type="submit" disabled={busy}>
-            Save service
-          </button>
-        </form>
-
-        {services.length > 0 && (
-          <form onSubmit={handleCreateHour}>
-            <h3>Add operating hour window</h3>
-            <div className="housing-create-fields">
+        <div className="appointments-config-grid">
+          <form
+            className="appointments-config-section"
+            onSubmit={handleCreateService}
+          >
+            <h3>Add appointment service</h3>
+            <div className="appointments-form-grid">
               <label>
-                Hour service
+                Service name
+                <input
+                  required
+                  maxLength={150}
+                  value={newServiceName}
+                  onChange={(e) => setNewServiceName(e.target.value)}
+                />
+              </label>
+              <label>
+                Duration (minutes)
+                <input
+                  required
+                  type="number"
+                  min={5}
+                  max={480}
+                  value={newServiceDuration}
+                  onChange={(e) => setNewServiceDuration(e.target.value)}
+                />
+              </label>
+              <label>
+                Capacity per slot
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  value={newServiceCapacity}
+                  onChange={(e) => setNewServiceCapacity(e.target.value)}
+                />
+              </label>
+            </div>
+            <button type="submit" disabled={busy}>
+              Save service
+            </button>
+          </form>
+
+          {services.length > 0 && (
+            <form
+              className="appointments-config-section"
+              onSubmit={handleCreateHour}
+            >
+              <h3>Add operating hour window</h3>
+              <div className="appointments-form-grid">
+                <label>
+                  Hour service
+                  <select
+                    value={hourService}
+                    onChange={(e) => setHourService(e.target.value)}
+                  >
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Weekday
+                  <select
+                    value={hourDay}
+                    onChange={(e) => setHourDay(e.target.value)}
+                  >
+                    {WEEKDAY_LABELS.map((label, index) => (
+                      <option key={label} value={index}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Opens at
+                  <input
+                    required
+                    type="time"
+                    value={hourOpen}
+                    onChange={(e) => setHourOpen(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Closes at
+                  <input
+                    required
+                    type="time"
+                    value={hourClose}
+                    onChange={(e) => setHourClose(e.target.value)}
+                  />
+                </label>
+              </div>
+              <button type="submit" disabled={busy}>
+                Save operating hour
+              </button>
+              {hours.length > 0 && (
+                <ul className="appointments-pill-list">
+                  {hours.map((h) => (
+                    <li key={h.id}>
+                      {WEEKDAY_LABELS[h.day_of_week]}: {h.opens_at} –{" "}
+                      {h.closes_at}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </form>
+          )}
+
+          <form
+            className="appointments-config-section"
+            onSubmit={handleCreateClosure}
+          >
+            <h3>Add closure date</h3>
+            <div className="appointments-form-grid">
+              <label>
+                Closure scope
                 <select
-                  value={hourService}
-                  onChange={(e) => setHourService(e.target.value)}
+                  value={closureService}
+                  onChange={(e) => setClosureService(e.target.value)}
                 >
+                  <option value="">All services (office-wide)</option>
                   {services.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -720,102 +815,38 @@ export default function AppointmentsPage() {
                 </select>
               </label>
               <label>
-                Weekday
-                <select
-                  value={hourDay}
-                  onChange={(e) => setHourDay(e.target.value)}
-                >
-                  {WEEKDAY_LABELS.map((label, index) => (
-                    <option key={label} value={index}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Opens at
+                Closed date
                 <input
                   required
-                  type="time"
-                  value={hourOpen}
-                  onChange={(e) => setHourOpen(e.target.value)}
+                  type="date"
+                  value={closureDate}
+                  onChange={(e) => setClosureDate(e.target.value)}
                 />
               </label>
               <label>
-                Closes at
+                Closure reason
                 <input
-                  required
-                  type="time"
-                  value={hourClose}
-                  onChange={(e) => setHourClose(e.target.value)}
+                  maxLength={300}
+                  value={closureReason}
+                  onChange={(e) => setClosureReason(e.target.value)}
                 />
               </label>
             </div>
             <button type="submit" disabled={busy}>
-              Save operating hour
+              Save closure
             </button>
-            {hours.length > 0 && (
-              <ul>
-                {hours.map((h) => (
-                  <li key={h.id}>
-                    {WEEKDAY_LABELS[h.day_of_week]}: {h.opens_at} –{" "}
-                    {h.closes_at}
+            {closures.length > 0 && (
+              <ul className="appointments-pill-list">
+                {closures.map((c) => (
+                  <li key={c.id}>
+                    {c.closed_on} ({c.service ? "service" : "office-wide"}){" "}
+                    {c.reason ? `— ${c.reason}` : ""}
                   </li>
                 ))}
               </ul>
             )}
           </form>
-        )}
-
-        <form onSubmit={handleCreateClosure}>
-          <h3>Add closure date</h3>
-          <div className="housing-create-fields">
-            <label>
-              Closure scope
-              <select
-                value={closureService}
-                onChange={(e) => setClosureService(e.target.value)}
-              >
-                <option value="">All services (office-wide)</option>
-                {services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Closed date
-              <input
-                required
-                type="date"
-                value={closureDate}
-                onChange={(e) => setClosureDate(e.target.value)}
-              />
-            </label>
-            <label>
-              Closure reason
-              <input
-                maxLength={300}
-                value={closureReason}
-                onChange={(e) => setClosureReason(e.target.value)}
-              />
-            </label>
-          </div>
-          <button type="submit" disabled={busy}>
-            Save closure
-          </button>
-          {closures.length > 0 && (
-            <ul>
-              {closures.map((c) => (
-                <li key={c.id}>
-                  {c.closed_on} ({c.service ? "service" : "office-wide"}){" "}
-                  {c.reason ? `— ${c.reason}` : ""}
-                </li>
-              ))}
-            </ul>
-          )}
-        </form>
+        </div>
       </details>
     </section>
   );
