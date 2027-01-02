@@ -60,7 +60,9 @@ jobs:
             accounts/test_health_subjects.py \
             appointments/test_appointments.py \
             cases/test_cases.py \
-            migration_staging/test_migration_staging.py
+            migration_staging/test_migration_staging.py \
+            surveys/test_surveys.py \
+            assistance/test_assistance.py
 
   frontend:
     runs-on: ubuntu-latest

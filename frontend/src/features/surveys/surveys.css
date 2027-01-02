@@ -1,0 +1,154 @@
+/* Surveys & Utilities Observations — Ash & Pencil theme tokens + WCAG 2.2 AA baseline */
+
+.surveys-page {
+  display: grid;
+  gap: var(--bims-space-5);
+}
+
+.surveys-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--bims-space-4);
+}
+
+.surveys-header h1 {
+  margin: 4px 0 6px;
+  font-size: var(--bims-heading-size);
+  color: var(--text);
+}
+
+.surveys-header p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+.surveys-banner {
+  padding: var(--bims-space-4) var(--bims-space-5);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+
+.surveys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--bims-space-5);
+  align-items: start;
+}
+
+.surveys-panel {
+  display: grid;
+  gap: var(--bims-space-4);
+  padding: var(--bims-space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.surveys-panel h2 {
+  margin: 0;
+  color: var(--text);
+}
+
+.surveys-form {
+  display: grid;
+  gap: var(--bims-space-3);
+}
+
+.surveys-form label,
+.surveys-filter label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.surveys-form input,
+.surveys-form select,
+.surveys-form textarea,
+.surveys-filter select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated, var(--surface));
+  color: var(--text);
+  font: inherit;
+}
+
+.surveys-list {
+  display: grid;
+  gap: var(--bims-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.surveys-card {
+  display: grid;
+  gap: var(--bims-space-2);
+  padding: var(--bims-space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--canvas, var(--surface));
+}
+
+.surveys-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--bims-space-2);
+}
+
+.surveys-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.surveys-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bims-space-2);
+  align-items: center;
+}
+
+.surveys-error {
+  margin: 0;
+  padding: var(--bims-space-3);
+  border: 1px solid var(--danger, var(--border-strong));
+  border-radius: var(--radius-sm);
+  color: var(--danger, var(--text));
+  background: var(--surface);
+}
+
+.surveys-status {
+  margin: 0;
+  padding: var(--bims-space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--canvas, var(--surface));
+}
+
+.surveys-page button,
+.surveys-page input,
+.surveys-page select,
+.surveys-page textarea {
+  min-height: 44px;
+}
+
+.surveys-page button:focus-visible,
+.surveys-page input:focus-visible,
+.surveys-page select:focus-visible,
+.surveys-page textarea:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}

@@ -19,6 +19,7 @@ from appointments.views import (
     ServiceClosureViewSet,
     ServiceOperatingHourViewSet,
 )
+from assistance.views import AssistanceProgramViewSet, ProgramEnrollmentViewSet
 from audit.views import AuditEventViewSet
 from cases.views import CaseCategoryViewSet, ComplaintCaseViewSet
 from common.overview import overview, summary_export
@@ -33,6 +34,7 @@ from households.views import (
 )
 from migration_staging.views import ImportBatchViewSet
 from profiling.views import FormDefinitionViewSet, ResidentViewSet
+from surveys.views import HouseholdSurveyObservationViewSet
 
 
 @extend_schema(responses=StaffSessionSerializer)
@@ -76,6 +78,21 @@ router.register("appointments", AppointmentViewSet, basename="appointment")
 router.register("case-categories", CaseCategoryViewSet, basename="case-category")
 router.register("cases", ComplaintCaseViewSet, basename="case")
 router.register("migration-batches", ImportBatchViewSet, basename="migration-batch")
+router.register(
+    "survey-observations",
+    HouseholdSurveyObservationViewSet,
+    basename="survey-observation",
+)
+router.register(
+    "assistance-programs",
+    AssistanceProgramViewSet,
+    basename="assistance-program",
+)
+router.register(
+    "assistance-enrollments",
+    ProgramEnrollmentViewSet,
+    basename="assistance-enrollment",
+)
 if settings.GIS_ENABLED:
     from gis.boundary_status import boundary_status
     from gis.views import HousingLocationViewSet

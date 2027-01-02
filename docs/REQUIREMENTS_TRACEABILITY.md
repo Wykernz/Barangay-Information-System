@@ -1,5 +1,23 @@
 # GIS interface finalization trace (2026-12-08)
 
+## 2027-01-02 Optional modules — Surveys & Utilities (PRO-009/010) + Social Assistance (SCOPE-004)
+
+- `PRO-009/010`: `backend/surveys/` (`HouseholdSurveyObservation`, migration
+  `0001_initial`, `/api/v1/survey-observations/`, separate `verify` action) and
+  `frontend/src/features/surveys/` wired at `/surveys` in `Workspace.tsx`.
+- `SCOPE-004`: `backend/assistance/` (`AssistanceProgram`, `ProgramEnrollment`,
+  `ProgramEnrollmentHistory`, migration `0001_initial`,
+  `/api/v1/assistance-programs/`, `/api/v1/assistance-enrollments/`) and
+  `frontend/src/features/assistance/` replacing the `/social-assistance`
+  placeholder in `Workspace.tsx`.
+- Evidence: Ruff `check .` (**0 errors**), `manage.py check`,
+  `spectacular --validate` (**0 warnings, 0 errors**), isolated PostgreSQL 16
+  (`assistance/test_assistance.py` 2/2, `surveys/test_surveys.py` 3/3),
+  frontend Prettier, `tsc --noEmit`, Vitest (`SurveysPage.test.tsx` 1/1,
+  `SocialAssistancePage.test.tsx` 1/1, `a11y.phases.test.tsx` 7/7 = **9/9**),
+  and production `vite build` (8.50s). Wired both backend tests into
+  `.github/workflows/ci.yml`.
+
 ## 2027-01-02 Phase G prep — GIS pre-import validator & runbook (B06-GIS-01..04)
 
 - `scripts/check_gis_datasets.py`, `scripts/test_gis_datasets.py` (12/12

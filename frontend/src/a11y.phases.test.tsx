@@ -9,6 +9,8 @@ import HealthWorkspace from "./HealthWorkspace";
 import AppointmentsPage from "./features/appointments/AppointmentsPage";
 import CasesPage from "./features/cases/CasesPage";
 import MigrationPage from "./features/migration/MigrationPage";
+import SurveysPage from "./features/surveys/SurveysPage";
+import SocialAssistancePage from "./features/assistance/SocialAssistancePage";
 
 vi.mock("./api", () => ({
   api: {
@@ -120,6 +122,24 @@ describe("Phases B-F WCAG 2.2 AA automated baseline", () => {
       data: { count: 0, next: null, previous: null, results: [] },
     });
     const { container } = wrap(<MigrationPage />);
+    await screen.findByRole("heading", { level: 1 });
+    assertBaselineA11y(container);
+  });
+
+  test("SurveysPage meets baseline heading, button, and label checks", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { count: 0, next: null, previous: null, results: [] },
+    });
+    const { container } = wrap(<SurveysPage />);
+    await screen.findByRole("heading", { level: 1 });
+    assertBaselineA11y(container);
+  });
+
+  test("SocialAssistancePage meets baseline heading, button, and label checks", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { count: 0, next: null, previous: null, results: [] },
+    });
+    const { container } = wrap(<SocialAssistancePage />);
     await screen.findByRole("heading", { level: 1 });
     assertBaselineA11y(container);
   });

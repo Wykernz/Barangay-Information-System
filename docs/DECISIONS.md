@@ -1,3 +1,21 @@
+## Optional modules authorization — Surveys & Utilities + Social Assistance (2027-01-02)
+
+- User explicitly authorized building both optional modules (synthetic-only,
+  zero invented legal/eligibility rules):
+  - **Surveys & Utilities (`backend/surveys/`, `PRO-009/010`):** dated
+    `HouseholdSurveyObservation` records with source provenance, optional
+    water/sanitation/electricity/waste fields (blank = Not recorded), optional
+    active `surveys`-module `FormDefinition` validation for custom responses
+    (arbitrary unvalidated keys rejected), separate `verify` workflow that
+    never overwrites answers, `on_delete=PROTECT`, and payload-free audits.
+  - **Social Assistance (`backend/assistance/`, `SCOPE-004`):** configurable
+    `AssistanceProgram`, `ProgramEnrollment` (unique partial constraint for one
+    open enrollment per program+household), and append-only
+    `ProgramEnrollmentHistory` with explicit state transitions and required
+    reasons for `SUSPENDED`/`EXITED`/`REJECTED`. No hardcoded eligibility rules
+    or inferred 4Ps counts. Real-data use remains gated on stakeholder/privacy
+    approval.
+
 ## Phase G prep — GIS pre-import validator & runbook (2027-01-02)
 
 - Added pure-Python (GDAL-free) pre-import validator

@@ -29,6 +29,8 @@ import { DemoProvider } from "./demo/store";
 import { catalog } from "./demo/catalog";
 import RecordPage from "./components/RecordPage";
 import ModuleReadiness from "./components/ModuleReadiness";
+import SocialAssistancePage from "./features/assistance/SocialAssistancePage";
+import SurveysPage from "./features/surveys/SurveysPage";
 import {
   PrintableFormDetail,
   PrintableFormDirectory,
@@ -111,6 +113,7 @@ export default function Workspace({
     ["/households", "Households", UsersRound],
     ["/families", "Families", UsersRound],
     ["/housing", "Housing units", House],
+    ["/surveys", "Surveys & utilities", ClipboardList],
     ["/forms", "Barangay forms", ClipboardList, "Forms"],
 
     ["/gis/properties", "Property map", MapPinned, "GIS & Mapping"],
@@ -178,8 +181,8 @@ export default function Workspace({
                 </span>
               </div>
               <Routes>
-                {/* Surveys are deferred. Keep their fixtures/contracts, but expose no route. */}
                 <Route path="/" element={<Dashboard />} />
+                <Route path="/surveys" element={<SurveysPage />} />
                 <Route path="/field" element={<FieldWorkspace />} />
                 <Route path="/appointments" element={<AppointmentsPage />} />
                 <Route path="/cases" element={<CasesPage />} />
@@ -262,7 +265,7 @@ export default function Workspace({
                 <Route path="/families" element={<FamilyRegistry />} />
                 <Route
                   path="/social-assistance"
-                  element={<ModuleReadiness module="social-assistance" />}
+                  element={<SocialAssistancePage />}
                 />
                 <Route path="/forms" element={<PrintableFormDirectory />} />
                 <Route path="/forms/:id" element={<PrintableFormDetail />} />

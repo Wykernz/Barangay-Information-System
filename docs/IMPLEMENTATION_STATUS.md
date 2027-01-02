@@ -1,5 +1,38 @@
 # Current frontend implementation handoff (2026-12-09)
 
+## Optional modules — Surveys & Utilities + Social Assistance — 2027-01-02
+
+Implemented both user-authorized optional modules (synthetic-only, zero
+invented legal/eligibility rules or inferred 4Ps counts):
+- **Surveys & Utilities (`PRO-009/010`):** Added Django app `backend/surveys/`
+  (`HouseholdSurveyObservation`, migration `0001_initial`, `on_delete=PROTECT`,
+  `/api/v1/survey-observations/`, separate `verify` action preserving answers)
+  and `frontend/src/features/surveys/` wired at `/surveys` in `Workspace.tsx`.
+- **Social Assistance (`SCOPE-004`):** Added Django app `backend/assistance/`
+  (`AssistanceProgram`, `ProgramEnrollment`, `ProgramEnrollmentHistory`,
+  migration `0001_initial`, partial unique open-enrollment constraint,
+  `/api/v1/assistance-programs/`, `/api/v1/assistance-enrollments/`) and
+  `frontend/src/features/assistance/` replacing the `/social-assistance`
+  placeholder in `Workspace.tsx`.
+- Added OpenAPI `ENUM_NAME_OVERRIDES` entries in `config/settings.py`, wired
+  both backend test modules into `.github/workflows/ci.yml`, and extended
+  `frontend/src/a11y.phases.test.tsx` to cover both new pages.
+- **Audited PWA/GIS weighted completion remains: 77.5% (31 / 40 checkpoints),
+  change 0 percentage points.**
+
+Validation:
+- Backend: `ruff check .` across `backend/` (**0 errors**),
+  `makemigrations --check --dry-run` (no drift), `manage.py check`, and
+  `spectacular --validate` (**0 warnings, 0 errors**). Isolated PostgreSQL 16:
+  `assistance/test_assistance.py` **2/2 passed** and
+  `surveys/test_surveys.py` **3/3 passed** (8.61s after adding `position=1` to
+  the synthetic `FormField` fixture; disposable clusters stopped).
+- Frontend: Prettier clean on all 10 touched files; `tsc --noEmit`,
+  `SurveysPage.test.tsx` (1/1) + `SocialAssistancePage.test.tsx` (1/1) +
+  `a11y.phases.test.tsx` (7/7) (**9/9 passed**), and production `vite build`
+  (8.50s; largest chunk `437.36 kB`) passed.
+- Uncommitted: unstaged on `Main` for review (no commit or push performed).
+
 ## Phase G prep — GIS pre-import validator & runbook — 2027-01-02
 
 Implemented the in-repo Phase G preparation tools (`B06-GIS-01..04`) without
